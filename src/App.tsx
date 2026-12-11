@@ -644,6 +644,15 @@ function Editor() {
   });
   return (
     <div
+      onKeyDownCapture={(event) => {
+        // Let Escape dismiss the native picker before the surrounding panel.
+        if (
+          event.key === 'Escape' &&
+          CSS.supports('selector(select:open)') &&
+          document.querySelector('select:open')
+        )
+          event.stopPropagation();
+      }}
       className={
         'app ' +
         (!isAndroid ? 'desktop-workspace ' : '') +
