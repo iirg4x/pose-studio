@@ -118,49 +118,49 @@
   height: 100%;
   background: var(--surface-quick);
 }
-.properties-controller-rail {
-  display: flex;
-  flex: 0 0 var(--controller-rail-width);
-  flex-direction: column;
-  align-self: flex-start;
-  height: 100%;
-  max-height: 100%;
-  min-width: var(--controller-rail-width);
-  min-height: 0;
-  overflow: hidden;
-  border-inline-end: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface-menu) 72%, var(--surface-quick));
+/* Independent grid overlays keep the tool shelf stable as the dock slides. */
+.animate-layout > :is(.properties-controller-rail, .properties-rail-toggle) {
+  position: relative;
+  grid-area: 1 / 1;
+  z-index: 40;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-menu);
+  box-shadow: var(--shadow-tools);
 }
-.properties-controller-tools {
-  flex: 0 1 auto;
+.animate-layout > .properties-controller-rail {
+  align-self: center;
+  justify-self: start;
+  margin: 56px 0 8px 16px;
+  width: var(--controller-rail-width);
+  max-width: calc(100% - 24px);
   min-height: 0;
-  overflow-x: hidden;
+  max-height: calc(100% - 72px);
   overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
+  border-radius: var(--studio-corner);
 }
-.properties-rail-toggle {
-  display: inline-flex;
-  flex: 0 0 var(--control-height);
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-width: 44px;
-  min-height: var(--control-height);
-  height: var(--control-height);
-  border: 0;
-  border-top: 1px solid var(--border);
-  border-radius: 0;
-  color: var(--muted);
-  background: transparent;
+.properties-controller-rail:not(:has(.controller-ribbon-rail[data-state='open'])) {
+  display: none;
 }
-.properties-rail-toggle:hover,
-.properties-rail-toggle:focus-visible {
+.properties-controller-rail:has(.mirror-driver-notice) {
+  width: max-content;
+  align-self: start;
+  padding: var(--space-2);
+  margin-top: 60px;
+}
+.animate-layout > .properties-rail-toggle {
+  justify-self: end;
+  align-self: start;
+  margin: var(--space-3);
+  width: 36px;
+  height: 36px;
   color: var(--text);
-  background: var(--hover);
+  border-radius: var(--radius-control);
 }
-.properties-rail-toggle:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+.animate-layout > .properties-rail-toggle:is(:hover, :focus-visible) {
+  background: var(--hover);
 }
 .properties-dock-shell > .side-content {
   flex: 1 1 auto;
@@ -168,27 +168,6 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
-}
-.properties-collapsed-rail {
-  position: absolute;
-  z-index: 42;
-  top: 60px;
-  right: 12px;
-  bottom: 52px;
-  display: flex;
-  width: 56px;
-  min-width: 56px;
-  min-height: 0;
-  max-height: calc(100vh - 112px);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-shared);
-  background: var(--surface-quick);
-  box-shadow: var(--shadow-panel, 0 3px 10px #05090f45, 0 18px 44px -10px #05090f80);
-}
-.properties-collapsed-rail > .properties-controller-rail {
-  width: 100%;
-  border-inline-end: 0;
 }
 .side-content > .control-list,
 .side-content > .inspector,
@@ -585,10 +564,6 @@
 .animate-layout[data-editors='true'] > .area-side {
   max-height: calc(100vh - clamp(180px, var(--editors-height), 28vh) - 112px);
 }
-.animate-layout[data-editors='true'] > .properties-collapsed-rail {
-  bottom: calc(clamp(180px, var(--editors-height), 28vh) + 52px);
-  max-height: calc(100vh - clamp(180px, var(--editors-height), 28vh) - 112px);
-}
 .animate-layout > :is(.split-side, .split-editors)[data-state='closing'] {
   pointer-events: none;
 }
@@ -861,7 +836,10 @@
     inset: var(--desktop-dock-top) 0 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--desktop-properties-column);
-    grid-template-rows: minmax(0, 1fr) minmax(0, var(--desktop-editors-row)) 40px;
+    grid-template-rows: minmax(0, 1fr) minmax(0, var(--desktop-editors-row)) var(
+        --transport-height,
+        40px
+      );
     min-width: 0;
     min-height: 0;
     overflow: hidden;
@@ -875,9 +853,6 @@
     visibility: hidden;
     pointer-events: none;
   }
-  .app.desktop-workspace .animate-layout:has(.properties-controller-rail) .viewport-orientation {
-    right: calc(var(--controller-rail-width) + 12px);
-  }
   .app.desktop-workspace .area-viewport .viewport-orientation {
     bottom: 16px;
     color: var(--secondary);
@@ -888,18 +863,6 @@
 
   .app.desktop-workspace > .animate-layout:not(.setup-layout)[data-editors='true'] {
     --desktop-editors-row: var(--desktop-editors-height);
-  }
-
-  .app.desktop-workspace
-    > .animate-layout:not(.setup-layout):not(:has(.area-side)):has(.properties-collapsed-rail) {
-    grid-template-columns: minmax(0, 1fr) 0px;
-  }
-
-  .app.desktop-workspace
-    > .animate-layout:not(.setup-layout):not(:has(.area-side)):not(
-      :has(.properties-collapsed-rail)
-    ) {
-    grid-template-columns: minmax(0, 1fr) 0px;
   }
 
   .app.desktop-workspace > .animate-layout:not(.setup-layout) > .area-viewport {
@@ -928,9 +891,8 @@
     min-width: 0;
     min-height: 0;
     border: 0;
-    border-inline-start: 1px solid var(--border);
-    border-radius: var(--radius-flush);
-    overflow: visible;
+    border-radius: var(--studio-corner);
+    overflow: hidden;
     background: var(--surface-dock);
     box-shadow: none;
   }
@@ -947,21 +909,6 @@
     overflow: visible;
     background: var(--surface-dock);
     border-radius: var(--radius-flush);
-  }
-
-  .app.desktop-workspace
-    > .animate-layout:not(.setup-layout)
-    > .area-side
-    > .properties-dock-shell
-    > .properties-controller-rail {
-    position: absolute;
-    z-index: 2;
-    inset-block-start: 0;
-    inset-inline-start: calc(-1 * var(--controller-rail-width));
-    inset-block-end: 0;
-    height: 100%;
-    width: var(--controller-rail-width);
-    background: var(--surface-dock);
   }
 
   .app.desktop-workspace
@@ -1003,39 +950,6 @@
       opacity: 1;
       translate: none;
     }
-  }
-
-  .app.desktop-workspace > .animate-layout:not(.setup-layout) > .properties-collapsed-rail {
-    position: relative;
-    flex-direction: column;
-    inset: auto;
-    z-index: 42;
-    grid-column: 1;
-    grid-row: 1;
-    align-self: start;
-    justify-self: end;
-    width: auto;
-    height: max-content;
-    max-height: 100%;
-    min-width: var(--controller-rail-width);
-    min-height: 0;
-    border: 0;
-    border-inline-start: 0;
-    border-radius: var(--radius-flush);
-    background: transparent;
-    box-shadow: none;
-    overflow: hidden;
-  }
-
-  .app.desktop-workspace
-    > .animate-layout:not(.setup-layout)
-    > .properties-collapsed-rail
-    > .properties-controller-rail {
-    position: static;
-    flex: 0 1 auto;
-    align-self: stretch;
-    width: var(--controller-rail-width);
-    background: var(--surface-dock);
   }
 
   .app.desktop-workspace > .animate-layout:not(.setup-layout) > .area-editors {
@@ -1793,6 +1707,12 @@
 }
 .app.desktop-workspace .timeline.split .curve-tools > strong {
   order: -1;
+  min-width: 96px;
+}
+@media (max-width: 1100px) {
+  .app.desktop-workspace .timeline.split .curve-tools .curve-key-lock span {
+    display: none;
+  }
 }
 /* The key tools row appears only once keys are selected. */
 .app.desktop-workspace .timeline.split .curve-selection-tools:not(:has(.curve-selection-count)) {
@@ -1923,55 +1843,6 @@
     padding: 0;
   }
 
-  /* The dock grid above remains authoritative in short windows. Only constrain
-   * the rail to its scene row so a tall action set scrolls inside the dock. */
-  .app.desktop-workspace
-    > .animate-layout:not(.setup-layout)
-    > .area-side
-    > .properties-dock-shell
-    > .properties-controller-rail,
-  .app.desktop-workspace
-    > .animate-layout:not(.setup-layout)
-    > .properties-collapsed-rail
-    > .properties-controller-rail {
-    min-height: 0;
-    overflow: hidden;
-  }
-  .app.desktop-workspace
-    > .animate-layout:not(.setup-layout)
-    > .area-side
-    > .properties-dock-shell
-    > .properties-controller-rail {
-    inset-block-end: 0;
-    height: auto;
-    max-height: 100%;
-  }
-  .app.desktop-workspace
-    > .animate-layout:not(.setup-layout)
-    :is(.area-side, .properties-collapsed-rail)
-    .properties-controller-tools {
-    flex: 1 1 auto;
-    min-height: 0;
-    max-height: 100%;
-    overflow-x: hidden;
-    overflow-y: auto;
-  }
-  .app.desktop-workspace
-    > .animate-layout:not(.setup-layout)
-    > .properties-collapsed-rail:has(.properties-controller-tools) {
-    height: 100%;
-    max-height: 100%;
-    min-height: 0;
-    overflow: hidden;
-  }
-  .app.desktop-workspace
-    > .animate-layout:not(.setup-layout)
-    > .properties-collapsed-rail:has(.properties-controller-tools)
-    > .properties-controller-rail {
-    height: 100%;
-    max-height: 100%;
-  }
-
   .animate-layout > .time-slider {
     right: 0;
     left: 0;
@@ -2010,5 +1881,58 @@
   }
   .animate-layout > .time-slider input[type='number'] {
     width: 38px;
+  }
+}
+
+/* One continuous workspace with a gutter for each draggable divider. */
+@media (pointer: fine) and (min-width: 741px) and (min-height: 541px) {
+  .app.desktop-workspace > .animate-layout:not(.setup-layout) {
+    --transport-height: 56px;
+    inset: var(--desktop-dock-top) 8px 0;
+  }
+  .app.desktop-workspace > .animate-layout:not(.setup-layout) > .area-viewport {
+    border-radius: var(--studio-corner);
+    overflow: hidden;
+    transition: margin-inline-end var(--motion-surface) var(--motion-ease);
+  }
+  .app.desktop-workspace > .animate-layout:not(.setup-layout)[data-side='true'] > .area-viewport {
+    margin-inline-end: var(--space-2);
+  }
+  .app.desktop-workspace > .animate-layout:not(.setup-layout) > .area-side {
+    border: 0;
+    border-radius: var(--studio-corner);
+    overflow: hidden;
+  }
+  .app.desktop-workspace > .animate-layout:not(.setup-layout) > .split-side {
+    transform: translateX(-8px);
+  }
+  .app.desktop-workspace > .animate-layout:not(.setup-layout) > .area-editors {
+    border-radius: var(--studio-corner);
+    margin-top: 8px;
+  }
+  .app.desktop-workspace > .animate-layout:not(.setup-layout) > .area-editors > .timeline {
+    height: calc(var(--desktop-editors-height) - 8px);
+    border: 0;
+  }
+  .app.desktop-workspace > .animate-layout:not(.setup-layout) > .time-slider {
+    border: 0;
+    background: var(--canvas);
+    padding: 8px 10px;
+  }
+  :root .app.desktop-workspace .animate-layout > .time-slider > button.play {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+  }
+  .app.desktop-workspace .viewport-menu {
+    top: 16px;
+    left: 16px;
+  }
+  .app.desktop-workspace .viewport-menu :is(.viewport-actions, button[aria-haspopup]) {
+    border-color: var(--studio-edge);
+    box-shadow: var(--shadow-tools);
+  }
+  .app.desktop-workspace > .titlebar {
+    inset-block-start: 6px;
   }
 }

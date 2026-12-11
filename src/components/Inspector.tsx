@@ -130,17 +130,22 @@ export function Inspector({
       data-layout={compact ? 'compact' : 'full'}
     >
       <header className="properties-heading">
+        <span
+          className="property-symbol"
+          style={
+            {
+              '--control-tint': displayedContext === 'control' ? controlTint(id) : 'var(--cyan)',
+            } as CSSProperties
+          }
+          aria-hidden="true"
+        >
+          {displayedContext === 'control' ? <Move3D size={21} /> : <Layers size={21} />}
+        </span>
         <div className="properties-heading-title">
           <div
             title={displayedContext === 'control' ? labels[id] : s.project.name}
             className="property-context-heading"
-            style={
-              {
-                '--control-tint': displayedContext === 'control' ? controlTint(id) : 'var(--cyan)',
-              } as CSSProperties
-            }
           >
-            <i />
             <strong
               aria-label={displayedContext === 'control' ? 'Active control' : 'Active animation'}
             >

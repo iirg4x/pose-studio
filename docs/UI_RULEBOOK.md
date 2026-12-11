@@ -1,6 +1,6 @@
 # Pose Studio UI rule book
 
-Version 3 · 11 December 2026
+Version 4 · 12 December 2026
 
 This is the design contract for desktop, tablet, phone, Android and the installed web app. It preserves the approved A controller ribbon and control inspector, with the C timeline layout and the Tablet Reference Control properties styling and colors. Every panel uses that same approved control-properties visual language; the current implementation is not the visual authority. Quick, menu, dialog and touch/floating panel backgrounds use **70% background alpha** (30% transparency) from the shared dark surface token. Fine-pointer desktop Properties and timeline docks are the explicit exception: they reserve scene space and use the opaque shared `--surface-dock` panel token. Inner timeline bands use only an **8% tint** over their single root surface; Transform follows the same flat inspector-section treatment without a separate inset shell. The scene fills the available workspace cell, and touch/coarse docking remains contextual and full-screen.
 
@@ -32,7 +32,7 @@ The locations below are **Pose rules**. Import lives inside the Pose menu; Setti
 | Viewport top left          | The viewport's own **View** menu: Frame selected, Reset view, Player camera, Game view, Cinematic lighting, Camera preview, Motion trail; the status message follows it | Workspace switching, panel visibility, file commands                 |
 | Top right                  | **Settings** utility access; compact Workspace/Panels and View access                 | A persistent **Import…** button, a second play bar, a second layer selector, individual bone settings |
 | Beside the clip context    | One active animation-layer selector, with the layer name visible                      | Repeated layer pickers in the quick menu and inspector               |
-| Beside selected controller | On touch/coarse pointers, a nearby ribbon: Move/Rotate, orientation, pivot, Copy, Mirror, Reset, Ground and Properties; desktop fine pointers use the connected bookmark rail on the left edge of the right Properties dock for the same actions | File import, application preferences, export setup                   |
+| Beside selected controller | On touch/coarse pointers, a nearby ribbon: Move/Rotate, orientation, pivot, Copy, Mirror, Reset, Ground and Properties; desktop fine pointers use a floating shelf at the left of the scene for the same actions | File import, application preferences, export setup                   |
 | Control-properties inspector | Selected-control properties and their animated state; open desktop dock also shows Animation properties and small selection actions with no controller selected | A permanent application settings dump                                |
 | Bottom edge                | Timeline/curves and one attached transport bar                                        | File/project controls repeated from the top                          |
 
@@ -70,6 +70,8 @@ A modal dialog traps focus within itself while open, has a visible close/cancel 
 
 ## 3. Geometry tokens
 
+The desktop Animate workspace uses the existing slate palette. Mix the opaque dock from 56% panel and 44% canvas. Reserve the 16px studio corner for inset work surfaces and the floating desktop tool shelf. The Properties symbol has a 12px corner on desktop. Frame the Keys and Curves tabs with a 2px inset around 8px buttons.
+
 All dimensions below are CSS pixels, independent of device pixel ratio. Use semantic tokens. Keep the same geometry language across input devices; increase touch targets rather than making every corner more rounded on phones.
 
 ### 3.1 Radius
@@ -77,14 +79,14 @@ All dimensions below are CSS pixels, independent of device pixel ratio. Use sema
 | Token             | Value  | Use                                                                                         |
 | ----------------- | ------ | ------------------------------------------------------------------------------------------- |
 | `--radius-flush`  | `0px`  | Shared edges, joined interiors and surfaces flush against a screen edge                    |
-| `--radius-shared` | `8px`  | The single outer radius for controls, joined shells, panels, menus, popovers, dialogs and badges |
+| `--radius-shared` | `8px`  | The standard radius for controls, joined shells, panels, menus, popovers, dialogs and badges |
 
 The compatibility aliases `--radius-flair`, `--radius-control`, `--radius-group`,
 `--radius-panel` and `--radius-dialog` all resolve to `--radius-shared`. Use the
 shared token for new surfaces. Keep an interior edge square when controls touch,
 and keep a flush edge square when a surface docks to the viewport. Circles are
 reserved for geometry that is actually circular: a slider thumb, a status dot or a
-radial tool. A button's selected, pressed or hover state never changes its radius.
+radial tool, or the primary desktop Play button. A button's selected, pressed or hover state never changes its radius.
 
 A panel touching a viewport edge loses the corners on that edge. A full-width bottom timeline is flush on its left, right and bottom edges. Do not put a floating rounded card inside another card to simulate docking. For nested surfaces that genuinely touch, the inner curve follows the outer curve minus the border/inset; never use an inner radius larger than its container.
 
@@ -208,7 +210,7 @@ This is a geometry example, not a replacement for semantic radio groups, tabs or
 | `--surface-menu`   | `rgb(18 29 40)`       | Menus, popovers and floating panels; opaque      |
 | `--surface-timeline` | `rgb(18 29 40 / 70%)` | Timeline and curve data root surface; 30% transparent |
 | `--surface-ruler`  | `rgb(18 29 40 / 70%)` | Ruler and transport root surface; 30% transparent |
-| `--surface-dock`   | `var(--panel)` | Opaque fine-pointer desktop dock roots |
+| `--surface-dock`   | `color-mix(in srgb, var(--panel) 56%, var(--canvas))` | Opaque fine-pointer desktop dock roots |
 
 This palette is the approved Tablet Reference Control properties treatment for every panel, including inspectors, menus, dialogs, library surfaces, touch sheets, timeline, transport and ruler surfaces. Floating/touch panel roots use the same `rgb(18 29 40 / 70%)` background alpha; fine-pointer desktop dock roots use opaque `--surface-dock`. Inner timeline bands use only an 8% tint and never add a second opaque backing layer, while Transform uses the same flat inspector-section treatment. Color communicates state or axis identity. Keep axis letters visible; color alone is insufficient. Keep control-properties content, text, labels and data marks at full opacity. Verify contrast against the composited scene where a surface is transparent. Do not implement disabled states by fading an entire panel or its separators.
 
@@ -261,7 +263,7 @@ Normal-size text must meet 4.5:1 contrast against the **composited** surface. Te
 | --------------------------------- | -------------------------------------------------------------------------------------------------- |
 | No controller selected            | Quick menu absent; desktop Properties keeps its chosen open/collapsed state and a collapsed dock leaves its restore handle reachable |
 | One selected, idle (touch/coarse pointer) | A ribbon near its projected scene position; small name flair and Properties access            |
-| One selected, idle (desktop fine pointer) | Attach a compact vertical bookmark rail to the left edge of the right Properties dock; when the dock is collapsed, leave only the rail at the right viewport edge |
+| One selected, idle (desktop fine pointer) | Float compact icon tools inside the left edge of the scene, independent of Properties |
 | Multiple selected, idle           | One ribbon near the selection centroid/active control; show count and mixed values clearly         |
 | Pointer down inside drag deadzone | Select without changing the pose; do not flash-hide the menu                                       |
 | Committed controller manipulation | Quick menu hides, leaving the controller and gizmo clear                                           |
@@ -273,7 +275,7 @@ Normal-size text must meet 4.5:1 contrast against the **composited** surface. Te
 
 Start with a drag threshold of 4px for mouse and 8px for touch/pen; tune through real input testing without allowing a tap to create a key. Do not scale this threshold with device pixel ratio.
 
-Place the ribbon outside the controller and its gizmo, with the defined minimum gap on touch/coarse pointers. On desktop fine pointers, attach the selection-only vertical bookmark rail to the left edge of the right Properties dock; when Properties is collapsed, the rail remains as the only visible edge control, and expanding it restores the connected dock shell. The rail hides during manipulation/playback/scrubbing and does not resize the scene. Desktop rail actions show centered 12px captions beneath their icons, including Move, Rotate, the current orientation, Pivot, clipboard/mirror, reset and Ground. Long captions wrap within their button. Keep accessible names and descriptive tooltips; when the action stack exceeds the dock height, scroll only the tools and keep the restore handle fixed and reachable. If space is tight near a touch controller, flip and clamp first, then use the intentional two-row layout. If that still cannot fit, retain Move/Rotate and Properties while placing other actions in a labelled More disclosure inside the same ribbon. Every action remains reachable; never put an overflow button over the gizmo. Once the pointer approaches or focus enters the ribbon, freeze placement until interaction ends. An attachment bone picker may temporarily reveal eligible controls even when other controls are normally hidden.
+Place the ribbon outside the controller and its gizmo, with the defined minimum gap on touch/coarse pointers. On fine-pointer desktops, the selection tools float in one narrow column inside the left edge of the viewport. Group mode, orientation and pivot, clipboard, and reset actions with light dividers. Use a distinct icon, accessible name and tooltip per action. Keep the shelf independently scrollable in short windows and the Properties restore button at the upper right. If space is tight near a touch controller, flip and clamp first, then use the intentional two-row layout. If that still cannot fit, retain Move/Rotate and Properties while placing other actions in a labelled More disclosure inside the same ribbon. Every action remains reachable; never put an overflow button over the gizmo. Once the pointer approaches or focus enters the ribbon, freeze placement until interaction ends. An attachment bone picker may temporarily reveal eligible controls even when other controls are normally hidden.
 
 The ribbon contains Move/Rotate, orientation, pivot and direct pose actions. Properties opens the complete inspector. On fine-pointer desktop, selection changes do not resize the Properties dock; only the explicit Properties open/collapse action changes its dock size, and a collapsed no-selection dock keeps its restore handle reachable. Numeric editing space in that inspector is distinct from gizmo orientation; label it **Edit space** to avoid two ambiguous World selectors.
 
@@ -281,7 +283,7 @@ The ribbon contains Move/Rotate, orientation, pivot and direct pose actions. Pro
 
 ### 8.1 Control properties are retained
 
-The active control or animation name leads the inspector header. Keep the context label below it and the context switch and collapse actions at the right. Section icons precede their labels. Use one trailing chevron per disclosure. On touch, try clear space along panel edges when the compact ribbon cannot fit beside its controller.
+A tinted symbol and the active control or animation name lead the inspector header. Use softly filled axis fields and quiet dividers. Center the working camera in the visible canvas and use the same framing in viewport recordings. Keep edge shading off recordings, game view and camera previews. Keep the context label below it and the context switch and collapse actions at the right. Section icons precede their labels. Use one trailing chevron per disclosure. On touch, try clear space along panel edges when the compact ribbon cannot fit beside its controller.
 
 Desktop **Maximize viewport** temporarily hides the rail and both docks. Keep the inspector and timeline mounted so **Restore panels** returns to the same editor state, zoom and sizes. Preserve the user's saved dock preferences. Keep the orientation guide clear of the rail.
 
@@ -300,7 +302,7 @@ On fine-pointer desktop, the toolbar toggle and **T** use a horizontal Propertie
 | Surface           | Use                                                      | Placement and dismissal                                                  |
 | ----------------- | -------------------------------------------------------- | ------------------------------------------------------------------------ |
 | Menu              | A short list of commands/choices                         | Anchored to its trigger; click-away and Escape close                     |
-| Quick ribbon      | Immediate selected-control tools                         | Near the controller on touch/coarse pointers; desktop fine pointers use the connected Properties rail |
+| Quick ribbon      | Immediate selected-control tools                         | Near the controller on touch/coarse pointers; desktop fine pointers use the floating pose shelf |
 | Panel / tablet sheet | Control properties and panel content                    | Uses the approved Tablet Reference surface hierarchy; touch/coarse remains a full-screen overlay |
 | Inspector         | Properties needing live scene feedback                   | Persistent right dock on fine-pointer desktop; its open/collapsed preference alone sets dock size, while touch/coarse uses an edge or compact contextual overlay |
 | Standalone dialog | Import setup, export setup, settings, project management | Centered within available viewport; scrollable body if needed            |
@@ -334,14 +336,14 @@ The desktop Keys header exposes the selection filter and zoom beside track optio
 
 | Form factor                    | Layout rule                                                                                                                                                                             |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Desktop                        | Compact application utilities, Settings/Workspace access at top right, Pose-menu Import, a fine-pointer bookmark rail attached to the left edge of the right Properties dock (touch/coarse pointers keep the near-controller ribbon), a Properties dock whose open/collapsed preference alone sets its size (300–340px when open), and a wide bottom timeline. Extra space belongs to the scene. |
+| Desktop                        | Compact application utilities, Settings/Workspace access at top right, Pose-menu Import, a fine-pointer shelf inside the left edge of the viewport (touch/coarse pointers keep the near-controller ribbon), a Properties dock whose open/collapsed preference alone sets its size (300–340px when open), and a wide bottom timeline. Extra space belongs to the scene. |
 | Portrait tablet                | Same hierarchy with touch targets and the approved Control properties styling. Properties and Timeline may remain visible together in clear side/lower regions; if either collides with the selected control, use the phone disclosure model. |
 | Phone portrait                 | One compact top application row. Near-controller ribbon fits within screen bounds. Properties and expanded timeline alternate in the same lower workspace above a single transport bar. |
 | Phone landscape / short window | Prefer compact transport and one open editor at a time. Keys and Curves retain the same outer size and resize state when switched. Panels use available height with a scrollable body; essential actions do not fall below the viewport. |
 
 Layout follows available width **and height**, pointer capability, zoom and the actual browser viewport. Do not identify every phone solely by a user-agent string or an Android CSS class.
 
-Touch/coarse docking remains full-screen and contextual. Fine-pointer desktop uses a real dock frame: the opaque Properties column and timeline/transport rows reserve layout space in a stable scene/editor/transport grid, the viewport host receives the remaining dimensions, and the scene resize observer updates its camera aspect. Properties collapses to its connected bookmark/restore rail by explicit user action; selecting or deselecting a controller never changes the dock size, including when no controller is selected. The timeline collapses to transport, with its editor row moving between zero and the saved height during the shared transition. Dock edges are square and flush with no blank strip below the workspace.
+Touch/coarse docking remains full-screen and contextual. Fine-pointer desktop uses a real dock frame: the opaque Properties column and timeline/transport rows reserve layout space in a stable scene/editor/transport grid, the viewport host receives the remaining dimensions, and the scene resize observer updates its camera aspect. Properties collapses to a separate restore button by explicit user action; selecting or deselecting a controller never changes the dock size, including when no controller is selected. The timeline collapses to transport, with its editor row moving between zero and the saved height during the shared transition. At desktop sizes above 740 × 540, leave 8px gutters for the splitters. Use 16px corners on the inset viewport, Properties and timeline. Keep the 56px transport on the outer canvas with a circular cyan Play button. Smaller windows use the compact 40px transport.
 
 The canvas/background continues behind any OS safe area. Protect interactive targets with real reported insets only where necessary; do not hard-code a black home-button shelf or a guessed bottom padding. Do not add the same inset at the app root, panel and transport. Account for browser bars and the software keyboard once through the shared viewport/overlay bounds. A focused field and its commit/cancel path must stay visible when the keyboard opens.
 
@@ -369,7 +371,7 @@ Closing elements remain mounted until their exit finishes. For elements in docum
 
 For fine-pointer desktop timeline docking, the shared grid owns the transition: the editor row moves between `0px` and the current user size, while the inner timeline remains at full geometry and is revealed or clipped by the moving row. Scene and Properties resize with the same grid transition. Keep the timeline fully visible while open; do not add a fade, bounce or separate inner-panel animation. Disable the shared transition during manual splitter drags so the drag applies directly. Repeated toggles reverse from the current position. Under reduced motion, apply the final row size immediately. Touch/coarse behavior is unchanged.
 
-For fine-pointer desktop Properties docking, the toolbar toggle and **T** own the matching horizontal transition: the dock moves between its open width and the collapsed rail over the same 200ms easing while the scene column reflows with it. The inspector geometry stays fixed and is clipped or revealed by the dock; a closing dock stays mounted but inert until its exit completes. Repeated toggles reverse from the current position, reduced motion applies the final state immediately, and manual resizing remains immediate. Selection changes do not alter the dock preference or width.
+For fine-pointer desktop Properties docking, the toolbar toggle and **T** own the matching horizontal transition: the dock moves between its open width and zero width over the same 200ms easing while the scene column reflows with it. The inspector geometry stays fixed and is clipped or revealed by the dock; a closing dock stays mounted but inert until its exit completes. Repeated toggles reverse from the current position, reduced motion applies the final state immediately, and manual resizing remains immediate. Selection changes do not alter the dock preference or width.
 
 Only explicit playback controls or an actual controller/keyframe edit pause the running animation. Layer selection, pose-layer inspection, menu opening and panel resizing do not pause it. Editing an animated value can establish a stable edit frame; merely focusing its field cannot.
 

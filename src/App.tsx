@@ -45,6 +45,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Box,
   Waypoints,
+  ChevronDown,
   Clapperboard,
   PersonStanding,
   Video,
@@ -1168,7 +1169,12 @@ export default function App() {
             }}
           >
             <Waypoints size={18} />
-            {!isAndroid && <span>Menu</span>}
+            {!isAndroid && (
+              <span className="brand-name">
+                Pose Studio
+                <ChevronDown size={13} />
+              </span>
+            )}
           </button>
           <MotionPresence show={menu}>
             {!isAndroid ? (

@@ -478,128 +478,73 @@
   color: var(--accent-ink);
 }
 
-/* The desktop properties rail reuses the pose commands without the scene
- * ribbon chrome. Its host supplies the connected panel surface and the
- * collapse affordance; this component owns the action order and hit targets. */
-.app .controller-ribbon.controller-ribbon-rail {
-  position: static;
-  inset: auto;
-  display: block;
-  width: 100%;
-  max-width: none;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-}
-.app .controller-ribbon.controller-ribbon-rail[data-state='closing'] {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-.app .controller-ribbon.controller-ribbon-rail::after {
-  display: none;
-}
+/* The floating desktop shelf shares pose commands and keyboard labels with touch. */
 .controller-rail-body {
   display: grid;
-  padding: var(--space-2) var(--space-1);
+  padding: 6px;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
+}
+.controller-rail-group,
+.app .controller-rail-transform .transform-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
   min-width: 0;
-}
-.controller-rail-group {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  border: 0;
-  border-radius: var(--radius-flush);
-  overflow: visible;
   background: transparent;
-}
-.controller-rail-group > button,
-.controller-rail-transform .transform-options > button {
-  position: relative;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-width: var(--touch-target);
-  min-height: var(--touch-target);
-  height: auto;
-  padding: var(--space-1);
-  gap: var(--space-1);
   border: 0;
-  border-radius: 0;
-  color: var(--secondary);
-  background: transparent;
-  font-size: 12px;
-  line-height: 14px;
-}
-.controller-rail-group > button > svg:first-child,
-.controller-rail-transform .transform-options > button > svg:first-child {
-  flex: none;
-  width: var(--icon-size);
-  height: var(--icon-size);
-}
-.controller-rail-transform .transform-options > button > svg:last-child {
-  position: absolute;
-  inset-block-start: var(--space-1);
-  inset-inline-end: var(--space-1);
+  padding: 0;
 }
 .controller-rail-group + .controller-rail-group {
   border-block-start: 1px solid var(--border-subtle);
   padding-block-start: var(--space-1);
 }
-.controller-rail-group > button:hover:not(:disabled),
-.controller-rail-transform .transform-options > button:hover:not(:disabled) {
+.app .controller-ribbon-rail .controller-rail-body button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-shared);
+  color: var(--secondary);
+  background: transparent;
+}
+.controller-rail-body button > span {
+  display: none;
+}
+.controller-rail-body button > svg:first-child {
+  width: 18px;
+  height: 18px;
+}
+.controller-rail-body button > :is(.mirror-badge, svg:nth-of-type(2)) {
+  position: absolute;
+  right: 1px;
+  bottom: 2px;
+  width: 10px;
+  height: 10px;
+}
+.app .controller-ribbon-rail .controller-rail-body button:hover:not(:disabled) {
   color: var(--text);
   background: var(--hover);
 }
-.controller-rail-group > button[aria-pressed='true'],
-.controller-rail-transform .transform-options > button[aria-expanded='true'] {
+.app
+  .controller-ribbon-rail
+  .controller-rail-body
+  button:is([aria-pressed='true'], [aria-expanded='true']) {
   color: var(--accent-ink);
   background: var(--accent);
 }
-.controller-rail-group > button:focus-visible,
-.controller-rail-transform .transform-options > button:focus-visible {
+.app .controller-ribbon-rail .controller-rail-body button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-.controller-rail-group > button > span,
-.controller-rail-transform .transform-options > button > span {
-  max-width: 100%;
-  text-align: center;
-  white-space: normal;
-}
-.controller-rail-transform .transform-options {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 0;
-}
-.controller-rail-transform .transform-options > button {
-  flex: none;
-}
-.controller-rail-group > button:disabled {
+.app .controller-ribbon-rail .controller-rail-body button:disabled {
   color: var(--muted);
-  opacity: 1;
 }
-
-/* Once the attached rail is present, the legacy scene ribbon remains
- * mounted for touch and transition safety but contributes no desktop chrome. */
-@media (pointer: fine) {
-  .app.desktop-workspace:has(.properties-controller-rail)
-    .area-viewport
-    .desktop-pose-context
-    > .controller-ribbon {
-    display: none;
-  }
-}
-
 /* The pointer connects the ribbon to the selection without a line across the scene. */
 .app .controller-ribbon::after {
   content: '';

@@ -37,14 +37,6 @@ export abstract class ExportScene extends InputScene {
       this.renderer.setPixelRatio(1);
       this.renderer.setSize(plan.width, plan.height, false);
       this.camera.aspect = plan.width / plan.height;
-      this.camera.setViewOffset(
-        plan.width,
-        plan.height,
-        -plan.width * 0.08,
-        0,
-        plan.width,
-        plan.height,
-      );
       this.camera.updateProjectionMatrix();
       for (let index = 0; index < plan.totalFrames; index++) {
         signal.throwIfAborted();

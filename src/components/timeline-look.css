@@ -24,7 +24,7 @@
   --tl-amber: var(--amber, #e6bf77);
   --tl-red: var(--red, #e98383);
   --tl-axis-z: var(--axis-z, #75b6f2);
-  --tl-rule: color-mix(in srgb, var(--tl-border) 78%, transparent);
+  --tl-rule: var(--studio-edge);
   --tl-grid: color-mix(in srgb, var(--tl-secondary) 6%, transparent);
   --track-ink: var(--tl-plot);
   --track-surface: var(--tl-panel);
@@ -744,17 +744,17 @@
   flex: none;
   align-items: center;
   gap: 12px;
-  min-height: 40px;
-  padding: 4px 12px;
+  min-height: 48px;
+  padding: 8px 14px;
   background: var(--tl-band);
   border-bottom: 1px solid var(--border-subtle);
 }
 :root .app .timeline.split .timeline-tab-group {
   display: flex;
-  gap: 0;
-  padding: 0;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-group);
+  gap: 2px;
+  padding: 2px;
+  background: var(--canvas);
+  border-radius: 10px;
   overflow: hidden;
 }
 :root .app .timeline.split .timeline-tab-group button {
@@ -763,13 +763,13 @@
   padding: 0 12px;
   gap: 8px;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-shared);
   background: transparent;
   color: var(--secondary);
   font-size: 13px;
 }
 :root .app .timeline.split .timeline-tab-group button + button {
-  border-inline-start: 1px solid var(--border-subtle);
+  border-inline-start: 0;
 }
 :root .app .timeline.split .timeline-tab-group button.active {
   color: var(--accent-ink);

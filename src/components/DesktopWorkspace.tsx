@@ -204,14 +204,7 @@ export function DesktopWorkspace({
     propertiesPresence = usePresence(showProperties ? { inspector, retarget } : null);
   const finePointer = window.matchMedia?.('(pointer: fine)').matches ?? true;
   const hasControllerTools = controllerTools != null && s.selection.length > 0;
-  const showControllerRail =
-    finePointer && !focused && !retarget && (hasControllerTools || !showProperties);
-  const controllerRail = showControllerRail ? (
-    <PropertiesControllerRail
-      tools={hasControllerTools ? controllerTools : null}
-      expanded={showProperties && !propertiesPresence.exiting}
-    />
-  ) : null;
+  const showTools = finePointer && !focused && !retarget;
   return (
     <div
       className={'animate-layout' + (retarget ? ' setup-layout' : '')}
@@ -306,16 +299,27 @@ export function DesktopWorkspace({
               </header>
             )}
             <div className="properties-dock-shell">
-              {controllerRail}
               <div className="side-content">{propertiesPresence.value.inspector}</div>
             </div>
           </aside>
         </>
       )}
-      {!propertiesPresence.value && controllerRail && (
-        <aside className="properties-collapsed-rail" aria-label="Pose tools">
-          {controllerRail}
+      {showTools && hasControllerTools && (
+        <aside className="properties-controller-rail" aria-label="Pose tools">
+          {controllerTools}
         </aside>
+      )}
+      {showTools && !showProperties && (
+        <button
+          type="button"
+          className="properties-rail-toggle"
+          aria-label="Expand properties"
+          title="Expand properties (T)"
+          aria-expanded={false}
+          onClick={() => window.dispatchEvent(new Event('pose-toggle-properties'))}
+        >
+          <ChevronLeft size={17} />
+        </button>
       )}
       <TimeSlider
         editors={showEditors && !focused}
@@ -324,27 +328,6 @@ export function DesktopWorkspace({
           if (!focused || !showEditors) toggleEditors();
         }}
       />
-    </div>
-  );
-}
-
-function PropertiesControllerRail({ tools, expanded }: { tools: ReactNode; expanded: boolean }) {
-  const toggle = () => window.dispatchEvent(new Event('pose-toggle-properties'));
-  return (
-    <div className="properties-controller-rail" data-expanded={expanded}>
-      {tools && <div className="properties-controller-tools">{tools}</div>}
-      {!expanded && (
-        <button
-          type="button"
-          className="properties-rail-toggle"
-          aria-label="Expand properties"
-          title="Expand properties"
-          aria-expanded={false}
-          onClick={toggle}
-        >
-          <ChevronLeft size={17} />
-        </button>
-      )}
     </div>
   );
 }

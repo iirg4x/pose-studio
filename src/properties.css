@@ -18,7 +18,7 @@
 :root .properties-editor .properties-heading h2 {
   font-size: 12px;
   line-height: 18px;
-  margin: 2px 0 0 13px;
+  margin: 2px 0 0;
   font-weight: 400;
   color: var(--secondary);
 }
@@ -40,17 +40,22 @@
   padding: 0;
   background: transparent;
 }
-.property-context-heading i {
-  width: 7px;
-  height: 7px;
-  background: var(--control-tint);
-  border-radius: var(--radius-flair);
+.property-symbol {
+  width: 38px;
+  height: 38px;
   flex: none;
+  display: grid;
+  place-items: center;
+  margin-inline-end: var(--space-2);
+  border-radius: 12px;
+  background: var(--control-tint);
+  color: var(--accent-ink);
 }
 .property-context-heading strong {
   min-width: 0;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  line-height: 23px;
   font-weight: 600;
   color: var(--text);
   white-space: nowrap;
@@ -1052,5 +1057,77 @@
     position: absolute;
     top: 0;
     right: 0;
+  }
+}
+
+:root .app .properties-editor .properties-heading {
+  border-color: transparent;
+  padding-block: 16px 10px;
+}
+:root .app .properties-editor .properties-heading h2 {
+  margin-inline-start: 0;
+  color: var(--secondary);
+}
+:root .app .properties-editor .property-section {
+  border-color: var(--studio-edge);
+}
+:root .app .properties-editor .property-header,
+:root .app .properties-editor .property-header-toggle {
+  font-size: 14px;
+  font-weight: 500;
+  gap: 10px;
+  letter-spacing: -0.01em;
+}
+:root .app .properties-editor .property-icon {
+  width: 17px;
+  height: 17px;
+}
+:root .app .properties-editor .property-vector-editor .vector-inputs label {
+  border-color: transparent;
+  background: var(--studio-field);
+  box-shadow: none;
+  transition: background-color var(--motion-quick) var(--motion-ease);
+}
+:root .app .properties-editor .property-vector-editor .vector-inputs label:hover {
+  background: var(--hover);
+}
+:root .app .properties-editor .property-vector-editor .vector-inputs label:focus-within {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+:root .app .properties-editor .property-vector-editor .vector-inputs label > span {
+  font-size: 12px;
+  font-weight: 600;
+}
+:root .app .properties-editor .property-vector-label {
+  color: var(--secondary);
+  font-size: 13px;
+}
+@media (pointer: fine) {
+  :root .app.desktop-workspace .properties-editor .property-header {
+    height: 44px;
+    min-height: 44px;
+  }
+  :root .app.desktop-workspace .properties-editor .property-vector-editor .vector-inputs label {
+    height: 36px;
+  }
+  :root .app.desktop-workspace .properties-editor .inline-space {
+    background: var(--studio-field);
+    border-color: transparent;
+  }
+  :root .app.desktop-workspace .properties-editor .properties-heading {
+    padding: 20px 10px 14px 18px;
+  }
+}
+@media (pointer: coarse) {
+  .property-symbol {
+    width: 32px;
+    height: 32px;
+    margin-inline-end: 4px;
+    border-radius: var(--radius-shared);
+  }
+  .property-context-heading strong {
+    font-size: 15px;
+    line-height: 18px;
   }
 }

@@ -86,7 +86,10 @@
   --desktop-titlebar-inset: 12px;
   --desktop-titlebar-height: 40px;
   --desktop-dock-top: calc(var(--desktop-titlebar-inset) + var(--desktop-titlebar-height));
-  --controller-rail-width: 64px;
+  --controller-rail-width: 50px;
+  --studio-corner: 16px;
+  --studio-field: color-mix(in srgb, var(--secondary) 10%, var(--panel));
+  --studio-edge: color-mix(in srgb, var(--secondary) 11%, transparent);
 
   /* Surface alpha is part of the component contract, not a container opacity. */
   --surface-quick: rgb(18 29 40 / 70%);
@@ -100,7 +103,7 @@
   --surface-ruler: rgb(18 29 40 / 70%);
   /* Fine-pointer desktop docks reserve space for the scene, so their shared
    * shell is opaque and does not let the canvas bleed through the data. */
-  --surface-dock: var(--panel);
+  --surface-dock: color-mix(in srgb, var(--panel) 56%, var(--canvas));
 }
 
 html,
@@ -801,8 +804,11 @@ body {
   background: var(--accent);
 }
 :root .app.desktop-workspace .time-slider > button.play {
-  color: var(--text);
-  background: var(--hover);
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-radius: 50%;
+  width: var(--control-height);
+  min-width: var(--control-height);
 }
 :root .app.desktop-workspace .time-slider > button.transport-auto-key[aria-pressed='true'] {
   background: color-mix(in srgb, var(--red) 12%, var(--surface-dock));
@@ -825,7 +831,7 @@ body {
   background: var(--accent);
   color: var(--accent-ink);
 }
-:root .app.desktop-workspace .time-slider > button.play[aria-label='Pause']:hover:not(:disabled),
+:root .app.desktop-workspace .time-slider > button.play:hover:not(:disabled),
 :root
   .app.desktop-workspace
   .time-slider
@@ -1231,4 +1237,50 @@ body {
 }
 :root:not(.android) :is(.modal, .delete-animation-dialog) > p:not(.help-text) {
   font-size: 13px;
+}
+
+.app .viewport .viewport-orientation {
+  z-index: 1;
+}
+/* Keep the vignette off the renderer so captured frames and game view stay clean. */
+.app .viewport:not(.game-view):not(:has(.preview-border:not([hidden])))::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 67% 77% at 50% 48%,
+    transparent 24%,
+    rgb(12 23 36 / 20%) 60%,
+    rgb(9 18 29 / 74%) 100%
+  );
+}
+:root .app.desktop-workspace .time-slider :is(.scrub-number, select),
+:root .app.desktop-workspace > .titlebar .desktop-preview-nav select {
+  background-color: var(--studio-field);
+  border-color: transparent;
+  font-variant-numeric: tabular-nums;
+}
+:root .app.desktop-workspace .time-slider > button.play {
+  aspect-ratio: 1;
+  padding: 0;
+}
+:root .app.desktop-workspace > .titlebar > .title-menu > .brand .brand-name {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  color: var(--text);
+}
+:root .app.desktop-workspace > .titlebar > .title-menu > .brand > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--accent);
+}
+@media (max-width: 940px), (max-height: 540px) {
+  :root .app.desktop-workspace > .titlebar > .title-menu > .brand .brand-name {
+    display: none;
+  }
 }

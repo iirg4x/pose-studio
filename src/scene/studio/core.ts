@@ -146,18 +146,17 @@ export abstract class SceneCore {
     // retargeting/IK on every animated layout pixel starves the UI compositor.
     this.drawDirty = true;
     this.renderer.setSize(this.width, this.height, false);
+    // The dock already reserves space. Center the projection in the actual canvas.
     this.camera.aspect = this.width / this.height;
-    this.camera.setViewOffset(
-      this.width,
-      this.height,
-      isAndroid ? 0 : -this.width * 0.08,
-      0,
-      this.width,
-      this.height,
-    );
     this.camera.updateProjectionMatrix();
-    const w = Math.min(380, Math.max(210, this.width * 0.32));
-    this.preview = { x: isAndroid ? 80 : 20, y: isAndroid ? 84 : 38, w, h: (w * 9) / 16 };
+    // Leave room for the pose shelf and the camera controls in short scenes.
+    const x = isAndroid ? 80 : 76,
+      y = isAndroid ? 84 : 60,
+      preferred = Math.min(380, Math.max(210, this.width * 0.32)),
+      w = isAndroid
+        ? preferred
+        : Math.max(1, Math.min(preferred, this.width - x - 8, ((this.height - y - 8) * 16) / 9));
+    this.preview = { x, y, w, h: (w * 9) / 16 };
     this.host.style.setProperty('--preview-x', this.preview.x + 'px');
     this.host.style.setProperty('--preview-y', this.preview.y + 'px');
     this.host.style.setProperty('--preview-w', w + 'px');

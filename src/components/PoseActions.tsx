@@ -8,6 +8,7 @@ import {
   Copy,
   ClipboardPaste,
   FlipHorizontal2,
+  LocateFixed,
   Move,
   Move3D,
   RotateCw,
@@ -672,7 +673,7 @@ export function PoseActions({
         inert={presence.exiting || undefined}
         aria-hidden={presence.exiting || undefined}
         ref={ribbon}
-        className="controller-ribbon controller-ribbon-rail"
+        className="controller-ribbon-rail"
         aria-label="Selected pose tools"
         data-editor-overlay
       >
@@ -688,7 +689,7 @@ export function PoseActions({
                 title="Move controls"
                 onClick={() => studio.patch({ mode: 'translate' })}
               >
-                <Move3D size={17} />
+                <Move size={17} />
                 <span>Move</span>
               </button>
               <button
@@ -773,7 +774,7 @@ export function PoseActions({
                   disabled={!editable}
                   onClick={() => studio.resetSelected('location')}
                 >
-                  <Move size={17} />
+                  <LocateFixed size={17} />
                   <span>Reset location</span>
                 </button>
               )}
