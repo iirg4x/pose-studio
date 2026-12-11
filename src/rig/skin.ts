@@ -2,6 +2,7 @@ import {
   AnimationClip,
   Bone,
   BufferAttribute,
+  Matrix4,
   PropertyBinding,
   Quaternion,
   QuaternionKeyframeTrack,
@@ -175,6 +176,33 @@ function solver(joints: Joint[]) {
   let solve = solvers.get(joints);
   if (!solve) solvers.set(joints, (solve = prepare(joints)));
   return solve;
+}
+
+/** Rest-to-world transforms for CPU deformation. Rows are packed as 3x4 affine
+ * matrices in a reusable buffer, using exactly the same rotations as the rig. */
+export function createSkinPalette(joints: Joint[]) {
+  const solve = solver(joints);
+  const rotation = new Quaternion();
+  const matrix = new Matrix4();
+  const palette = new Float64Array(joints.length * 12);
+  return (points: Vec3[]) => {
+    const nodes = solve(points);
+    for (let i = 0; i < joints.length; i++) {
+      const m = matrix.makeRotationFromQuaternion(
+        rotation.copy(nodes[i].inverse).invert(),
+      ).elements;
+      const [x, y, z] = joints[i].position;
+      // A rest point v moves to R (v - restJoint) + posedJoint.
+      for (let axis = 0; axis < 3; axis++) {
+        const offset = 12 * i + 4 * axis;
+        palette[offset] = m[axis];
+        palette[offset + 1] = m[axis + 4];
+        palette[offset + 2] = m[axis + 8];
+        palette[offset + 3] = points[i][axis] - m[axis] * x - m[axis + 4] * y - m[axis + 8] * z;
+      }
+    }
+    return palette;
+  };
 }
 
 export function poseSkin(mesh: SkinnedMesh, joints: Joint[], positions: Vec3[]) {

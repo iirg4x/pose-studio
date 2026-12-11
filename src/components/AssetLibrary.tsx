@@ -158,7 +158,7 @@ export function AssetLibrary({
         <button className="asset-builtin" disabled={!!busy} onClick={openRig}>
           <Waypoints size={18} />
           <span>
-            Rig &amp; Motion<small>Open a mesh, build a rig and animate</small>
+            Animate custom mesh<small>Open a mesh, build a rig and animate</small>
           </span>
         </button>
         <h4>Built-in props</h4>

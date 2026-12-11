@@ -1,9 +1,12 @@
 import {
+  AnimationClip,
+  AnimationMixer,
   Bone,
   BufferAttribute,
   BufferGeometry,
   InstancedMesh,
   LoadingManager,
+  LoopOnce,
   Matrix3,
   Matrix4,
   Mesh,
@@ -13,14 +16,14 @@ import {
   Texture,
   Vector3,
 } from 'three';
-import type { AnimationClip, Material, Object3D } from 'three';
+import type { Material, Object3D } from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { fbxModel } from '../platform/modelFiles';
 import { MAX_SOURCE_BYTES, PROP_EXTENSIONS } from '../platform/sourceFiles';
-import type { Joint, MeshData, Vec3 } from './types';
+import type { Joint, MeshData, PoseKey, Vec3 } from './types';
 
 async function loadLocal(file: File) {
   const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
@@ -35,7 +38,9 @@ async function loadLocal(file: File) {
     if (/^(data|blob):/i.test(url)) return url;
     throw Error('This model uses external files. Pack the mesh and textures into one GLB.');
   });
-  return (await new GLTFLoader(manager).parseAsync(bytes, '')).scene;
+  const { scene, animations } = await new GLTFLoader(manager).parseAsync(bytes, '');
+  scene.animations = animations;
+  return scene;
 }
 
 function releaseMaterials(materials: Iterable<Material>) {
@@ -56,8 +61,73 @@ export function disposeMesh(data: MeshData) {
   releaseMaterials(data.materials);
 }
 
+/** Sample the first clip that moves these joints, including parent armature transforms. */
+function readMotion(root: Object3D, bones: Bone[], fit: Matrix4): MeshData['motion'] {
+  if (!root.animations.length) return;
+  const targets = new Set<string>();
+  for (const bone of bones) {
+    for (let node: Object3D | null = bone; node && node !== root; node = node.parent) {
+      const name = node.name || node.uuid;
+      if (targets.has(name + '.position')) break;
+      for (const property of ['position', 'quaternion', 'scale'])
+        targets.add(name + '.' + property);
+    }
+  }
+  for (const source of root.animations) {
+    const tracks = source.tracks.filter((track) => targets.has(track.name));
+    if (!tracks.length) continue;
+    const clip = new AnimationClip(source.name, -1, tracks);
+    const duration = clip.duration;
+    if (!(duration > 0 && Number.isFinite(duration))) continue;
+    // Follow the densest channel's rate where possible. Long clips keep both
+    // endpoints, compressing time only beyond the editor's 600 frames at 12 fps.
+    let rate = 12;
+    for (const { times } of tracks) {
+      const span = times[times.length - 1] - times[0];
+      if (span > 0) rate = Math.max(rate, Math.round((times.length - 1) / span));
+    }
+    const fps = Math.max(12, Math.min(30, rate, Math.floor(600 / duration + 1e-5)));
+    const end = Math.max(1, Math.min(600, Math.round(duration * fps)));
+    const intervals = Math.min(59, end);
+    const mixer = new AnimationMixer(root);
+    try {
+      const action = mixer.clipAction(clip).setLoop(LoopOnce, 1);
+      action.clampWhenFinished = true;
+      action.play();
+      const keys: PoseKey[] = [];
+      const point = new Vector3();
+      let moving = false;
+      for (let i = 0; i <= intervals; i++) {
+        const frame = Math.round((i * end) / intervals);
+        mixer.setTime((frame / end) * duration);
+        root.updateMatrixWorld(true);
+        const positions = bones.map((bone, j) => {
+          point.setFromMatrixPosition(bone.matrixWorld).applyMatrix4(fit);
+          const position: Vec3 = point.toArray();
+          if (!position.every((v) => Number.isFinite(Math.fround(v))))
+            throw Error('Invalid motion.');
+          if (i && position.some((v, k) => Math.abs(v - keys[0].positions[j][k]) > 1e-7))
+            moving = true;
+          return position;
+        });
+        keys.push({ frame, positions });
+      }
+      if (moving) return { keys, fps, end };
+    } catch {
+      // A broken or unsupported take should not block an otherwise usable rig.
+    } finally {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(root);
+    }
+  }
+}
+
 /** Read bind space, even when a glTF happens to have a posed default scene. */
-function readJoints(root: Object3D, meshes: Mesh[], fit: Matrix4): Joint[] | undefined {
+function readRig(
+  root: Object3D,
+  meshes: Mesh[],
+  fit: Matrix4,
+): Pick<MeshData, 'joints' | 'motion'> {
   const bind = new Map<Bone, Matrix4>();
   for (const mesh of meshes) {
     if (!(mesh instanceof SkinnedMesh)) continue;
@@ -65,6 +135,7 @@ function readJoints(root: Object3D, meshes: Mesh[], fit: Matrix4): Joint[] | und
     bones.forEach((bone, i) => bind.set(bone, boneInverses[i].clone().invert()));
   }
   const ids = new Map<Object3D, number>(),
+    bones: Bone[] = [],
     joints: Joint[] = [];
   // Scene traversal preserves parent-first ordering even for shuffled skin indices.
   root.traverse((bone) => {
@@ -80,6 +151,7 @@ function readJoints(root: Object3D, meshes: Mesh[], fit: Matrix4): Joint[] | und
       return;
     }
     ids.set(bone, joints.length);
+    bones.push(bone);
     joints.push({
       name: bone.name || 'Joint ' + (joints.length + 1),
       parent,
@@ -92,8 +164,8 @@ function readJoints(root: Object3D, meshes: Mesh[], fit: Matrix4): Joint[] | und
     joints.length > 128 ||
     joints.some((j, i) => (i > 0 && j.parent < 0) || !j.position.every(Number.isFinite))
   )
-    return;
-  return joints;
+    return {};
+  return { joints, motion: readMotion(root, bones, fit) };
 }
 
 function flatten(root: Object3D, name: string, meshes: Mesh[]): MeshData {
@@ -224,7 +296,7 @@ function flatten(root: Object3D, name: string, meshes: Mesh[]): MeshData {
     .makeScale(scale, scale, scale)
     .setPosition(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
   geometry.applyMatrix4(fit);
-  return { name, geometry, materials, positions, triangles, joints: readJoints(root, meshes, fit) };
+  return { name, geometry, materials, positions, triangles, ...readRig(root, meshes, fit) };
 }
 
 export async function importMesh(file: File): Promise<MeshData> {

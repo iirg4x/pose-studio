@@ -5,10 +5,18 @@ import type { RigDocument } from './rigProject';
 export type RigMode = 'auto' | 'chain' | 'biped' | 'quadruped';
 type Geometry = Pick<MeshData, 'positions' | 'triangles'>;
 export type Task =
-  | ({ kind: 'bind'; joints: Joint[]; resolution: number } & Geometry)
+  | ({ kind: 'bind'; joints: Joint[]; resolution: number; refine: boolean } & Geometry)
   | ({ kind: 'suggest'; mode: RigMode } & Geometry)
-  | { kind: 'motion'; doc: RigDocument };
-type Results = { bind: WeightResult; suggest: Joint[]; motion: Vec3[][] };
+  | {
+      kind: 'motion';
+      doc: Omit<RigDocument, 'paint'>;
+      surface?: Geometry & { binding: WeightResult };
+    };
+type Results = {
+  bind: WeightResult;
+  suggest: Joint[];
+  motion: { frames: Vec3[][]; corrected: number; unresolved: number };
+};
 
 // Replace obsolete jobs instead of letting a long bind delay a newer edit.
 export function runRigTask<T extends Task>(task: T, signal?: AbortSignal) {

@@ -72,10 +72,12 @@ export function RigStage({
         {failed
           ? 'WebGL is unavailable. Enable hardware acceleration to preview.'
           : status ||
-            (orbit || (!visible && mode === 'rig')
+            (orbit || (!visible && mode === 'rig' && !props.brush)
               ? 'Drag to orbit. Pinch to zoom.'
               : mode === 'rig'
-                ? 'Drag a joint to fit the mesh'
+                ? props.brush
+                  ? 'Paint the mesh. Use Orbit to rotate.'
+                  : 'Drag a joint to fit the mesh'
                 : 'Drag the mesh or a joint to key a pose')}
       </div>
     </section>

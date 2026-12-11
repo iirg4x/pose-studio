@@ -121,7 +121,12 @@ export function editorMenus({
         { icon: FolderOpen, label: 'Open project…', run: () => void open(), disabled: !s.ready },
         { icon: Save, label: 'Save project', shortcut: 'Ctrl S', run: save, disabled: !s.ready },
         'separator',
-        { icon: Waypoints, label: 'Rig & Motion', run: () => show('Rig'), disabled: !s.ready },
+        {
+          icon: Waypoints,
+          label: 'Animate custom mesh',
+          run: () => show('Rig'),
+          disabled: !s.ready,
+        },
         {
           icon: FolderOpen,
           label: 'Import animation…',

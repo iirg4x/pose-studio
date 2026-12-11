@@ -8,9 +8,11 @@ import '../retarget.css';
 export function PreviewModel({
   runtime,
   configure,
+  openRig,
 }: {
   runtime: StudioScene | null;
   /** Opens Character setup; the button is left out where the workspace switch is beside it. */
+  openRig?: () => void;
   configure?: () => void;
 }) {
   const s = useStudioChrome({ frame: 'none', edits: 'live' }),
@@ -19,6 +21,10 @@ export function PreviewModel({
     selected = characters.find((c) => c.id === s.workspace?.previewCharacterId);
   const value = selected?.id ?? 'manny';
   async function choose(value: string) {
+    if (value === '@mesh') {
+      openRig?.();
+      return;
+    }
     if (!runtime || busy) return;
     setBusy(true);
     const playing = studio.state.playing;
@@ -54,6 +60,7 @@ export function PreviewModel({
             {c.name}
           </option>
         ))}
+        {openRig && <option value="@mesh">Custom mesh</option>}
       </select>
       {configure && (
         <button

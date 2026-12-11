@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color, MeshStandardMaterial } from 'three';
 import type { Joint, MeshData, PoseKey, Vec3 } from './types';
+import type { WeightPatch } from './weightPaint';
 
 // Cross sections are shared by the surface and armature. The wings sweep
 // back and turn up toward the tips, with extra volume at the shoulders.
@@ -156,6 +157,23 @@ export function demoMesh(): MeshData {
     triangles,
     joints: armature(),
   };
+}
+
+/** Keep the inset eyes and rolled fins moving with the skull. At the tail
+ * attachment, bind both surfaces to the first tail segment. These are ordinary
+ * editable paint strokes for a new example, separate from its voxel binding. */
+export function demoPaint(mesh: MeshData): WeightPatch[] {
+  const tailRoot = mesh.joints?.findIndex(({ name }) => name === 'Tail 1') ?? -1;
+  const patches: WeightPatch[] = [];
+  const p = mesh.positions;
+  for (let i = 0; i < p.length; i += 3) {
+    const x = Math.abs(p[i]),
+      z = p[i + 2];
+    if (x < 0.21 && z > 0.21) patches.push([i / 3, 0, 0, 0, 0, 1, 0, 0, 0]);
+    if (tailRoot >= 0 && x < 0.07 && z < -0.36 && z > -0.5)
+      patches.push([i / 3, tailRoot, 0, 0, 0, 1, 0, 0, 0]);
+  }
+  return patches;
 }
 
 /** The stroke travels outwards, with a delayed sideways wave in the tail.

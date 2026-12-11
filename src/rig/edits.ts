@@ -8,6 +8,9 @@ export function freshRig(joints: Joint[], keys: PoseKey[] = []): RigDocument {
     keys,
     pins: [0],
     resolution: 64,
+    refine: true,
+    learning: 0.65,
+    contacts: 'floor',
     end: keys.at(-1)?.frame || 72,
     settings: {
       fps: 30,
@@ -95,8 +98,22 @@ export function addBranch(doc: RigDocument, from: number) {
 export function removeTip(doc: RigDocument, id: number) {
   if (!id || doc.joints.length <= 2 || doc.joints.some((j) => j.parent === id)) return doc;
   const remap = (i: number) => (i > id ? i - 1 : i);
+  const paint = doc.paint?.map((row) => {
+    const mapped: typeof row = [...row];
+    for (let i = 1; i <= 4; i++) {
+      mapped[i] = remap(row[i] === id ? doc.joints[id].parent : row[i]);
+      for (let j = 1; j < i; j++)
+        if (mapped[j] === mapped[i]) {
+          mapped[j + 4] += mapped[i + 4];
+          mapped[i + 4] = 0;
+          break;
+        }
+    }
+    return mapped;
+  });
   return {
     ...doc,
+    ...(paint ? { paint } : {}),
     joints: doc.joints.filter((_, i) => i !== id).map((j) => ({ ...j, parent: remap(j.parent) })),
     pins: doc.pins.filter((i) => i !== id).map(remap),
     keys: doc.keys.map((k) => ({ ...k, positions: k.positions.filter((_, i) => i !== id) })),

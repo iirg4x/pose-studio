@@ -1,5 +1,6 @@
 import {
   BufferAttribute,
+  BufferGeometry,
   Color,
   DirectionalLight,
   DoubleSide,
@@ -17,7 +18,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import type { Joint, MeshData, Vec3, WeightResult } from './types';
+import type { Joint, Obstacle, MeshData, Vec3, WeightResult } from './types';
 import { createSkin, poseSkin } from './skin';
 
 export interface StageState {
@@ -29,6 +30,8 @@ export interface StageState {
   floor: number;
   weights: boolean;
   surface: boolean;
+  obstacle?: Obstacle;
+  brush?: { radius: number; paint: (seeds: number[]) => void };
   visible: boolean;
   orbit: boolean;
   locked: boolean;
@@ -92,6 +95,54 @@ export function rigView(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement, d
   data.geometry.computeBoundingSphere();
   const sphere = data.geometry.boundingSphere!;
   const pointers = new Set<number>();
+  let obstacle: Mesh | undefined;
+  const obstacleMaterial = new MeshBasicMaterial({
+    color: 0x95bcd9,
+    side: DoubleSide,
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false,
+  });
+  const paintTarget = new Mesh(data.geometry, heat);
+  let stroke: { pointer: number; seeds: Set<number>; x: number; y: number } | undefined;
+  function sampleStroke(x: number, y: number) {
+    if (!state?.brush || !stroke) return;
+    // Painting is only enabled at rest. Intersect the undeformed mesh so we
+    // don't need to skin every triangle again for every brush sample.
+    const hit = ray.intersectObject(paintTarget, false)[0];
+    if (!hit?.face) return;
+    const { a, b, c } = hit.face;
+    const coords = hit.barycoord?.toArray() ?? [1, 0, 0];
+    stroke.seeds.add([a, b, c][coords.indexOf(Math.max(...coords))]);
+    const radius =
+      (state.brush.radius * height) / (2 * Math.tan((camera.fov * Math.PI) / 360) * hit.distance);
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(3, radius), 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,.7)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(66,216,233,.1)';
+    ctx.fill();
+    stroke.x = x;
+    stroke.y = y;
+  }
+  function showObstacle(next: Obstacle | undefined) {
+    if (obstacle && next?.positions !== state?.obstacle?.positions) {
+      obstacle.geometry.dispose();
+      scene.remove(obstacle);
+      obstacle = undefined;
+    }
+    if (!next) return;
+    if (!obstacle) {
+      const geometry = new BufferGeometry();
+      geometry.setAttribute('position', new BufferAttribute(next.positions, 3));
+      geometry.setIndex(new BufferAttribute(next.triangles, 1));
+      obstacle = new Mesh(geometry, obstacleMaterial);
+      scene.add(obstacle);
+    }
+    obstacle.position.fromArray(next.offset);
+    obstacle.scale.setScalar(next.scale);
+  }
   function releaseMesh() {
     scene.remove(model);
     if (model instanceof SkinnedMesh) {
@@ -201,6 +252,8 @@ export function rigView(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement, d
         }
       }
     }
+    if (next.obstacle !== state?.obstacle) showObstacle(next.obstacle);
+    canvas.style.cursor = next.brush && !next.orbit ? 'crosshair' : '';
     grid.position.y = next.floor;
     state = next;
     draw();
@@ -243,16 +296,23 @@ export function rigView(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement, d
       !state ||
       state.locked ||
       state.orbit ||
-      (!state.visible && !state.surface) ||
+      (!state.visible && !state.surface && !state.brush) ||
       e.button !== 0
     )
       return;
-    if (drag) {
+    if (drag || stroke) {
       e.stopImmediatePropagation();
       return;
     }
     if (!e.isPrimary || pointers.size) return;
     const { x, y } = coords(e);
+    if (state.brush) {
+      e.stopImmediatePropagation();
+      canvas.setPointerCapture(e.pointerId);
+      stroke = { pointer: e.pointerId, seeds: new Set(), x, y };
+      sampleStroke(x, y);
+      return;
+    }
     let id = -1,
       best = e.pointerType === 'touch' ? 23 : 12;
     projected.forEach((p, i) => {
@@ -286,6 +346,12 @@ export function rigView(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement, d
     state.select(id);
   }
   function move(e: PointerEvent, commit = false) {
+    if (stroke?.pointer === e.pointerId) {
+      e.stopImmediatePropagation();
+      const { x, y } = coords(e);
+      if (Math.hypot(x - stroke.x, y - stroke.y) > 3) sampleStroke(x, y);
+      return;
+    }
     if (!state || drag?.pointer !== e.pointerId) return;
     e.stopImmediatePropagation();
     const { x, y } = coords(e);
@@ -297,12 +363,25 @@ export function rigView(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement, d
   }
   function up(e: PointerEvent) {
     pointers.delete(e.pointerId);
+    if (stroke?.pointer === e.pointerId) {
+      move(e);
+      const { seeds } = stroke;
+      stroke = undefined;
+      draw();
+      state?.brush?.paint([...seeds]);
+      return;
+    }
     if (drag?.pointer !== e.pointerId) return;
     move(e, true);
     drag = undefined;
   }
   function cancel(e: PointerEvent) {
     pointers.delete(e.pointerId);
+    if (stroke?.pointer === e.pointerId) {
+      stroke = undefined;
+      draw();
+      return;
+    }
     if (drag?.pointer !== e.pointerId) return;
     drag = undefined;
     state?.cancel();
@@ -343,6 +422,8 @@ export function rigView(canvas: HTMLCanvasElement, overlay: HTMLCanvasElement, d
       canvas.removeEventListener('pointercancel', cancel, true);
       canvas.removeEventListener('lostpointercapture', cancel, true);
       releaseMesh();
+      obstacle?.geometry.dispose();
+      obstacleMaterial.dispose();
       grid.dispose();
       heat.dispose();
       renderer.dispose();

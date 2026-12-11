@@ -1,3 +1,4 @@
+import { applyNativeAssist, type NativeAssistMode } from '../rig/nativeAssist';
 import { isTouch } from '../platform/storage';
 import { ControlLayerSettings } from './ControlLayerSettings';
 import { TransformFields } from './TransformFields';
@@ -33,12 +34,14 @@ type ControlPropertiesTab = 'transform' | 'rig' | 'layer';
 
 export function Inspector({
   runtime,
+  openRig,
   onClose,
   switchLimb,
   attach,
   pick,
 }: {
   runtime: StudioScene | null;
+  openRig: () => void;
   onClose: () => void;
   attach: (target: AttachmentTarget, position: boolean, rotation: boolean) => void;
   pick: () => void;
@@ -229,6 +232,7 @@ export function Inspector({
       >
         {displayedContext === 'animation' ? (
           <>
+            <AnimationAssist openRig={openRig} selected={s.selection.length} />
             {!s.selection.length && (
               <PropertySection id="selection" title="Controls">
                 <p className="property-note">
@@ -514,5 +518,39 @@ function CameraMotion({ project }: { project: Project }) {
         onChange={(e) => studio.setCameraMotion(e.target.checked)}
       />
     </label>
+  );
+}
+
+function AnimationAssist({ openRig, selected }: { openRig: () => void; selected: number }) {
+  const [strength, setStrength] = useState(0.75);
+  const [message, report] = useState('');
+  function run(mode: NativeAssistMode) {
+    applyNativeAssist(studio, mode, strength);
+    report(studio.state.message);
+  }
+  return (
+    <PropertySection id="auto-motion" title="Auto motion">
+      {selected > 0 ? (
+        <>
+          <Slider label="Strength" min={0} max={1} value={strength} change={setStrength} />
+          <div className="property-mask-actions">
+            <button onClick={() => run('predict')}>Predict pose</button>
+            <button onClick={() => run('arc')}>Gravity arc</button>
+            <button onClick={() => run('spring')}>Spring</button>
+          </div>
+          <p className="property-note" role="status">
+            {message ||
+              'Predict a pose at an empty frame or fill the current gap between position keys.'}
+          </p>
+        </>
+      ) : (
+        <p className="property-note">
+          Select keyed controls to predict poses or add gravity and spring motion.
+        </p>
+      )}
+      <div className="property-mask-actions">
+        <button onClick={openRig}>Animate custom mesh</button>
+      </div>
+    </PropertySection>
   );
 }

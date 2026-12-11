@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AnimationClip, QuaternionKeyframeTrack, VectorKeyframeTrack } from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createSkin, makeClip, poseSkin } from '../src/rig/skin';
 import { disposeMesh, exportRig, importMesh } from '../src/rig/meshIO';
@@ -29,6 +31,7 @@ describe('local rig mesh files', () => {
     expect(data.geometry.groups.map((g) => g.start)).toEqual([0, 3]);
     expect(data.materials.map((m) => m.name)).toContain('Blue');
     expect(data.joints).toBeUndefined();
+    expect(data.motion).toBeUndefined();
     const dispose = vi.spyOn(data.materials[0], 'dispose');
     disposeMesh(data);
     expect(dispose).toHaveBeenCalledTimes(1);
@@ -62,6 +65,7 @@ Connections: {
       { name: 'Base', parent: -1, position: [0, 0, 0] },
       { name: 'Tip', parent: 0, position: [0, 2, 0] },
     ]);
+    expect(data.motion).toBeUndefined();
     disposeMesh(data);
   });
 
@@ -113,15 +117,21 @@ Connections: {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('exports a reusable rest rig with animation and leaves the current pose alone', async () => {
-    // Node supplies Blob but Three uses the browser's FileReader API for binary export.
+  async function leafRig() {
+    // Node supplies Blob but Three uses the browser's FileReader API for export.
     vi.stubGlobal(
       'FileReader',
       class {
-        result?: ArrayBuffer;
+        result?: ArrayBuffer | string;
         onloadend?: () => void;
         async readAsArrayBuffer(blob: Blob) {
           this.result = await blob.arrayBuffer();
+          this.onloadend?.();
+        }
+        async readAsDataURL(blob: Blob) {
+          this.result =
+            'data:application/octet-stream;base64,' +
+            Buffer.from(await blob.arrayBuffer()).toString('base64');
           this.onloadend?.();
         }
       },
@@ -137,6 +147,20 @@ Connections: {
       fallbackVertices: 0,
       occupiedVoxels: 1,
     });
+    return {
+      mesh,
+      joints,
+      data,
+      dispose: () => {
+        mesh.geometry.dispose();
+        mesh.skeleton.dispose();
+        disposeMesh(data);
+      },
+    };
+  }
+
+  it('exports a reusable rest rig with animation and leaves the current pose alone', async () => {
+    const { mesh, joints, data, dispose } = await leafRig();
     const bent: Vec3[] = [
       [1, 0, 0],
       [3, 0, 0],
@@ -152,9 +176,62 @@ Connections: {
     expect(result.joints).toEqual(joints);
     expect(result.positions).toEqual(data.positions);
     expect(result.triangles).toEqual(data.triangles);
+    expect(result.motion).toMatchObject({ fps: 24, end: 1 });
+    expect(result.motion!.keys).toHaveLength(2);
+    expect(result.motion!.keys[0]).toEqual({ frame: 0, positions: joints.map((j) => j.position) });
+    expect(result.motion!.keys[1].frame).toBe(1);
+    expect(result.motion!.keys[1].positions).toEqual(
+      bent.map((p) => p.map((value) => expect.closeTo(value, 5))),
+    );
     disposeMesh(result);
-    mesh.geometry.dispose();
-    mesh.skeleton.dispose();
-    disposeMesh(data);
+    dispose();
+  });
+
+  it('normalizes long glTF motion with the bind pose and skips leaf twist takes', async () => {
+    vi.stubGlobal('ProgressEvent', class {});
+    const { mesh, joints, dispose } = await leafRig();
+    mesh.geometry.scale(5, 5, 5).translate(3, 2, 1);
+    mesh.skeleton.bones[0].position.set(3, 2, 1);
+    mesh.skeleton.bones[1].position.set(0, 10, 0);
+    mesh.bind(mesh.skeleton);
+    const json = await new GLTFExporter().parseAsync(mesh, {
+      animations: [
+        new AnimationClip('Twist', -1, [
+          new QuaternionKeyframeTrack('Tip.quaternion', [0, 1], [0, 0, 0, 1, 0, 1, 0, 0]),
+        ]),
+        new AnimationClip('Slide', -1, [
+          new VectorKeyframeTrack('Base.position', [0, 80], [3, 2, 1, 8, 2, 1]),
+        ]),
+      ],
+    });
+    const result = await importMesh(new File([JSON.stringify(json)], 'Slide.gltf'));
+    expect(result.joints).toEqual(
+      joints.map((j) => ({
+        ...j,
+        position: j.position.map((value) => expect.closeTo(value, 5)),
+      })),
+    );
+    const { fps, end, keys } = result.motion!;
+    expect([fps, end, keys.length]).toEqual([12, 600, 60]);
+    expect(keys[0].frame).toBe(0);
+    expect(keys.at(-1)!.frame).toBe(600);
+    keys.forEach(({ frame, positions }, i) => {
+      expect(frame).toBe(Math.round((i * 600) / 59));
+      expect(positions[0][0]).toBeCloseTo(frame / 600);
+      expect(positions[1][0]).toBeCloseTo(frame / 600);
+      expect(positions[1][1]).toBeCloseTo(2);
+    });
+    disposeMesh(result);
+    dispose();
+  });
+
+  it('leaves static GLB rigs free of motion keys', async () => {
+    const { mesh, dispose } = await leafRig();
+    const bytes = await exportRig(mesh, null);
+    const result = await importMesh(new File([bytes], 'Static.glb'));
+    expect(result.joints).toHaveLength(2);
+    expect(result.motion).toBeUndefined();
+    disposeMesh(result);
+    dispose();
   });
 });

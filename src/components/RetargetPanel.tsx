@@ -76,7 +76,7 @@ export function CharacterPanel({
       <div className="character-list">
         <button disabled={busy} onClick={openRig}>
           <Workflow size={17} />
-          <span>Rig &amp; Motion</span>
+          <span>Animate custom mesh</span>
         </button>
         {w?.characters?.map((target) => (
           <button

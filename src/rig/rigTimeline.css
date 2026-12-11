@@ -1,0 +1,306 @@
+.rig-playback {
+  container: rig-playback / inline-size;
+  flex: none;
+  min-width: 0;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary);
+}
+.rig-playback-row {
+  display: grid;
+  grid-template-columns: auto auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas: 'history navigation position edit track stats';
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+}
+.rig-playback-row > div:not(.rig-playback-track) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rig-workspace .rig-playback-row button {
+  border: 0;
+  background: transparent;
+  color: var(--secondary);
+  padding: 0;
+  height: var(--hit);
+  min-width: var(--hit);
+  transition:
+    color var(--motion-quick) var(--motion-ease),
+    background var(--motion-quick) var(--motion-ease);
+}
+.rig-playback-history {
+  grid-area: history;
+}
+.rig-playback-nav {
+  grid-area: navigation;
+}
+.rig-playback-history,
+.rig-playback-nav,
+.rig-playback-edit {
+  gap: var(--space-1);
+}
+.rig-workspace .rig-playback-row .rig-playback-nav button.rig-play-toggle {
+  height: max(var(--hit), 36px);
+  width: max(var(--hit), 36px);
+  position: relative;
+  isolation: isolate;
+  color: var(--accent-ink);
+  background: transparent;
+}
+.rig-play-toggle::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--accent);
+  border-radius: var(--radius-shared);
+}
+.rig-workspace .rig-play-toggle svg {
+  width: var(--icon-size-emphasis);
+  height: var(--icon-size-emphasis);
+}
+.rig-playback-position {
+  grid-area: position;
+  gap: var(--space-1);
+  font-weight: 500;
+  color: var(--muted);
+}
+.rig-workspace .rig-playback-position input[type='number'],
+.rig-playback-position span:last-child {
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-shadow: none;
+  box-sizing: border-box;
+  width: 48px;
+  height: var(--hit);
+  text-align: center;
+  padding: 0;
+  color: var(--text);
+  background: var(--studio-field);
+  border-radius: var(--radius-shared);
+  font-variant-numeric: tabular-nums;
+}
+.rig-workspace .rig-playback-position[data-occupied='true'] input[type='number'] {
+  color: var(--red);
+}
+.rig-playback-edit {
+  grid-area: edit;
+}
+.rig-workspace .rig-playback-edit button.rig-add-pose {
+  color: var(--amber);
+  width: 92px;
+}
+.rig-workspace .rig-playback-edit .rig-add-pose:disabled:has(svg[fill='currentColor']) {
+  opacity: 1;
+}
+.rig-playback-stats {
+  grid-area: stats;
+  white-space: nowrap;
+}
+.rig-playback-stats span {
+  margin-left: var(--space-4);
+  border-left: 1px solid var(--border);
+  padding-left: var(--space-4);
+}
+
+/* The native range receives drag and keyboard input. Insetting the overlay
+   by half a thumb aligns every marker with the range's actual travel. */
+.rig-playback-track {
+  grid-area: track;
+  height: var(--hit);
+  position: relative;
+  min-width: 0;
+  isolation: isolate;
+}
+.rig-workspace .rig-playback-track input[type='range'] {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+.rig-playback-track input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--hit);
+  height: var(--hit);
+}
+.rig-playback-track input::-moz-range-thumb {
+  width: var(--hit);
+  height: var(--hit);
+  border: 0;
+}
+.rig-playback-track:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  border-radius: var(--radius-shared);
+}
+.rig-playback-rail {
+  position: absolute;
+  inset: 0 calc(var(--hit) / 2);
+  pointer-events: none;
+}
+.rig-playback-rail::before,
+.rig-playback-fill {
+  content: '';
+  position: absolute;
+  top: calc(50% - 2px);
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: var(--border);
+  border-radius: var(--radius-shared);
+}
+.rig-playback-fill {
+  background: var(--accent);
+}
+.rig-playback-thumb {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
+  border-radius: 50%;
+}
+.rig-workspace .rig-playback-track .rig-playback-rail button.rig-pose-marker {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  min-width: 0;
+  background: transparent;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+.rig-pose-marker::before {
+  content: '';
+  pointer-events: none;
+  display: block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: var(--amber);
+  box-shadow: 0 0 0 2px var(--canvas);
+}
+.rig-pose-marker:is([aria-current], [data-moving='true']) {
+  z-index: 1;
+}
+.rig-pose-marker:is([aria-current], [data-moving='true'])::before {
+  box-shadow:
+    0 0 0 1px var(--canvas),
+    0 0 0 3px var(--accent);
+}
+.rig-workspace .rig-playback-track .rig-playback-rail button[data-moving='true'] {
+  cursor: grabbing;
+}
+.rig-pose-marker[data-occupied='true']::before {
+  box-shadow:
+    0 0 0 1px var(--canvas),
+    0 0 0 3px var(--red);
+}
+@media (hover: hover) {
+  .rig-play-toggle:not(:disabled):hover::before {
+    background: var(--accent-hover);
+  }
+  .rig-pose-marker:hover::before {
+    outline: 2px solid var(--accent);
+  }
+}
+@media (pointer: coarse) {
+  .rig-playback {
+    --hit: var(--touch-target);
+  }
+  .rig-workspace .rig-playback svg {
+    width: 20px;
+    height: 20px;
+  }
+  .rig-play-toggle::before {
+    inset: 5px;
+  }
+  .rig-playback-row {
+    padding-block: var(--space-1);
+  }
+}
+@container rig-playback (max-width: 950px) {
+  .rig-playback-row {
+    grid-template-columns: auto auto auto auto minmax(0, 1fr);
+    grid-template-areas: 'history navigation position edit track';
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+  }
+  .rig-playback-stats {
+    display: none;
+  }
+}
+@container rig-playback (max-width: 800px) {
+  .rig-workspace .rig-playback-edit button.rig-add-pose {
+    width: var(--hit);
+  }
+  .rig-playback-edit button span {
+    display: none;
+  }
+  .rig-playback-history,
+  .rig-playback-nav,
+  .rig-playback-edit {
+    gap: 0;
+  }
+}
+@container rig-playback (max-width: 700px) {
+  .rig-workspace .rig-playback-nav button.rig-boundary {
+    display: none;
+  }
+  .rig-playback-position span:last-child {
+    width: 3ch;
+    background: transparent;
+  }
+  .rig-playback-row {
+    gap: var(--space-1);
+  }
+}
+@container rig-playback (max-width: 549px) {
+  .rig-playback-row {
+    --hit: var(--touch-target);
+    grid-template-columns: auto minmax(calc(3 * var(--hit)), 1fr) auto;
+    grid-template-areas: 'position track track' 'history navigation edit';
+    gap: 0;
+    padding: 0 var(--space-1);
+    background: var(--surface-dock);
+    overflow-x: auto;
+  }
+  .rig-play-toggle::before {
+    inset: 5px;
+  }
+  .rig-workspace .rig-playback-position input[type='number'] {
+    width: var(--hit);
+    background: transparent;
+  }
+  .rig-playback-position {
+    gap: 0;
+  }
+}
+@container rig-playback (max-width: 319px) {
+  .rig-playback-row {
+    padding-inline: 0;
+  }
+}
+@container rig-playback (max-width: 337px) {
+  .rig-playback-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'position track history' 'navigation navigation edit';
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rig-workspace .rig-playback-row button {
+    transition: none;
+  }
+}

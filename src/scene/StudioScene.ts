@@ -42,6 +42,7 @@ import type { StudioStore } from '../core/store';
 import { ExportScene } from './studio/export';
 
 export class StudioScene extends ExportScene {
+  suspended = false;
   private graphicsLost = false;
   private onFailure: (message: string | null) => void = () => {};
   private contextLost = (event: Event) => {
@@ -872,7 +873,7 @@ export class StudioScene extends ExportScene {
     // exist. Rendering the incomplete scene here stalls model preparation on
     // shader compilation and GPU uploads that the first ready frame replaces.
     if (!this.store.state.ready || !this.rig || (this.store.state.opening && !allowOpening)) return;
-    if (this.recording || document.hidden) {
+    if (this.suspended || this.recording || document.hidden) {
       this.lastActiveDraw = 0;
       this.cadence.reset();
       return;

@@ -81,7 +81,9 @@ export function DesktopWorkspace({
   openSettings,
   toggleProperties,
   toggleEditors,
+  suspended = false,
 }: {
+  suspended?: boolean;
   scene: ReactNode;
   /** Setup: character list. */
   controls: ReactNode;
@@ -226,11 +228,13 @@ export function DesktopWorkspace({
   const showTools = finePointer && !focused && !retarget;
   return (
     <div
+      inert={suspended}
+      hidden={suspended}
       className={'animate-layout' + (retarget ? ' setup-layout' : '')}
       data-side={showProperties && !focused}
       data-focus={focused}
       data-editors={showEditors && !focused}
-      style={style}
+      style={suspended ? { ...style, display: 'none' } : style}
     >
       {toolbarSlot ? createPortal(toolbars, toolbarSlot) : toolbars}
       {/* Keep the embedded animation bar mounted while the popover closes. Its

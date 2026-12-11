@@ -24,4 +24,13 @@ export type MeshData = {
   positions: Float32Array;
   triangles: Uint32Array;
   joints?: Joint[];
+  motion?: { keys: PoseKey[]; fps: number; end: number };
+};
+
+export type Obstacle = {
+  positions: Float32Array;
+  triangles: Uint32Array;
+  name: string;
+  offset: Vec3;
+  scale: number;
 };

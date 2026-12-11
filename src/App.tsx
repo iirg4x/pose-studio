@@ -11,7 +11,8 @@ import { getRecoveryState, readRecovery, subscribeRecoveryState } from './platfo
 import { useSurfaceOcclusion } from './hooks/surfaceOcclusion';
 import { DesktopWorkspace, useDesktopLayout } from './components/DesktopWorkspace';
 import { TouchCommandMenu } from './components/TouchCommandMenu';
-import { MenuBar, ContextMenu } from './components/MenuBar';
+import type { RigCommands } from './rig/RigWorkspace';
+import { MenuBar, ContextMenu, type Menu } from './components/MenuBar';
 import { editorMenus } from './components/editorMenus';
 import { PreviewModel } from './components/PreviewModel';
 import { InstallStudio } from './components/InstallStudio';
@@ -37,6 +38,8 @@ import { ControlList } from './components/ControlList';
 import { type ReactNode, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Waypoints,
+  FolderOpen,
+  Save,
   ChevronDown,
   Clapperboard,
   PersonStanding,
@@ -122,6 +125,9 @@ function Editor() {
     timelinePresence = usePresence(timelineOpen ? true : null),
     shownPanel = panelPresence.value;
 
+  const [rigSetup, setRigSetup] = useState(false);
+  const rigActions = useRef<RigCommands>(null);
+  const [rigDirty, setRigDirty] = useState(false);
   const [rigOpen, setRigOpen] = useState<boolean | null>(null);
   const [assets, setAssets] = useState(false),
     [importing, setImporting] = useState(false),
@@ -496,6 +502,7 @@ function Editor() {
     importing ||
     assets ||
     !!rigOpen ||
+    rigDirty ||
     !!newAction ||
     !!file.pending ||
     file.busy ||
@@ -584,11 +591,22 @@ function Editor() {
     save,
     newActionDialog: () => setNewAction('firstPerson'),
   });
+  useEffect(() => {
+    if (!inspectorRuntime) return;
+    inspectorRuntime.suspended = !!rigOpen;
+    return () => {
+      inspectorRuntime.suspended = false;
+    };
+  }, [inspectorRuntime, rigOpen]);
   const openRig = () => {
     studio.patch({ playing: false });
     setTabletPanel(null);
     setAssets(false);
     setMenu(false);
+    setRetarget(false);
+    setTimelineOpen(false);
+    setTimelineExpanded(false);
+    setRigSetup(false);
     setRigOpen(true);
   };
   const controls = retarget ? (
@@ -600,6 +618,7 @@ function Editor() {
     <RetargetInspector runtime={runtime.current} />
   ) : (
     <Inspector
+      openRig={openRig}
       onClose={() => {
         if (isAndroid) setTabletPanel(null);
         else setDesktopLayout({ properties: false });
@@ -626,7 +645,13 @@ function Editor() {
     }
   };
   const closePoseMenu = useCallback(() => setPoseMenu(null), []);
-  const { menus, poseItems, viewItems, frameSelection, resetCamera } = editorMenus({
+  const {
+    menus: studioMenus,
+    poseItems,
+    viewItems,
+    frameSelection,
+    resetCamera,
+  } = editorMenus({
     s,
     processing: recording || exporting,
     characterPreview,
@@ -658,8 +683,51 @@ function Editor() {
       dialogs[panel](true);
     },
   });
+  const originalModel =
+    s.workspace?.characters?.find((c) => c.id === s.workspace?.previewCharacterId)?.name ?? 'Manny';
+  const useOriginal = () => {
+    setRigOpen(false);
+    setRigSetup(false);
+    setMenu(false);
+  };
+  const menus: Menu[] = rigOpen
+    ? [
+        {
+          label: 'File',
+          items: [
+            {
+              icon: FolderOpen,
+              label: 'Open mesh or rig project',
+              run: () => rigActions.current?.pick(),
+            },
+            {
+              icon: Save,
+              label: 'Save rig project',
+              shortcut: 'Ctrl S',
+              run: () => rigActions.current?.save(),
+            },
+            {
+              icon: Upload,
+              label: rigSetup ? 'Export rigged GLB' : 'Export animated GLB',
+              run: () => rigActions.current?.exportFile(),
+            },
+            'separator',
+            { icon: PersonStanding, label: 'Return to ' + originalModel, run: useOriginal },
+          ],
+        },
+        {
+          label: 'Edit',
+          items: [
+            { label: 'Undo', shortcut: 'Ctrl Z', run: () => rigActions.current?.undo() },
+            { label: 'Redo', shortcut: 'Ctrl Y', run: () => rigActions.current?.redo() },
+          ],
+        },
+        { label: 'Help', items: [] },
+      ]
+    : studioMenus;
   return (
     <div
+      data-custom-rig={rigOpen || undefined}
       onKeyDownCapture={(event) => {
         // Let Escape dismiss the native picker before the surrounding panel.
         if (
@@ -719,37 +787,41 @@ function Editor() {
                 close={() => setMenu(false)}
                 updates={nativeAndroid}
                 project={
-                  <label className="project-menu-field">
-                    <input
-                      aria-label="Library project name"
-                      disabled={!s.ready}
-                      maxLength={100}
-                      value={s.workspace?.name ?? ''}
-                      onChange={(e) => studio.renameWorkspace(e.target.value)}
-                    />
-                  </label>
+                  rigOpen ? null : (
+                    <label className="project-menu-field">
+                      <input
+                        aria-label="Library project name"
+                        disabled={!s.ready}
+                        maxLength={100}
+                        value={s.workspace?.name ?? ''}
+                        onChange={(e) => studio.renameWorkspace(e.target.value)}
+                      />
+                    </label>
+                  )
                 }
                 recent={
-                  <RecentProjects
-                    open={(p) => {
-                      receive(p, false);
-                      setMenu(false);
-                    }}
-                  />
+                  rigOpen ? null : (
+                    <RecentProjects
+                      open={(p) => {
+                        receive(p, false);
+                        setMenu(false);
+                      }}
+                    />
+                  )
                 }
               />
             )}
           </MotionPresence>
         </div>
-        {!isAndroid && (
+        {(!isAndroid || rigOpen) && (
           <nav className="workspace-switch" aria-label="Workspace">
             <button
               className="desktop-header-trigger"
               title="Animate workspace"
               aria-label="Animate"
-              aria-pressed={!retarget}
+              aria-pressed={rigOpen ? !rigSetup : !retarget}
               disabled={recording || exporting}
-              onClick={() => setRetarget(false)}
+              onClick={() => (rigOpen ? setRigSetup(false) : setRetarget(false))}
             >
               <Clapperboard size={15} />
               <span>Animate</span>
@@ -758,33 +830,37 @@ function Editor() {
               className="desktop-header-trigger"
               title="Character setup workspace"
               aria-label="Character setup"
-              aria-pressed={retarget}
+              aria-pressed={rigOpen ? rigSetup : retarget}
               disabled={recording || exporting}
-              onClick={() => setRetarget(true)}
+              onClick={() => (rigOpen ? setRigSetup(true) : setRetarget(true))}
             >
               <PersonStanding size={15} />
               <span>Character setup</span>
             </button>
           </nav>
         )}
-        <span className="project-title" title={s.workspace?.name}>
-          {s.workspace?.name}
-        </span>
-        <PwaUpdateIndicator
-          onOpen={() => {
-            claimTransientPopover('app-update');
-            setInstallOpen(true);
-          }}
-          fallback={
-            <span
-              className={'save-indicator ' + (saved === 'Saving…' ? 'saving' : '')}
-              title={saved}
-              aria-label={saved}
-            >
-              {saved === 'Saving…' ? <LoaderCircle size={14} /> : <Check size={14} />}
+        {!rigOpen && (
+          <>
+            <span className="project-title" title={s.workspace?.name}>
+              {s.workspace?.name}
             </span>
-          }
-        />
+            <PwaUpdateIndicator
+              onOpen={() => {
+                claimTransientPopover('app-update');
+                setInstallOpen(true);
+              }}
+              fallback={
+                <span
+                  className={'save-indicator ' + (saved === 'Saving…' ? 'saving' : '')}
+                  title={saved}
+                  aria-label={saved}
+                >
+                  {saved === 'Saving…' ? <LoaderCircle size={14} /> : <Check size={14} />}
+                </span>
+              }
+            />
+          </>
+        )}
         <div className="title-spacer" ref={setTitleSlot} />
         {nativeAndroid && (
           <Updates
@@ -801,7 +877,7 @@ function Editor() {
             }
           />
         )}
-        {isAndroid && (
+        {isAndroid && !rigOpen && (
           <>
             <button
               className="export-button"
@@ -837,6 +913,7 @@ function Editor() {
       )}
       {!isAndroid ? (
         <DesktopWorkspace
+          suspended={!!rigOpen}
           scene={<Viewport onRuntime={setRuntime} />}
           controls={controls}
           inspector={inspector}
@@ -859,8 +936,8 @@ function Editor() {
           sizes={panels.sizes}
           resize={panels.change}
           retarget={retarget}
-          toolbarSlot={titleSlot}
-          preview={<PreviewModel runtime={runtime.current} />}
+          toolbarSlot={rigOpen ? null : titleSlot}
+          preview={<PreviewModel openRig={openRig} runtime={runtime.current} />}
           viewItems={viewItems}
           frameSelection={frameSelection}
           resetCamera={resetCamera}
@@ -875,7 +952,7 @@ function Editor() {
         />
       ) : (
         <>
-          <div className="workspace">
+          <div className="workspace" inert={!!rigOpen} hidden={!!rigOpen}>
             <Viewport onRuntime={setRuntime} />
           </div>
           <div className="desktop-pose-context controller-overlay-layer">
@@ -886,7 +963,7 @@ function Editor() {
           </div>
         </>
       )}
-      {isAndroid && (
+      {isAndroid && !rigOpen && (
         <>
           <TabletWorkspace
             boxSelect={openBoxSelection}
@@ -950,7 +1027,7 @@ function Editor() {
           )}
         </>
       )}
-      {isAndroid && timelinePresence.value && (
+      {isAndroid && !rigOpen && timelinePresence.value && (
         <Timeline
           exiting={isAndroid && timelinePresence.exiting}
           expanded={timelineExpanded}
@@ -1024,11 +1101,20 @@ function Editor() {
         <Suspense
           fallback={
             <div className="modal-backdrop" role="status">
-              Opening Rig &amp; Motion...
+              Loading mesh tools...
             </div>
           }
         >
-          <RigWorkspace open={rigOpen} close={() => setRigOpen(false)} />
+          <RigWorkspace
+            open={rigOpen}
+            close={useOriginal}
+            setup={rigSetup}
+            setSetup={setRigSetup}
+            originalModel={originalModel}
+            controls={rigActions}
+            toolbar={titleSlot}
+            onDirty={setRigDirty}
+          />
         </Suspense>
       )}
       <ToolOverlay show={assets}>

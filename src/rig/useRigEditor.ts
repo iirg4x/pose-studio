@@ -3,13 +3,19 @@ import { putPose, placeJoint } from './edits';
 import { demoSession, type Session } from './files';
 import { disposeMesh } from './meshIO';
 import { useRigTask } from './jobs';
+import { learnPoses } from './poseLearning';
+import { applyPaint, paintWeights } from './weightPaint';
 import { samplePose, solvePose } from './physics';
 import type { Vec3 } from './types';
 import type { RigDocument } from './rigProject';
 
 type History = { past: RigDocument[]; future: RigDocument[] };
 const empty: History = { past: [], future: [] };
-export function useRigEditor(open: boolean) {
+export function useRigEditor(
+  open: boolean,
+  mode: 'rig' | 'motion',
+  switchMode: (mode: 'rig' | 'motion') => void,
+) {
   const [session, setSession] = useState(demoSession),
     [history, setHistory] = useState(empty);
   const { doc, mesh } = session,
@@ -18,7 +24,20 @@ export function useRigEditor(open: boolean) {
   const [selected, pick] = useState(0),
     [playhead, setFrame] = useState(0),
     [running, play] = useState(false);
-  const [mode, setMode] = useState<'rig' | 'motion'>('motion');
+
+  const [brush, setBrush] = useState({
+    mode: 'off' as 'off' | 'add' | 'remove',
+    radius: 0.09,
+    amount: 0.35,
+  });
+  const learner = useMemo(() => learnPoses(joints, keys), [joints, keys]);
+  const learning = doc.learning ?? 0;
+  useEffect(() => {
+    play(false);
+    setPreview(undefined);
+    setBrush((b) => ({ ...b, mode: 'off' }));
+  }, [mode, open]);
+
   const [preview, setPreview] = useState<Vec3[]>();
   const [weights, setWeights] = useState(false);
   const id = Math.min(joints.length - 1, selected),
@@ -30,14 +49,40 @@ export function useRigEditor(open: boolean) {
       triangles: mesh.triangles,
       joints,
       resolution,
+      refine: !!doc.refine,
     }),
-    [mesh, joints, resolution],
+    [mesh, joints, resolution, doc.refine],
   );
-  const motionTask = useMemo(() => ({ kind: 'motion' as const, doc }), [doc]);
+
   const bound = useRigTask(open ? bindingTask : null, 60);
+  const base = bound?.value;
+  const binding = useMemo(
+    () => (base && doc.paint?.length ? applyPaint(base, doc.paint) : base),
+    [doc.paint, base],
+  );
+  const motionTask = useMemo(() => {
+    const surface = doc.contacts && doc.contacts !== 'joints';
+    if (surface && !binding) return null;
+    return {
+      kind: 'motion' as const,
+      doc: {
+        joints,
+        keys,
+        pins,
+        end,
+        settings,
+        resolution,
+        contacts: doc.contacts,
+        obstacle: doc.contacts === 'mesh' ? doc.obstacle : undefined,
+      },
+      surface:
+        surface && binding
+          ? { positions: mesh.positions, triangles: mesh.triangles, binding }
+          : undefined,
+    };
+  }, [joints, keys, pins, end, settings, resolution, doc.contacts, doc.obstacle, binding, mesh]);
   const motion = useRigTask(open && mode === 'motion' ? motionTask : null, 30);
-  const frames = motion?.value,
-    binding = bound?.value;
+  const frames = motion?.value?.frames;
   const ready = !!binding && !!frames,
     playing = running && open && ready;
   const points = useMemo(
@@ -92,7 +137,8 @@ export function useRigEditor(open: boolean) {
     setWeights(false);
     pick(0);
     setFrame(0);
-    setMode(next.doc.keys.length ? 'motion' : 'rig');
+    setBrush({ ...brush, mode: 'off' });
+    switchMode('motion');
   }
   function apply(next: RigDocument, stack: History) {
     stop();
@@ -129,14 +175,33 @@ export function useRigEditor(open: boolean) {
         change(placeJoint(doc, index, target));
       } else setPreview(start.map((p, i) => (i === index ? target : p)));
     } else {
-      const positions = solvePose(joints, start, index, target, pins);
+      const positions =
+        learner && learning
+          ? learner.pose(start, index, target, pins, learning)
+          : solvePose(joints, start, index, target, pins);
       if (commit) addPose(positions);
       else setPreview(positions);
     }
   }
-  function switchMode(next: typeof mode) {
-    stop();
-    setMode(next);
+
+  function paint(seeds: number[]) {
+    if (!base || !seeds.length) return;
+    const previous = doc.paint ?? [];
+    const patches = paintWeights(
+      mesh.positions,
+      mesh.triangles,
+      base,
+      previous,
+      id,
+      seeds,
+      brush.radius,
+      brush.mode === 'add' ? brush.amount : -brush.amount,
+    );
+    if (previous !== patches) change({ ...doc, paint: patches });
+  }
+  function predict() {
+    if (!learner || !learning || keys.some((k) => k.frame === frame)) return;
+    addPose(learner.predict(frame, pins, learning));
   }
   function toggle() {
     if (ready) {
@@ -172,6 +237,11 @@ export function useRigEditor(open: boolean) {
       select,
       pins,
       weights: weights && mode === 'rig',
+      brush:
+        mode === 'rig' && weights && brush.mode !== 'off' && base
+          ? { radius: brush.radius, paint }
+          : undefined,
+      obstacle: mode === 'motion' && doc.contacts === 'mesh' ? doc.obstacle : undefined,
       binding,
       joints,
       floor: settings.ground,
@@ -189,7 +259,17 @@ export function useRigEditor(open: boolean) {
       switchMode,
       binding,
       weights,
-      toggle: () => setWeights(!weights),
+      toggle: () => {
+        setBrush({ ...brush, mode: 'off' });
+        setWeights(!weights);
+      },
+      brush,
+      setBrush,
+      predict,
+      samples: learner?.sampleCount ?? 0,
+      frame,
+      report: motion?.value,
+
       move: (target: Vec3) => drag(id, points, target, true),
       create: (doc: RigDocument) => {
         change(doc);
@@ -198,6 +278,11 @@ export function useRigEditor(open: boolean) {
       },
     },
     timeline: {
+      change,
+      undo,
+      redo,
+      canUndo: !!past.length,
+      canRedo: !!future.length,
       doc,
       frame,
       seek,

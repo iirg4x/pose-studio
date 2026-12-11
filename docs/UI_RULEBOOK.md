@@ -386,20 +386,31 @@ Loop adds a final interval back to the first pose. Ping-pong retraces the same i
 Insert writes ordinary keys on the editable layer in one undo step, replacing matching keys
 at the step frames. Keep the draft temporary and scoped to the active clip.
 
-### Rig & Motion
+### Animation assistance and custom meshes
 
-Open this workspace from the application menu, Project assets or Character setup. Keep
-the original project and the custom rig separate. Back returns to the studio and
-reopening the workspace resumes the current rig. Save writes an editable .poserig
-file with the source mesh. Export writes a rest skin from Rig or a baked GLB from Motion.
+Keep motion inside Animate. Standard controls expose Auto motion under Animation
+properties. Predict pose uses different keyed poses to learn position or rotation.
+Gravity arc and Spring fill a gap between unlocked position keys in one undo step.
 
-Use the shared dock surface, compact tool strip and square transport. Reserve a right
-inspector on wide screens and a scrollable lower inspector on portrait phones.
-Keep the pose scrubber visible while the inspector scrolls. A tap selects a joint.
-A drag edits its rest position in Rig or commits one pose in Motion. Dragging
-the mesh in Motion picks the joint from the weights under the pointer. Use cyan for
-pins and amber for the active joint and authored keys. Orbit locks out joint edits.
-Expose the same selection and XYZ adjustments without a precision pointer.
+Select Custom mesh in the preview picker or choose Animate custom mesh from the
+application menu. Keep the same Animate and Character setup switch, title bar and
+square transport. The model picker returns to the original project. Retain edits
+when switching. Save custom rigs as .poserig with the source mesh, contact settings,
+obstacle and painted corrections. Export GLB from Animate for a baked clip or
+Character setup for a rest skin. A GLB or embedded glTF can supply the first
+compatible skeletal clip as editable pose examples.
+
+In Animate, drag a joint or surface to key one pose. Drag an amber timeline marker
+to retime without replacing an occupied key. Keep the transport outside the scrolling
+inspector. Cyan rings mark pins. The prediction slider controls the contribution
+of the local fit to drags. Predict pose adds a key on an empty frame. Mesh contacts
+evaluate deformed vertices against the floor and optionally check self-intersections
+and one obstacle at sampled frames. Report unresolved contacts without rewriting keys.
+
+Character setup edits rest joints. Refine weights smooths the voxel result along the
+surface. Influence shows the selected bone's heat map. Paint and Erase adjust normalized
+weights in one undo step per stroke. Orbit protects both posing and painting.
+Keep the inspector beside the viewport on wide screens and below on portrait phones.
 
 ## 11. Motion, performance and continuity
 
