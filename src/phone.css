@@ -238,7 +238,8 @@ html.android body {
   /* One inset tray: measured frame ruler above an aligned command row. */
   :root.android .app .touch-transport {
     --ruler-thumb: 12px;
-    --ruler-line: 31px;
+    --ruler-line: 38px;
+    --ruler-label-top: 10px;
     --tray-command-inset: clamp(4px, calc((100vw - 320px) * 0.18 + 4px), 16px);
     display: grid;
     grid-template-columns: repeat(3, minmax(44px, 1fr)) minmax(24px, 1.18fr) repeat(
@@ -250,7 +251,7 @@ html.android body {
     left: var(--phone-left);
     height: var(--phone-tray-height);
     align-items: end;
-    padding: 0 var(--tray-command-inset) 6px;
+    padding: 0 var(--tray-command-inset) 5px;
     border: 0;
     border-radius: var(--phone-surface-radius);
     background: var(--panel);
@@ -288,9 +289,40 @@ html.android body {
   :root.android .app .touch-playback > button:nth-child(2):hover:not(:disabled)::before {
     background: var(--hover);
   }
-  :root.android .app .touch-transport .touch-playback > button svg {
-    width: 20px;
-    height: 20px;
+  :root.android .app .touch-transport .touch-playback > button svg,
+  :root.android .app .touch-transport > :is(.touch-key, .touch-auto, .touch-timeline-toggle) svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+  :root.android .app .touch-transport .touch-playback > button:nth-child(2) svg {
+    width: 23px;
+    height: 23px;
+  }
+  :root.android .app .touch-transport .touch-playback > button:not(:nth-child(2)) svg {
+    stroke-width: 2.35;
+  }
+  :root.android .app .touch-transport .touch-key svg {
+    width: 22px;
+    height: 22px;
+  }
+  :root.android .app .touch-transport > .touch-auto {
+    isolation: isolate;
+  }
+  :root.android .app .touch-transport > .touch-auto[aria-pressed='true'] {
+    background: transparent;
+  }
+  :root.android .app .touch-transport > .touch-auto[aria-pressed='true']::before {
+    content: '';
+    position: absolute;
+    inset: 3px 2px;
+    z-index: -1;
+    border-radius: 9px;
+    background: var(--selection);
+  }
+  :root.android .app .touch-transport > .touch-auto svg circle:last-child {
+    r: 2px;
+    fill: currentColor;
   }
   :root.android .app .touch-transport > button span {
     display: none;
@@ -301,18 +333,27 @@ html.android body {
     min-width: 24px;
     width: auto;
     padding-inline: 2px;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
   }
   :root.android .app .touch-transport .touch-frame::before,
-  :root.android .app .touch-transport .touch-frame::after {
+  :root.android .app .touch-transport .touch-frame::after,
+  :root.android .app .touch-transport > :is(.touch-key, .touch-timeline-toggle)::before {
     content: '';
     position: absolute;
     top: 11px;
     bottom: 11px;
     width: 1px;
-    background: var(--border-subtle);
+    background: color-mix(in srgb, var(--secondary) 18%, transparent);
     pointer-events: none;
+  }
+  :root.android .app .touch-transport > .touch-key::before {
+    inset-inline-end: -2px;
+    opacity: 0.55;
+  }
+  :root.android .app .touch-transport > .touch-timeline-toggle::before {
+    inset-inline-start: -2px;
+    opacity: 0.55;
   }
   :root.android .app .touch-transport .touch-frame::before {
     inset-inline-start: 0;
@@ -395,7 +436,7 @@ html.android body {
   }
   :root.android .app .touch-ruler-label {
     position: absolute;
-    top: 4px;
+    top: var(--ruler-label-top);
     transform: translateX(-50%);
     line-height: 15px;
     white-space: nowrap;
@@ -410,7 +451,7 @@ html.android body {
     top: 16px;
     left: 50%;
     width: 1px;
-    height: 11px;
+    height: calc(var(--ruler-line) - var(--ruler-label-top) - 16px);
     background: var(--accent);
   }
   :root.android .app.timeline-open .touch-transport {
@@ -985,11 +1026,11 @@ html.android body {
     position: absolute;
     inset: -2px 0;
   }
+  :root.android .app .touch-transport svg,
   :root.android
     .app
     :is(
       .touch-pose-rail,
-      .touch-transport,
       .pose-action-buttons,
       .touch-timeline-bar,
       .timeline .curve-tools,
