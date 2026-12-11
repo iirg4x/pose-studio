@@ -883,7 +883,7 @@ html.android body {
     display: none;
   }
   :root.android .app .file-menu {
-    max-height: calc(var(--screen-h) - 60px - env(safe-area-inset-top));
+    max-height: calc(var(--screen-h) - var(--phone-top) - 60px - env(safe-area-inset-bottom));
     overflow: auto;
   }
   :root.android .app .touch-clip-context {

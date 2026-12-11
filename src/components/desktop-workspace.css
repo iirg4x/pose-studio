@@ -754,7 +754,7 @@
 /* The application menu button is a square with its mark centred. An older
  * rule for a trailing chevron also matched the mark and pushed it off centre. */
 .app.desktop-workspace > .titlebar > .title-menu > .brand {
-  width: var(--chrome-control-height);
+  width: auto;
   padding: 0;
 }
 .app.desktop-workspace > .titlebar > .title-menu > .brand > svg {
@@ -1350,9 +1350,12 @@
   z-index: 240;
   top: calc(100% + 6px);
   left: 0;
-  min-width: 220px;
+  width: min(300px, calc(100vw - 16px));
   max-width: calc(100vw - 16px);
-  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 60px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: var(--radius-shared);
@@ -1365,14 +1368,107 @@
   flex-direction: column;
   align-items: stretch;
   gap: 2px;
-  width: min(220px, calc(100vw - 24px));
+  width: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.command-field {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 8px;
+  min-height: 36px;
+  background: var(--inset);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-shared);
+  transition: border-color var(--motion-quick) var(--motion-ease);
+}
+
+.file-menu .command-field button {
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  justify-content: center;
+}
+.file-menu .command-results {
+  max-height: none;
+  overflow: visible;
+}
+.command-field:focus-within {
+  border-color: var(--accent);
+}
+:is(.desktop-command-menu, .file-menu) .command-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  outline: none;
+  box-shadow: none;
+}
+.command-results {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: 360px;
+}
+:is(.desktop-command-menu, .file-menu) .command-results > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: auto;
+  padding: 6px 10px;
+  white-space: normal;
+  text-align: left;
+  font-size: 13px;
+  line-height: 18px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+.command-results span {
+  flex: 1;
+}
+.command-results small,
+.desktop-command-menu kbd,
+:is(.desktop-command-menu, .file-menu) [role='status'] {
+  display: block;
+  color: var(--text);
+  font-size: 12px;
+}
+.desktop-command-menu [role='status'] {
+  margin: 12px;
+}
+:is(.desktop-command-menu, .file-menu) .command-results > button[aria-selected='true'] {
+  background: var(--selection);
+  box-shadow: inset 2px 0 var(--accent);
+}
+.command-results svg {
+  color: var(--accent);
+}
+@media (pointer: coarse) {
+  .desktop-command-menu .menubar-trigger,
+  .command-field {
+    min-height: 44px;
+  }
+  .command-field input {
+    font-size: 16px;
+  }
 }
 .desktop-command-menu .menubar-menu {
   width: 100%;
 }
 .desktop-command-menu .menubar-trigger {
   width: 100%;
-  justify-content: space-between;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  height: 34px;
+  transition: background-color var(--motion-quick) var(--motion-ease);
   text-align: left;
 }
 .menubar-dropdown[data-submenu] {
@@ -1401,7 +1497,8 @@
   background: var(--selection);
 }
 .menubar-submenu-indicator {
-  margin-inline-start: 16px;
+  margin-inline-start: auto;
+  display: flex;
   color: var(--muted);
   font-size: 16px;
   line-height: 1;

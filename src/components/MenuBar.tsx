@@ -1,13 +1,36 @@
+import type { LucideIcon } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import { Check } from 'lucide-react';
+import { CommandSearch } from './CommandSearch';
+import {
+  Check,
+  ChevronRight,
+  CircleHelp,
+  Diamond,
+  Eye,
+  File,
+  PanelsTopLeft,
+  Pencil,
+  PersonStanding,
+} from 'lucide-react';
 import { consumeSceneDismiss } from '../hooks/transientPopover';
 import { MotionPresence } from './Motion';
+
+const menuIcons = {
+  File,
+  Edit: Pencil,
+  View: Eye,
+  Pose: PersonStanding,
+  Key: Diamond,
+  Window: PanelsTopLeft,
+  Help: CircleHelp,
+};
 
 export type MenuItem =
   | {
       label: string;
+      icon?: LucideIcon;
       run: () => void;
       shortcut?: string;
       disabled?: boolean;
@@ -33,6 +56,7 @@ export function MenuBar({
   /** Called when a command is chosen, so the surface holding the bar can close too. */
   onCommand?: () => void;
 }) {
+  const [query, setQuery] = useState('');
   const [open, setOpen] = useState<number | null>(null);
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
   const [submenuPosition, setSubmenuPosition] = useState({
@@ -89,13 +113,16 @@ export function MenuBar({
     return () => document.removeEventListener('keydown', onEscape, true);
   }, []);
   useLayoutEffect(() => {
-    // The menu is mounted when the application menu opens. Put focus on its
-    // first category so keyboard users can immediately move through rows.
-    triggers.current.find((trigger) => !trigger?.disabled)?.focus();
+    if (matchMedia('(pointer: fine)').matches)
+      root.current?.parentElement?.querySelector('input')?.focus();
+    else triggers.current[0]?.focus();
   }, []);
   useLayoutEffect(() => {
     if (open === null) return;
-    dropdowns.current[open]?.querySelector<HTMLElement>('[role^=menuitem]:not(:disabled)')?.focus();
+    if (pointerMenu.current === null)
+      dropdowns.current[open]
+        ?.querySelector<HTMLElement>('[role^=menuitem]:not(:disabled)')
+        ?.focus();
 
     const positionSubmenu = () => {
       const trigger = triggers.current[open],
@@ -165,96 +192,124 @@ export function MenuBar({
     }
   };
   return (
-    <div
-      className="menubar"
-      role="menubar"
-      aria-label="Main menu"
-      aria-orientation="vertical"
-      ref={root}
-    >
-      {menus.map((menu, m) => (
+    <>
+      <CommandSearch
+        menus={menus}
+        disabled={disabled}
+        query={query}
+        change={(text) => {
+          close();
+          setQuery(text);
+        }}
+        browse={(last) => triggers.current[last ? menus.length - 1 : 0]?.focus()}
+        run={(item) => {
+          onCommand?.();
+          item.run();
+        }}
+      />
+      {!query.trim() && (
         <div
-          className="menubar-menu"
-          key={menu.label}
-          data-submenu-side={open === m ? submenuPosition.side : undefined}
-          onPointerEnter={() => {
-            pointerMenu.current = m;
-            setOpen((current) => (current === m ? current : m));
-          }}
+          className="menubar"
+          role="menubar"
+          aria-label="Main menu"
+          aria-orientation="vertical"
+          ref={root}
         >
-          <button
-            ref={(el) => {
-              triggers.current[m] = el;
-            }}
-            role="menuitem"
-            aria-haspopup="menu"
-            aria-expanded={open === m}
-            aria-controls={`menubar-submenu-${m}`}
-            disabled={disabled}
-            className="menubar-trigger"
-            onClick={() => {
-              const enteredByPointer = pointerMenu.current === m;
-              pointerMenu.current = null;
-              setOpen((current) =>
-                enteredByPointer && current === m ? current : current === m ? null : m,
-              );
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                e.preventDefault();
-                const step = e.key === 'ArrowDown' ? 1 : -1;
-                triggers.current[(m + step + menus.length) % menus.length]?.focus();
-              } else if (e.key === 'Home' || e.key === 'End') {
-                e.preventDefault();
-                triggers.current[e.key === 'Home' ? 0 : menus.length - 1]?.focus();
-              } else if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setOpen(m);
-              } else if (e.key === 'ArrowLeft' || e.key === 'Escape') {
-                e.preventDefault();
-                setOpen(null);
-              }
-            }}
-          >
-            <span>{menu.label}</span>
-            <span className="menubar-submenu-indicator" aria-hidden="true">
-              ›
-            </span>
-          </button>
-          {portalHost
-            ? createPortal(
-                <MotionPresence show={open === m}>
-                  <div
-                    ref={(el) => {
-                      dropdowns.current[m] = el;
-                    }}
-                    className="menubar-dropdown"
-                    role="menu"
-                    id={`menubar-submenu-${m}`}
-                    aria-label={menu.label}
-                    data-editor-overlay
-                    data-submenu="true"
-                    data-side={open === m ? submenuPosition.side : undefined}
-                    style={
-                      open === m
-                        ? { left: submenuPosition.left, top: submenuPosition.top }
-                        : undefined
+          {menus.map((menu, m) => {
+            const Icon = menuIcons[menu.label as keyof typeof menuIcons] ?? File;
+            return (
+              <div
+                className="menubar-menu"
+                key={menu.label}
+                data-submenu-side={open === m ? submenuPosition.side : undefined}
+                onPointerEnter={(e) => {
+                  if (e.pointerType !== 'mouse') return;
+                  pointerMenu.current = m;
+                  setOpen((current) => (current === m ? current : m));
+                }}
+              >
+                <button
+                  ref={(el) => {
+                    triggers.current[m] = el;
+                  }}
+                  role="menuitem"
+                  aria-haspopup="menu"
+                  aria-expanded={open === m}
+                  aria-controls={`menubar-submenu-${m}`}
+                  disabled={disabled}
+                  className="menubar-trigger"
+                  onClick={() => {
+                    const enteredByPointer = pointerMenu.current === m;
+                    pointerMenu.current = null;
+                    setOpen((current) =>
+                      enteredByPointer && current === m ? current : current === m ? null : m,
+                    );
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      const step = e.key === 'ArrowDown' ? 1 : -1;
+                      triggers.current[(m + step + menus.length) % menus.length]?.focus();
+                    } else if (e.key === 'Home' || e.key === 'End') {
+                      e.preventDefault();
+                      triggers.current[e.key === 'Home' ? 0 : menus.length - 1]?.focus();
+                    } else if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      pointerMenu.current = null;
+                      if (open === m)
+                        dropdowns.current[m]
+                          ?.querySelector<HTMLElement>('[role^=menuitem]:not(:disabled)')
+                          ?.focus();
+                      setOpen(m);
+                    } else if (e.key === 'ArrowLeft' || e.key === 'Escape') {
+                      e.preventDefault();
+                      setOpen(null);
                     }
-                    onKeyDown={onMenuKey}
-                  >
-                    {renderItems(menu.items, () => {
-                      close(true);
-                      onCommand?.();
-                    })}
-                    {menu.footer}
-                  </div>
-                </MotionPresence>,
-                portalHost,
-              )
-            : null}
+                  }}
+                >
+                  <Icon size={16} aria-hidden />
+                  <span>{menu.label}</span>
+                  <span className="menubar-submenu-indicator" aria-hidden="true">
+                    <ChevronRight size={15} />
+                  </span>
+                </button>
+                {portalHost
+                  ? createPortal(
+                      <MotionPresence show={open === m}>
+                        <div
+                          ref={(el) => {
+                            dropdowns.current[m] = el;
+                          }}
+                          className="menubar-dropdown"
+                          role="menu"
+                          id={`menubar-submenu-${m}`}
+                          aria-label={menu.label}
+                          data-editor-overlay
+                          data-submenu="true"
+                          data-side={open === m ? submenuPosition.side : undefined}
+                          style={
+                            open === m
+                              ? { left: submenuPosition.left, top: submenuPosition.top }
+                              : undefined
+                          }
+                          onKeyDown={onMenuKey}
+                        >
+                          {renderItems(menu.items, () => {
+                            close(true);
+                            onCommand?.();
+                          })}
+                          {menu.footer}
+                        </div>
+                      </MotionPresence>,
+                      portalHost,
+                    )
+                  : null}
+              </div>
+            );
+          })}
         </div>
-      ))}
-    </div>
+      )}
+    </>
   );
 }
 

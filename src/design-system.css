@@ -329,7 +329,7 @@ body {
   background: var(--inset);
   color: var(--text);
 }
-:root .app :is(input:not(.library-search-input), select, textarea):focus-visible {
+:root .app :is(input:not(.library-search-input, .command-input), select, textarea):focus-visible {
   border-color: var(--accent);
   outline: 2px solid var(--accent);
   outline-offset: -2px;

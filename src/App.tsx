@@ -15,6 +15,7 @@ import {
 import { getRecoveryState, readRecovery, subscribeRecoveryState } from './platform/storage';
 import { useSurfaceOcclusion } from './hooks/surfaceOcclusion';
 import { DesktopWorkspace, useDesktopLayout } from './components/DesktopWorkspace';
+import { TouchCommandMenu } from './components/TouchCommandMenu';
 import { MenuBar, ContextMenu } from './components/MenuBar';
 import type { Menu, MenuItem } from './components/MenuBar';
 import { PreviewModel } from './components/PreviewModel';
@@ -608,6 +609,12 @@ export default function App() {
         (e.target as HTMLElement).closest('[role=dialog],[data-editor-overlay]')
       )
         return;
+      if (!isAndroid && e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setMenu(true);
+        requestAnimationFrame(() => projectMenu.current?.querySelector('input')?.focus());
+        return;
+      }
       if (retarget) {
         const k = e.key.toLowerCase();
         if ((e.ctrlKey || e.metaKey) && k === 's') {
@@ -897,21 +904,23 @@ export default function App() {
       },
     },
   ];
-  const desktopMenus: Menu[] = [
+  const menus: Menu[] = [
     {
       label: 'File',
       items: [
-        { label: 'New project', run: newProject, disabled: !s.ready },
+        { icon: FilePlus, label: 'New project', run: newProject, disabled: !s.ready },
         {
+          icon: FilePlus,
           label: 'New animation…',
           shortcut: 'Ctrl N',
           run: () => newClip(false),
           disabled: !s.ready,
         },
-        { label: 'Open project…', run: () => void open(), disabled: !s.ready },
-        { label: 'Save project', shortcut: 'Ctrl S', run: save, disabled: !s.ready },
+        { icon: FolderOpen, label: 'Open project…', run: () => void open(), disabled: !s.ready },
+        { icon: Save, label: 'Save project', shortcut: 'Ctrl S', run: save, disabled: !s.ready },
         'separator',
         {
+          icon: FolderOpen,
           label: 'Import animation…',
           run: () => {
             setMenu(false);
@@ -920,7 +929,8 @@ export default function App() {
           disabled: !s.ready,
         },
         {
-          label: 'Models, props and animations…',
+          icon: Box,
+          label: isAndroid ? 'Project assets…' : 'Models, props and animations…',
           run: () => {
             setMenu(false);
             setAssets(true);
@@ -930,19 +940,23 @@ export default function App() {
         'separator',
         {
           // The browser build saves .pose (Unreal packaging needs the desktop app).
-          label: characterPreview
-            ? 'Export character animation…'
-            : portablePlatform
-              ? 'Export…'
-              : 'Export to Unreal…',
+          icon: Upload,
+          label: isAndroid
+            ? 'Export animation…'
+            : characterPreview
+              ? 'Export character animation…'
+              : portablePlatform
+                ? 'Export…'
+                : 'Export to Unreal…',
           run: () => {
             setMenu(false);
-            if (characterPreview) setCharacterExport(true);
+            if (!isAndroid && characterPreview) setCharacterExport(true);
             else setExporting(true);
           },
           disabled: busy,
         },
         {
+          icon: Video,
           label: 'Record video…',
           run: () => {
             setMenu(false);
@@ -1091,6 +1105,7 @@ export default function App() {
         })),
       ],
     },
+    { label: 'View', items: viewItems },
     {
       label: 'Window',
       items: [
@@ -1102,6 +1117,7 @@ export default function App() {
         },
         {
           label: 'Properties',
+          shortcut: 'T',
           checked: desktopLayout.properties,
           disabled: retarget,
           run: () => setDesktopLayout({ properties: !desktopLayout.properties }),
@@ -1140,7 +1156,8 @@ export default function App() {
             ref={projectTrigger}
             className="brand"
             aria-label="Application menu"
-            title="Application menu"
+            title={isAndroid ? 'Application menu' : 'Application menu · Find a command (/)'}
+            aria-keyshortcuts={isAndroid ? undefined : '/'}
             disabled={recording || exporting}
             aria-expanded={menu}
             onClick={() => {
@@ -1149,147 +1166,43 @@ export default function App() {
             }}
           >
             <Waypoints size={18} />
+            {!isAndroid && <span>Menu</span>}
           </button>
           <MotionPresence show={menu}>
             {!isAndroid ? (
               <div className="desktop-command-menu" data-editor-overlay>
                 <MenuBar
-                  menus={desktopMenus}
+                  menus={menus}
                   disabled={recording || exporting}
                   onCommand={() => setMenu(false)}
                 />
               </div>
             ) : (
-              <div className="file-menu" data-editor-overlay>
-                <label className="project-menu-field">
-                  Project
-                  <input
-                    aria-label="Library project name"
-                    disabled={!s.ready}
-                    maxLength={100}
-                    value={s.workspace?.name ?? ''}
-                    onChange={(e) => studio.renameWorkspace(e.target.value)}
+              <TouchCommandMenu
+                menus={menus}
+                close={() => setMenu(false)}
+                updates={nativeAndroid}
+                project={
+                  <label className="project-menu-field">
+                    Project
+                    <input
+                      aria-label="Library project name"
+                      disabled={!s.ready}
+                      maxLength={100}
+                      value={s.workspace?.name ?? ''}
+                      onChange={(e) => studio.renameWorkspace(e.target.value)}
+                    />
+                  </label>
+                }
+                recent={
+                  <RecentProjects
+                    open={(p) => {
+                      receive(p, false);
+                      setMenu(false);
+                    }}
                   />
-                </label>
-                <button
-                  onClick={() => {
-                    const data = library(blankProject(runtime.current?.restControls ?? {}));
-                    data.name = 'Untitled project';
-                    file.requestOpen(data);
-                    setMenu(false);
-                  }}
-                >
-                  <FilePlus size={16} />
-                  New project
-                </button>
-                <button onClick={() => newClip(false)}>
-                  <FilePlus size={16} />
-                  New animation
-                </button>
-                <button disabled={!s.ready} onClick={() => open()}>
-                  <FolderOpen size={16} />
-                  Open project…
-                </button>
-                <button
-                  onClick={() => {
-                    setAssets(true);
-                    setMenu(false);
-                  }}
-                >
-                  <Box size={16} />
-                  Project assets…
-                </button>
-                <button
-                  onClick={() => {
-                    setImporting(true);
-                    setMenu(false);
-                  }}
-                >
-                  <FolderOpen size={16} />
-                  Import animation…
-                </button>
-                <button
-                  onClick={() => {
-                    save();
-                    setMenu(false);
-                  }}
-                >
-                  <Save size={16} />
-                  Save project… <kbd>Ctrl S</kbd>
-                </button>
-                {isAndroid && (
-                  <>
-                    <button
-                      onClick={() => {
-                        setMenu(false);
-                        setRecording(true);
-                      }}
-                    >
-                      <Video size={16} />
-                      Record video…
-                    </button>
-                    <button
-                      onClick={() => {
-                        setMenu(false);
-                        setExporting(true);
-                      }}
-                    >
-                      <Upload size={16} />
-                      Export animation…
-                    </button>
-                  </>
-                )}
-                <RecentProjects
-                  open={(p) => {
-                    receive(p, false);
-                    setMenu(false);
-                  }}
-                />
-                <hr />
-                {!isPwaBuild && (
-                  <button
-                    onClick={async () => {
-                      setMenu(false);
-                      try {
-                        const data = await window.studioDesktop?.openExample();
-                        if (data) file.requestOpen(data);
-                      } catch (e) {
-                        studio.patch({ message: (e as Error).message });
-                      }
-                    }}
-                  >
-                    Open Axe studio example…
-                  </button>
-                )}
-                {isPwaBuild && (
-                  <button
-                    onClick={() => {
-                      setMenu(false);
-                      setInstallOpen(true);
-                    }}
-                  >
-                    Install Studio / app status…
-                  </button>
-                )}
-                <button
-                  onClick={() => {
-                    setHelp(true);
-                    setMenu(false);
-                  }}
-                >
-                  Keyboard shortcuts
-                </button>
-                {nativeAndroid && (
-                  <button
-                    onClick={() => {
-                      setMenu(false);
-                      window.dispatchEvent(new Event('pose-show-updates'));
-                    }}
-                  >
-                    App and project updates…
-                  </button>
-                )}
-              </div>
+                }
+              />
             )}
           </MotionPresence>
         </div>
@@ -1503,7 +1416,7 @@ export default function App() {
           x={poseMenuPresence.value.x}
           y={poseMenuPresence.value.y}
           label="Pose"
-          items={[...desktopMenus[2].items, 'separator', ...desktopMenus[3].items.slice(0, 2)]}
+          items={[...menus[2].items, 'separator', ...menus[3].items.slice(0, 2)]}
           close={closePoseMenu}
           exiting={poseMenuPresence.exiting}
         />
