@@ -1,7 +1,7 @@
 import type { StudioScene } from '../scene/StudioScene';
 import { ActiveLayer } from './PoseActions';
 import { PreviewModel } from './PreviewModel';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import {
   ListChecks,
@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { useStudioSelector, useStudioChrome } from '../hooks';
 import { studio } from '../core/store';
+import { touchFrameRuler, touchRulerLabels } from './touchFrameRuler';
 import './tablet-drawer.css';
 export type TabletPanel = 'rig' | 'properties' | 'animations' | 'tools';
 const panels = [
@@ -230,6 +231,20 @@ export function TabletWorkspace({
     </>
   );
 }
+const TouchRulerTicks = memo(function TouchRulerTicks({
+  marks,
+}: {
+  marks: ReturnType<typeof touchFrameRuler>;
+}) {
+  return marks.map(({ frame, at, major }) => (
+    <i
+      key={frame}
+      className="touch-ruler-tick"
+      data-major={major}
+      style={{ left: `${at * 100}%` }}
+    />
+  ));
+});
 function TabletTransport({
   timeline,
   toggleTimeline,
@@ -255,10 +270,8 @@ function TabletTransport({
         a.autoKey === b.autoKey,
     ),
     end = s.end;
-  const intervals = Math.min(4, end);
-  const rulerMarks = Array.from({ length: intervals + 1 }, (_, index) =>
-    intervals > 0 ? Math.round((index * end) / intervals) : 0,
-  );
+  const rulerMarks = useMemo(() => touchFrameRuler(end), [end]);
+  const { active, labels } = touchRulerLabels(rulerMarks, s.frame, end);
   return (
     <div className="touch-transport" role="group" aria-label="Playback and keyframes">
       <div className="touch-history" role="group" aria-label="History">
@@ -295,9 +308,18 @@ function TabletTransport({
       </output>
       <div className="touch-scrubber">
         <div className="touch-ruler" aria-hidden="true">
-          {rulerMarks.map((frame) => (
-            <span key={frame}>{frame}</span>
+          <TouchRulerTicks marks={rulerMarks} />
+          {labels.map(({ frame, at }) => (
+            <span className="touch-ruler-label" key={frame} style={{ left: `${at * 100}%` }}>
+              {frame}
+            </span>
           ))}
+          <span
+            className="touch-ruler-label touch-ruler-current"
+            style={{ left: `${active * 100}%` }}
+          >
+            {s.frame}
+          </span>
         </div>
         <input
           type="range"
