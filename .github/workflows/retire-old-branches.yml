@@ -1,0 +1,29 @@
+name: Retire five old Pose Studio branches
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/retire-old-branches.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  retire:
+    if: github.repository == 'iirg4x/pose-studio' && github.event.before == 'd2aff2a6b0be0e2758e1fcca30dac7a6197c8f5d'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete only the five reviewed refs at their original commits
+        run: |
+          git push --atomic \
+            --force-with-lease=refs/heads/claude/project-thread-vy7lhm:53b7cf407198262a88ac29a8f069911c2e66ad23 \
+            --force-with-lease=refs/heads/dot/playback-tray-closeup:881d55846ded9fc706157e273bf97023739354eb \
+            --force-with-lease=refs/heads/dot/portrait-reference-restyle:5a7b61b7ef12f4a29c37d0eb7e6df62a6c176482 \
+            --force-with-lease=refs/heads/dot/portrait-timeline-reference:f0b447a96a88d632222d649e1bbbe066e19e7419 \
+            --force-with-lease=refs/heads/legacy-built-site:9bdbd56660c211ca22a63adc414cc51b52b11802 \
+            origin \
+            :refs/heads/claude/project-thread-vy7lhm \
+            :refs/heads/dot/playback-tray-closeup \
+            :refs/heads/dot/portrait-reference-restyle \
+            :refs/heads/dot/portrait-timeline-reference \
+            :refs/heads/legacy-built-site
