@@ -16,6 +16,20 @@ Projects stay on your device: in browser storage, or in `.pose` files you save y
 
 The Project assets panel includes Epic’s original First Person template gun (`SK_FPGun`) as a built-in prop. It uses the normal transform and attachment tracks, is available offline, and travels with saved projects.
 
+## Body follow on Unreal Manny
+
+Open **Animate** with Manny in body view. Choose **Move** and drag a hand, a foot or the hips. **Body follow** is on by default. On touch screens the toggle is labeled **Follow**. Turn it off to work on controls individually.
+
+A reach distributes movement through the shoulder and spine while the legs hold the stance. Lifting a foot shifts the pelvis toward the supporting leg. The solver uses the current skeleton, joint lengths and an estimate of balance. It preserves each limb's FK or IK mode. It does not model momentum, self-collision or uneven ground. First-person views, custom meshes and conflicting structural attachments or mirror links keep their own controls.
+
+Release to key the affected controls together. With Auto key off, use **Key** or **K** to record the pose. One undo restores the previous pose.
+
+[Watch the three viewport drags](docs/manny/Manny-Body-Follow.mp4) · [Inspect the bone measurements](docs/manny/Manny-Bone-Measurements.csv)
+
+The recording uses the default Manny project and simulated pointer input in Chromium. The test overlay measures world-space joint displacement from the start of each drag. Green markers show the supporting ankles. Drift is the largest displacement of the supporting ankle and ball joints at each sample. The CSV includes the captured positions, in centimeters, before and after undo. The video plays the captured frames at 18 fps with holds for reading, so it does not measure rendering speed.
+
+Run `npm test -- tests/mannyFollow.test.ts tests/linkedPose.test.ts tests/bodyHandles.test.ts` to check the rig, keying and hit testing.
+
 ## Development
 
 Requires Node.js 22.
