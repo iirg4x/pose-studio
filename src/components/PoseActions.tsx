@@ -71,6 +71,7 @@ function useControllerRibbonAnchor(
           ribbonWidth: number;
           ribbonHeight: number;
           blockers: { left: number; top: number; right: number; bottom: number }[];
+          portraitTrayTop: number | undefined;
         }
       | undefined;
     // A menu may open while the pointer is over the ribbon. Placement is
@@ -85,12 +86,23 @@ function useControllerRibbonAnchor(
         return layout;
       const rect = parent.getBoundingClientRect();
       const gutter = 12;
+      const portrait =
+        parent.closest('html.android') &&
+        window.matchMedia('(max-width: 700px) and (orientation: portrait)').matches;
+      const tray = portrait ? parent.closest('.app')?.querySelector('.touch-transport') : null;
       const blockers = [
         ...document.querySelectorAll<HTMLElement>(
-          '.timeline, .tablet-sheet, .inspector, .retarget-inspector, .titlebar, .touch-pose-rail, .touch-utility-rail, .touch-panel-rail, .touch-transport, .time-slider, .desktop-context-cluster, .desktop-utilities',
+          '.timeline, .tablet-sheet, .inspector, .retarget-inspector, .titlebar, .touch-clip-context, .touch-workspace-menu-root, .active-layer-menu, .active-layer-control, .touch-pose-rail, .touch-utility-rail, .touch-panel-rail, .touch-transport, .time-slider, .desktop-context-cluster, .desktop-utilities',
         ),
       ]
-        .filter((el) => el.getAttribute('aria-hidden') !== 'true')
+        .filter(
+          (el) =>
+            el.getAttribute('aria-hidden') !== 'true' &&
+            (portrait ||
+              !el.matches(
+                '.touch-clip-context, .touch-workspace-menu-root, .active-layer-menu, .active-layer-control',
+              )),
+        )
         .map((el) => {
           const r = el.getBoundingClientRect();
           return { r, el };
@@ -116,6 +128,7 @@ function useControllerRibbonAnchor(
         ribbonWidth: ref.current?.offsetWidth || 320,
         ribbonHeight: ref.current?.offsetHeight || 64,
         blockers,
+        portraitTrayTop: tray?.getBoundingClientRect().top,
       };
       layoutDirty = false;
       return layout;
@@ -185,6 +198,15 @@ function useControllerRibbonAnchor(
         const maxX = Math.max(gutter, candidateMetrics.width - width - gutter);
         const maxY = Math.max(gutter, candidateMetrics.height - height - gutter);
         const candidates = [
+          ...(candidateMetrics.portraitTrayTop === undefined
+            ? []
+            : [
+                {
+                  x: (candidateMetrics.width - width) / 2,
+                  y: candidateMetrics.portraitTrayTop - candidateMetrics.rect.top - height - gutter,
+                  side: 'dock',
+                },
+              ]),
           {
             x: (gizmo?.right ?? anchorX) + anchorGap,
             y: gizmoCenterY - height / 2,
@@ -273,7 +295,7 @@ function useControllerRibbonAnchor(
         // If another editor surface occupies every preferred slot, retain a
         // visible compact affordance at the nearest clamped position. This is
         // preferable to making the selected controller appear unresponsive.
-        const fallback = candidates[0];
+        const fallback = candidates.find(({ side }) => side !== 'dock') ?? candidates[0];
         const left = Math.max(gutter, Math.min(maxX, fallback.x));
         const top = Math.max(gutter, Math.min(maxY, fallback.y));
         ribbon.style.left = `${left}px`;
@@ -506,6 +528,7 @@ export function ActiveLayer() {
             .map((l) => (
               <button
                 key={l.id}
+                data-layer-kind={l.kind}
                 aria-pressed={l.id === (layer?.id ?? 'base')}
                 onClick={() => {
                   if (p.layers) studio.selectLayer(l.id);
