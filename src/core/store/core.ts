@@ -144,6 +144,12 @@ export abstract class StoreCore {
   protected listeners = new Set<() => void>();
   protected past: Project[] = [];
   protected future: Project[] = [];
+  // Selection belongs to a timing transaction, never to a saved project.
+  // Evicting a history snapshot automatically releases its marker lists.
+  private timingHistory = new WeakMap<
+    Project,
+    { restore: TimelineKey[]; inverse: TimelineKey[] }
+  >();
   protected gesture: Project | null = null;
   protected gestureChanged = false;
   protected gestureFrame: number | null = null;
@@ -352,11 +358,31 @@ export abstract class StoreCore {
     });
     return data.clips.find((c) => c.id === workspace.activeId)!.project;
   }
+  protected commitTiming(project: Project, selection: TimelineKey[], message: string) {
+    return this.batch(() => {
+      const { revision, timelineSelection } = this.state;
+      this.commit(project, message);
+      if (this.state.revision === revision) return false;
+      const before = this.past.at(-1);
+      if (before && !this.gesture)
+        this.timingHistory.set(before, { restore: timelineSelection, inverse: selection });
+      this.patch({ timelineSelection: selection, playing: false, drafts: {} });
+      return true;
+    });
+  }
+  private restoreTiming(target: Project, inverse: Project) {
+    const timing = this.timingHistory.get(target);
+    if (!timing) return {};
+    this.timingHistory.set(inverse, { restore: timing.inverse, inverse: timing.restore });
+    return { timelineSelection: timing.restore };
+  }
   undo() {
     const p = this.past.pop();
     if (p && this.state.project) {
-      this.future.push(clone(this.state.project));
+      const inverse = clone(this.state.project);
+      this.future.push(inverse);
       this.patch({
+        ...this.restoreTiming(p, inverse),
         project: this.liveBase(forLayer(p, this.state.project.editing)),
         frame: Math.min(this.state.frame, p.end),
         drafts: {},
@@ -368,8 +394,10 @@ export abstract class StoreCore {
   redo() {
     const p = this.future.pop();
     if (p && this.state.project) {
-      this.past.push(clone(this.state.project));
+      const inverse = clone(this.state.project);
+      this.past.push(inverse);
       this.patch({
+        ...this.restoreTiming(p, inverse),
         project: this.liveBase(p),
         frame: Math.min(this.state.frame, p.end),
         drafts: {},

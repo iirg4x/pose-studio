@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
-import type { ReactNode } from 'react';
+
 import { timelineMarqueeKeys, marqueeScrollSpeed } from '../core/timelineMarquee';
-import { MotionPresence, InlineCollapse } from './Motion';
+
 import { isTouch as isAndroid } from '../platform/storage';
 import { firstPersonKeyReferences } from '../core/timelineReferences';
 import { revealTimelineControl } from '../core/timelineHierarchy';
@@ -20,29 +20,17 @@ import {
   useTimelineRowHeight,
 } from './TimelineTracks';
 import type { TimelineTracksState } from './TimelineTracks';
-import { segmentInterpolation } from '../core/timelineSettings';
+import { segmentReader } from '../core/timelineSettings';
 import { InterpolationConnector } from './InterpolationConnector';
 import { KeyframeSettings } from './KeyframeSettings';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { controlTint } from '../core/controlStyle';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
-import {
-  ListChecks,
-  FlipHorizontal2,
-  Copy,
-  ClipboardPaste,
-  BoxSelect,
-  Diamond,
-  Trash2,
-  ListTree,
-  FoldVertical,
-  Ghost,
-  Check,
-  ZoomIn,
-  Filter,
-  ZoomOut,
-  Settings2,
-} from 'lucide-react';
+import { Diamond } from 'lucide-react';
+import { TrackTools } from './TrackTools';
+import { KeySelectionBar } from './KeySelectionBar';
+import { useTimelineZoom } from './useTimelineZoom';
+import { groupFrames, nearestGroup } from '../core/timelineView';
 import { studio } from '../core/store';
 import { useStudioChrome, useStudioSelector } from '../hooks';
 import { TimelinePlayhead } from './TimelinePlayhead';
@@ -77,63 +65,15 @@ type Drag =
     };
 export const TimelineGrid = memo(function TimelineGrid({
   tracks,
-  viewSwitch,
+
   headerTools,
 }: {
   tracks: TimelineTracksState;
-  /** Desktop: Timeline/Curves switch shown first in the tool row. */
-  viewSwitch?: ReactNode;
+
   /** Touch: share the Keys/Curves header instead of creating an idle tools row. */
   headerTools?: HTMLElement | null;
 }) {
-  const [toolsOpen, setToolsOpen] = useState(false),
-    toolsRoot = useRef<HTMLDivElement>(null),
-    toolsButton = useRef<HTMLButtonElement>(null),
-    toolsMenu = useRef<HTMLDivElement>(null),
-    [toolsPosition, setToolsPosition] = useState({ left: 8, top: 8 });
-  const positionToolsMenu = useCallback(() => {
-    const anchor = toolsButton.current;
-    if (!anchor) return;
-    const rect = anchor.getBoundingClientRect(),
-      width = toolsMenu.current?.offsetWidth ?? 232,
-      height = toolsMenu.current?.offsetHeight ?? 160,
-      left = Math.max(8, Math.min(innerWidth - width - 8, rect.right - width)),
-      below = rect.bottom + 4,
-      top = below + height <= innerHeight - 8 ? below : Math.max(8, rect.top - height - 4);
-    setToolsPosition({ left, top });
-  }, []);
-  useLayoutEffect(() => {
-    if (!toolsOpen) return;
-    positionToolsMenu();
-    window.addEventListener('resize', positionToolsMenu);
-    window.addEventListener('scroll', positionToolsMenu, true);
-    return () => {
-      window.removeEventListener('resize', positionToolsMenu);
-      window.removeEventListener('scroll', positionToolsMenu, true);
-    };
-  }, [toolsOpen, positionToolsMenu]);
-  useEffect(() => {
-    if (!toolsOpen) return;
-    const close = (e: globalThis.PointerEvent) => {
-      const target = e.target;
-      if (
-        !(target instanceof Node) ||
-        (!toolsRoot.current?.contains(target) && !toolsMenu.current?.contains(target))
-      )
-        setToolsOpen(false);
-    };
-    const escape = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') setToolsOpen(false);
-    };
-    document.addEventListener('pointerdown', close, true);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('pointerdown', close, true);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [toolsOpen]);
-  const [zoom, setZoom] = useState(1),
-    baseRowHeight = useTimelineRowHeight(),
+  const baseRowHeight = useTimelineRowHeight(),
     rulerHeight = isAndroid ? 44 : 32;
   const s = useStudioChrome({ frame: 'none' }),
     scroll = useRef<HTMLDivElement>(null),
@@ -177,7 +117,16 @@ export const TimelineGrid = memo(function TimelineGrid({
           ),
       [p, ids],
     ),
-    selection = validKeys(p, s.timelineSelection),
+    byTrack = useMemo(() => {
+      const map = new Map<ControlId, TimelineKey[]>();
+      for (const key of keys) {
+        const items = map.get(key.id);
+        if (items) items.push(key);
+        else map.set(key.id, [key]);
+      }
+      return map;
+    }, [keys]),
+    selection = useMemo(() => validKeys(p, s.timelineSelection), [p, s.timelineSelection]),
     selected = new Set(selection.map(keyToken));
   const rows = useMemo(
     () =>
@@ -211,7 +160,7 @@ export const TimelineGrid = memo(function TimelineGrid({
   // Keep lanes at the interaction contract size. The data area scrolls instead of
   // stretching a sparse track into a giant lane or shrinking a touch target.
   const rowHeight = baseRowHeight;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = scroll.current;
     if (!el) return;
     let raf = 0;
@@ -252,6 +201,19 @@ export const TimelineGrid = memo(function TimelineGrid({
       first > 0 && rows[0]?.key === 'all'
         ? [rows[0], ...rows.slice(first, last)]
         : rows.slice(first, last);
+  const moving = useMemo(
+    () => new Set(preview?.kind === 'move' ? preview.keys.map(keyToken) : []),
+    [preview?.kind === 'move' ? preview.keys : null],
+  );
+  const laneFrames = useMemo(
+    () =>
+      new Map(
+        shown
+          .filter((row) => !row.channel)
+          .map((row) => [row, groupFrames(row.ids.flatMap((id) => byTrack.get(id) ?? []))]),
+      ),
+    [rows, byTrack, first, last],
+  );
   const segments = useMemo(
     () =>
       Object.fromEntries(
@@ -259,18 +221,19 @@ export const TimelineGrid = memo(function TimelineGrid({
           .filter((row) => !row.channel && row.ids.length === 1)
           .map((row) => {
             const id = row.ids[0],
-              frames = trackFrames(p.tracks[id]).filter((f) => f <= p.end);
+              frames = (byTrack.get(id) ?? []).map((k) => k.frame),
+              read = segmentReader(id, p.tracks[id]);
             return [
               id,
               frames.slice(0, -1).map((from, i) => ({
                 from,
                 to: frames[i + 1],
-                ...segmentInterpolation(id, p.tracks[id], from, frames[i + 1]),
+                ...read(from, frames[i + 1]),
               })),
             ];
           }),
       ),
-    [p, rows, first, last],
+    [p, rows, first, last, byTrack],
   );
   const references = useMemo(() => firstPersonKeyReferences(p), [p]);
   const hand = s.selected === 'hand_r' ? 'hand_r' : 'hand_l',
@@ -434,6 +397,12 @@ export const TimelineGrid = memo(function TimelineGrid({
       mode: e.ctrlKey || e.altKey ? 'subtract' : e.shiftKey || multiSelect ? 'add' : 'replace',
     });
   };
+  const { zoom, maxZoom, focusZoom, gestures } = useTimelineZoom(
+    scroll,
+    grid,
+    () => finish(true),
+    p.end,
+  );
   const baseInterval = Math.max(
     1,
     Math.round((p.end <= 120 ? 8 : p.end <= 300 ? 24 : Math.ceil(p.end / 12 / 12) * 12) / zoom),
@@ -446,184 +415,33 @@ export const TimelineGrid = memo(function TimelineGrid({
   const toggleFilter = () =>
     studio.patch({ timelineFilter: selectedOnly ? 'animated' : 'selected' });
   const trackTools = (
-    <div className="track-view-tools">
-      {!isAndroid && (
-        <button
-          className="track-filter"
-          aria-pressed={selectedOnly}
-          title="Show only selected controls"
-          aria-label="Show only selected controls"
-          onClick={toggleFilter}
-        >
-          <Filter size={15} />
-          <span>Selected only</span>
-        </button>
-      )}
-      <button
-        title="Zoom out timeline"
-        aria-label="Zoom out timeline"
-        disabled={zoom === 1}
-        onClick={() => setZoom((v) => Math.max(1, v - 1))}
-      >
-        <ZoomOut size={18} />
-      </button>
-      {!isAndroid && (
-        <input
-          type="range"
-          className="studio-range timeline-zoom"
-          aria-label="Timeline magnification"
-          min={1}
-          max={8}
-          value={zoom}
-          aria-valuetext={zoom + '×'}
-          style={{ '--progress': ((zoom - 1) / 7) * 100 + '%' } as CSSProperties}
-          onChange={(e) => setZoom(Number(e.currentTarget.value))}
-        />
-      )}
-      <output aria-label="Timeline zoom">{zoom}×</output>
-      <button
-        title="Zoom in timeline"
-        aria-label="Zoom in timeline"
-        disabled={zoom === 8}
-        onClick={() => setZoom((v) => Math.min(8, v + 1))}
-      >
-        <ZoomIn size={18} />
-      </button>
-      <div className="track-options" ref={toolsRoot}>
-        <button
-          ref={toolsButton}
-          title="Track options"
-          aria-label="Track options"
-          aria-expanded={toolsOpen}
-          onClick={() => setToolsOpen(!toolsOpen)}
-        >
-          <ListTree size={20} />
-        </button>
-        {createPortal(
-          <MotionPresence show={toolsOpen}>
-            <div
-              ref={toolsMenu}
-              className="track-options-menu"
-              role="menu"
-              aria-label="Track display options"
-              data-editor-overlay
-              onKeyDown={(event) => {
-                if (event.key !== 'Escape') return;
-                event.preventDefault();
-                event.stopPropagation();
-                setToolsOpen(false);
-                toolsButton.current?.focus();
-              }}
-              style={{ left: toolsPosition.left, top: toolsPosition.top }}
-            >
-              <button
-                role="menuitemcheckbox"
-                aria-label="Box select timeline keys"
-                aria-checked={armed}
-                onClick={() => {
-                  root.current?.focus();
-                  setArmed(!armed);
-                  setToolsOpen(false);
-                }}
-              >
-                <BoxSelect size={17} />
-                <span>Box select keys</span>
-                {armed && (
-                  <Check size={16} aria-hidden="true" style={{ marginInlineStart: 'auto' }} />
-                )}
-              </button>
-              <button
-                role="menuitemcheckbox"
-                aria-label="Multi select keyframes"
-                aria-checked={multiSelect}
-                onClick={() => {
-                  finish(true);
-                  setMultiSelect(!multiSelect);
-                  setToolsOpen(false);
-                }}
-              >
-                <ListChecks size={17} />
-                <span>Multi-select keys</span>
-                {multiSelect && (
-                  <Check size={16} aria-hidden="true" style={{ marginInlineStart: 'auto' }} />
-                )}
-              </button>
-              <button
-                aria-label="Zoom out timeline"
-                disabled={zoom === 1}
-                onClick={() => {
-                  setZoom((v) => Math.max(1, v - 1));
-                  setToolsOpen(false);
-                }}
-              >
-                <ZoomOut size={17} />
-                <span>Zoom out</span>
-              </button>
-              <button
-                aria-label="Zoom in timeline"
-                disabled={zoom === 8}
-                onClick={() => {
-                  setZoom((v) => Math.min(8, v + 1));
-                  setToolsOpen(false);
-                }}
-              >
-                <ZoomIn size={17} />
-                <span>Zoom in</span>
-              </button>
-              <button
-                onClick={() => {
-                  fold(new Set());
-                  setToolsOpen(false);
-                }}
-              >
-                <ListTree size={17} />
-                Expand all tracks
-              </button>
-              <button
-                onClick={() => {
-                  fold(new Set(ids.filter((id) => id !== 'root')));
-                  setToolsOpen(false);
-                }}
-              >
-                <FoldVertical size={17} />
-                Collapse track groups
-              </button>
-              <button
-                role="menuitemcheckbox"
-                aria-label="Show only selected controls"
-                aria-checked={s.timelineFilter === 'selected'}
-                onClick={() => {
-                  toggleFilter();
-                  setToolsOpen(false);
-                }}
-              >
-                <Filter size={17} />
-                <span>Selected controls only</span>
-                {s.timelineFilter === 'selected' && (
-                  <Check size={16} aria-hidden="true" style={{ marginInlineStart: 'auto' }} />
-                )}
-              </button>
-              {p.bodyBase && (
-                <button
-                  aria-label="Source reference keys"
-                  aria-pressed={showReferences}
-                  onClick={() => {
-                    setShowReferences(!showReferences);
-                    try {
-                      localStorage.setItem('pose-timeline-references', String(!showReferences));
-                    } catch {}
-                  }}
-                >
-                  <Ghost size={17} />
-                  Source reference keys
-                </button>
-              )}
-            </div>
-          </MotionPresence>,
-          document.body,
-        )}
-      </div>
-    </div>
+    <TrackTools
+      zoom={zoom}
+      maxZoom={maxZoom}
+      focusZoom={focusZoom}
+      armed={armed}
+      multiSelect={multiSelect}
+      toggleMulti={() => setMultiSelect(!multiSelect)}
+      toggleBox={() => setArmed(!armed)}
+      selectedOnly={selectedOnly}
+      toggleFilter={toggleFilter}
+      hasBase={!!p.bodyBase}
+      showReferences={showReferences}
+      setShowReferences={setShowReferences}
+      fold={fold}
+      ids={ids}
+      focus={() => root.current?.focus()}
+      cancel={() => finish(true)}
+      selectAll={() =>
+        studio.selectTimeline(
+          uniqueKeys(
+            rows
+              .filter((row) => !row.channel && row.key !== 'all')
+              .flatMap((row) => row.ids.flatMap((id) => byTrack.get(id) ?? [])),
+          ),
+        )
+      }
+    />
   );
   return (
     <div
@@ -679,94 +497,37 @@ export const TimelineGrid = memo(function TimelineGrid({
         y={keyMenu?.y ?? 0}
         close={closeKeyMenu}
       />
-      <div
-        className="key-edit-tools"
-        data-header-tools={!!headerTools}
-        data-active={selection.length > 0 || !!s.keyClipboard || armed || multiSelect}
-      >
-        {viewSwitch}
-        <button
-          aria-label="Box select timeline keys"
-          title="Drag to select keys"
-          aria-pressed={armed}
-          className={armed ? 'active' : ''}
-          onClick={() => {
-            root.current!.focus();
-            setArmed(!armed);
-          }}
-        >
-          <BoxSelect size={18} />
-          <span>Box</span>
-        </button>
-        <button
-          aria-label="Multi select keyframes"
-          title="Tap keys to add or remove from selection"
-          aria-pressed={multiSelect}
-          className={multiSelect ? 'active' : ''}
-          onClick={() => {
+      {headerTools ? createPortal(trackTools, headerTools) : trackTools}
+      {(selection.length > 0 || s.keyClipboard || armed || multiSelect) && (
+        <KeySelectionBar
+          selection={selection}
+          end={p.end}
+          fit={focusZoom}
+          armed={armed}
+          multi={multiSelect}
+          clipboard={!!s.keyClipboard}
+          reset={() => {
             finish(true);
-            setMultiSelect(!multiSelect);
+            setMultiSelect(false);
+            setArmed(false);
+            studio.selectTimeline([]);
           }}
-        >
-          <ListChecks size={18} />
-          <span>{multiSelect ? 'Multi on' : 'Multi'}</span>
-        </button>
-        <span className="key-selection-count">
-          {preview?.kind === 'move'
-            ? preview.delta + ' frames'
-            : preview?.kind === 'box'
-              ? boxHits.length + ' keys in box'
-              : armed
-                ? 'Drag anywhere · Esc to exit'
-                : selection.length
-                  ? selection.length + (selection.length === 1 ? ' key' : ' keys')
-                  : 'Bone tracks'}
-        </span>
-        <InlineCollapse open={selection.length > 0}>
-          <div className="selected-key-actions" aria-label="Selected key actions">
-            <button
-              aria-label="Copy keyframes"
-              title="Copy selected keys (Ctrl C)"
-              onClick={() => studio.copyTimeline()}
-            >
-              <Copy size={17} />
-              <span>Copy</span>
-            </button>
-            <button
-              aria-label="Keyframe interpolation"
-              onClick={(e) => setKeyMenu({ x: e.clientX, y: e.clientY })}
-            >
-              <Settings2 size={17} />
-            </button>
-            <button aria-label="Delete selected keyframes" onClick={() => studio.deleteTimeline()}>
-              <Trash2 size={17} />
-            </button>
-          </div>
-        </InlineCollapse>
-        {s.keyClipboard && (
-          <button
-            aria-label="Paste mirrored keyframes"
-            title="Paste mirrored at playhead (Ctrl Shift V)"
-            onClick={() => window.dispatchEvent(new Event('pose-paste-mirrored-keys'))}
-          >
-            <FlipHorizontal2 size={17} />
-            <span>Paste mirrored</span>
-          </button>
-        )}
-        {s.keyClipboard && (
-          <button
-            aria-label="Paste keyframes"
-            title="Paste at playhead"
-            onClick={() => studio.pasteTimeline()}
-          >
-            <ClipboardPaste size={17} />
-            <span>Paste</span>
-          </button>
-        )}
-        {headerTools ? createPortal(trackTools, headerTools) : trackTools}
-      </div>
+          status={
+            preview?.kind === 'move'
+              ? preview.delta + ' frames'
+              : preview?.kind === 'box'
+                ? boxHits.length + ' in box'
+                : undefined
+          }
+          settings={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setKeyMenu({ x: r.left, y: r.top });
+          }}
+        />
+      )}
       <div
         className="timeline-grid"
+        {...gestures}
         ref={scroll}
         style={
           {
@@ -780,7 +541,13 @@ export const TimelineGrid = memo(function TimelineGrid({
           <div className="track-ruler-label">
             <TrackSearch query={tracks.query} setQuery={tracks.setQuery} />
           </div>
-          <div style={{ height: rows.length * rowHeight, position: 'relative' }}>
+          <div
+            style={{
+              height: rows.length * rowHeight,
+              position: 'relative',
+              clipPath: viewport.top ? 'inset(' + viewport.top + 'px -16px 0)' : undefined,
+            }}
+          >
             {shown.map((row) => (
               <div
                 key={row.key}
@@ -801,7 +568,7 @@ export const TimelineGrid = memo(function TimelineGrid({
                     root.current!.focus();
                     if (row.control && !multiSelect)
                       studio.selectControl(row.control, e.shiftKey || s.multiSelect);
-                    const rowKeys = keys.filter((k) => row.ids.includes(k.id));
+                    const rowKeys = row.ids.flatMap((id) => byTrack.get(id) ?? []);
                     studio.selectTimeline(
                       rowKeys,
                       e.shiftKey || multiSelect
@@ -872,7 +639,13 @@ export const TimelineGrid = memo(function TimelineGrid({
             <div className="ruler-minors" />
             <TimelinePlayhead end={p.end} cap />
           </div>
-          <div style={{ height: rows.length * rowHeight, position: 'relative' }}>
+          <div
+            style={{
+              height: rows.length * rowHeight,
+              position: 'relative',
+              clipPath: viewport.top ? 'inset(' + viewport.top + 'px -16px 0)' : undefined,
+            }}
+          >
             {shown.map((row) => {
               const link = row.control && mirrorDriver(p, row.control);
               if (link)
@@ -929,8 +702,7 @@ export const TimelineGrid = memo(function TimelineGrid({
                     />
                   </div>
                 );
-              const rowKeys = keys.filter((k) => row.ids.includes(k.id)),
-                frames = [...new Set(rowKeys.map((k) => k.frame))];
+              const frames = laneFrames.get(row) ?? [];
               return (
                 <div
                   className={
@@ -993,13 +765,11 @@ export const TimelineGrid = memo(function TimelineGrid({
                         <InterpolationConnector kind={segment.kind} modified={segment.modified} />
                       </span>
                     ))}
-                  {frames.map((frame) => {
-                    const at = rowKeys.filter((k) => k.frame === frame),
-                      active = at.every((k) => selected.has(keyToken(k))),
+                  {frames.map(([frame, at]) => {
+                    const active = at.every((k) => selected.has(keyToken(k))),
                       partial = !active && at.some((k) => selected.has(keyToken(k)));
                     const left =
-                      ((preview?.kind === 'move' &&
-                      at.some((k) => preview.keys.some((v) => keyToken(k) === keyToken(v)))
+                      ((preview?.kind === 'move' && at.some((k) => moving.has(keyToken(k)))
                         ? frame + preview.delta
                         : frame) /
                         p.end) *
@@ -1045,16 +815,22 @@ export const TimelineGrid = memo(function TimelineGrid({
                             return;
                           }
                           if (e.button !== 0) return;
+                          const lane = grid.current!.getBoundingClientRect();
+                          const hit = nearestGroup(
+                            frames,
+                            ((e.clientX - lane.left) * p.end) / lane.width,
+                          )[1];
+                          const isSelected = hit.every((k) => selected.has(keyToken(k)));
                           const extend = e.shiftKey || multiSelect,
-                            next = active
+                            next = isSelected
                               ? selection
                               : extend
-                                ? uniqueKeys([...selection, ...at])
-                                : at,
+                                ? uniqueKeys([...selection, ...hit])
+                                : hit,
                             tap =
-                              extend && active
+                              extend && isSelected
                                 ? selection.filter(
-                                    (k) => !at.some((a) => keyToken(k) === keyToken(a)),
+                                    (k) => !hit.some((a) => keyToken(k) === keyToken(a)),
                                   )
                                 : next;
                           e.currentTarget.setPointerCapture(e.pointerId);

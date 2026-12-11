@@ -1,3 +1,4 @@
+import { retimeTimelineKeys, type TimingEdit } from '../retime';
 import { lockControlKeys } from '../curveLocks';
 import { copyPoseTracks } from '../poseEdits';
 import { keyingFrame, editLayerAllowed } from '../layers';
@@ -187,13 +188,36 @@ export class KeyframeStore extends PosingStore {
     try {
       const result = moveTimelineKeys(p, selection, delta);
       if (!result.delta) return;
-      this.commit(
+      this.commitTiming(
         result.project,
+        result.selection,
         'Moved ' + result.selection.length + ' keys by ' + result.delta + ' frames',
       );
-      this.patch({ timelineSelection: result.selection, drafts: {} });
     } catch (e) {
       this.patch({ message: (e as Error).message });
+    }
+  }
+  retimeSelection(edit: TimingEdit) {
+    const { project, timelineSelection, frame } = this.state;
+    if (!project || this.gesture) return false;
+    try {
+      const result = retimeTimelineKeys(project, timelineSelection, edit, frame);
+      if (result.project.end !== project.end) this.syncModifierLoops(result.project);
+      const verb = {
+        duplicate: 'Duplicated',
+        scale: 'Retimed',
+        nudge: 'Moved',
+        stagger: 'Staggered',
+      }[edit.kind];
+      const count = result.selection.length;
+      return this.commitTiming(
+        result.project,
+        result.selection,
+        verb + ' ' + count + (count === 1 ? ' key' : ' keys'),
+      );
+    } catch (e) {
+      this.patch({ message: (e as Error).message });
+      return false;
     }
   }
   deleteTimeline() {

@@ -306,9 +306,8 @@
   animation: timeline-reveal 160ms ease-out;
 }
 .timeline .dope-sheet .timeline-grid {
-  grid-template-columns: var(--track-label-width) minmax(
-      0,
-      calc((100% - var(--track-label-width)) * var(--timeline-zoom))
+  grid-template-columns: var(--track-label-width) calc(
+      (100% - var(--track-label-width)) * var(--timeline-zoom)
     );
   padding: 0 16px 6px 0;
   overflow: auto;

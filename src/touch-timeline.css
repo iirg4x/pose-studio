@@ -436,9 +436,8 @@
     --track-label-width: 148px;
   }
   :root.android .app #touch-timeline.timeline .timeline-grid {
-    grid-template-columns: var(--track-label-width) minmax(
-        0,
-        calc((100% - var(--track-label-width)) * var(--timeline-zoom, 1))
+    grid-template-columns: var(--track-label-width) calc(
+        (100% - var(--track-label-width)) * var(--timeline-zoom, 1)
       );
   }
   /* Track rows are virtualized at 44px in TimelineGrid. Keep the visible
@@ -678,12 +677,19 @@
   overscroll-behavior: contain;
 }
 
-/* On the smallest phones the key inspector is an optional inset sheet inside
- * the curve editor.  Give it the whole curve body so its existing scroll area
- * can reach frame, value, interpolation and delete without covering the scene. */
-@media (max-width: 700px) and (orientation: portrait),
-  (max-height: 540px) and (orientation: landscape) {
-  :root.android .app .timeline .curve-editor.inspecting .curve-properties {
+/* The inset inspector owns this space until its exit finishes. Keep the
+ * graph mounted at the same size so the view and selection survive dismissal. */
+@media (max-width: 900px), (max-height: 540px) and (orientation: landscape) {
+  :root.android
+    .app
+    .timeline
+    .curve-editor:has(> .curve-properties)
+    > :is(.curve-center, .curve-track-tree) {
+    visibility: hidden;
+  }
+  :root.android .app .timeline .curve-editor .curve-properties {
+    position: absolute;
+    grid-column: auto;
     inset: 0;
     width: auto;
     max-width: none;

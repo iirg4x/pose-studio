@@ -21,3 +21,7 @@ Keep the rule book and visual reference synchronized. These are target requireme
 ## Editor menus and Library
 
 Share menu surfaces and 34px rows across the editor. Use 44px rows on touch. Keep native keyboard and system picker support. Use Clips, Poses and Sequence tabs in a floating desktop panel or touch drawer. Keep sequence timing and reordering available without dragging.
+
+## Direct animation editing
+
+Keep selection and timing actions next to the key lanes. Keep curve constraints and numeric edits in one responsive strip. Anchor pinch gestures to the fingers. Frame, Orbit and Fine share one touch tool group in the viewport.

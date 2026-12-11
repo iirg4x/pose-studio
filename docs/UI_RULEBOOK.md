@@ -332,6 +332,22 @@ The desktop Keys header exposes the selection filter and zoom beside track optio
 - Timeline scrolling stays in the track/data region; the ruler and transport remain stable. Nested menus scroll independently only when their own content exceeds the visible bounds.
 - Measure curve/effect geometry from the committed editor bounds before first paint so the initial viewBox and placement do not visibly correct from fallback dimensions. Continue observing later size changes without reintroducing a first-paint correction.
 
+### 9.1 Direct timing and viewport controls
+
+Keep a visible multi-select toggle beside track options. A selection exposes frame nudges,
+interpolation and Timing. Set a duration from the first key, stagger controls in selection order or
+duplicate at the playhead. Reject overlaps in these commands. Undo restores the edit and its
+key selection. On touch, drag bare lanes to scroll and pinch around a frame to zoom. When hit
+areas overlap, resolve the nearest frame.
+
+Curve tools adapt to the plot width. With a key selected, show its frame and value with
+separate time and value movement constraints where they fit. The overflow retains access on
+short and narrow screens. Two fingers pan and zoom the graph without committing a key edit.
+
+Frame a selected controller without changing its limb mode. Reset returns to the default
+camera. Orbit reserves drags for navigation, even on a controller. Fine moves controls at
+one quarter speed. Keep the touch tools in a small joined group away from the posing area.
+
 ## 10. Responsive layout and full-screen behavior
 
 | Form factor                    | Layout rule                                                                                                                                                                             |

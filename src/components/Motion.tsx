@@ -42,15 +42,3 @@ export function Collapse({ open, children }: { open: boolean; children: ReactNod
     </MotionPresence>
   );
 }
-
-/** Collapse the occupied inline space along with opacity. The inner content
- * keeps its natural width so adjacent tools slide instead of jumping. */
-export function InlineCollapse({ open, children }: { open: boolean; children: ReactNode }) {
-  return (
-    <MotionPresence show={open} kind="inline">
-      <div className="motion-inline">
-        <div className="motion-inline-inner">{children}</div>
-      </div>
-    </MotionPresence>
-  );
-}

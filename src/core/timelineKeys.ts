@@ -15,26 +15,42 @@ export interface KeyClipboard {
   items: { id: ControlId; frames: number[]; track: Track }[];
 }
 export const keyToken = (k: TimelineKey) => k.id + ':' + k.frame;
-export const trackFrames = (t: Track) =>
-  Array.from(
-    new Set([
-      ...t.keys.map((k) => k.frame),
-      ...Object.values(t.curves ?? {}).flatMap((c) => c!.keys.map((k) => k.frame)),
-      ...t.spaces.map((k) => k.frame),
-      ...(t.following ?? []).map((k) => k.frame),
-    ]),
-  ).sort((a, b) => a - b);
+function frameSet(track: Track) {
+  const frames = new Set<number>();
+  for (const key of track.keys) frames.add(key.frame);
+  for (const curve of Object.values(track.curves ?? {}))
+    if (curve) for (const key of curve.keys) frames.add(key.frame);
+  for (const key of track.spaces) frames.add(key.frame);
+  for (const key of track.following ?? []) frames.add(key.frame);
+  return frames;
+}
+export const trackFrames = (track: Track) => [...frameSet(track)].sort((a, b) => a - b);
 export const uniqueKeys = (keys: TimelineKey[]) => [
   ...new Map(keys.map((k) => [keyToken(k), k])).values(),
 ];
 export function validKeys(p: Project, keys: TimelineKey[]) {
-  return uniqueKeys(keys).filter((k) => trackFrames(p.tracks[k.id]).includes(k.frame));
+  // A dense selection can have thousands of markers from the same control.
+  // Build one index per touched track and consume each frame at most once.
+  const index = new Map<ControlId, Set<number>>();
+  return keys.filter(({ id, frame }) => {
+    if (!p.tracks[id]) return false;
+    let frames = index.get(id);
+    if (!frames) index.set(id, (frames = frameSet(p.tracks[id])));
+    return frames.delete(frame);
+  });
 }
 export function keyDelta(p: Project, keys: TimelineKey[], delta: number) {
-  const frames = validKeys(p, keys).map((k) => k.frame);
-  return frames.length && Number.isFinite(delta)
-    ? Math.max(-Math.min(...frames), Math.min(p.end - Math.max(...frames), delta))
-    : 0;
+  return clampDelta(p.end, validKeys(p, keys), delta);
+}
+function clampDelta(end: number, keys: TimelineKey[], delta: number) {
+  if (!keys.length || !Number.isFinite(delta)) return 0;
+  let first = Infinity,
+    last = -Infinity;
+  for (const key of keys) {
+    first = Math.min(first, key.frame);
+    last = Math.max(last, key.frame);
+  }
+  return Math.max(-first, Math.min(end - last, delta));
 }
 function merge<T extends { frame: number }>(old: T[], incoming: T[]) {
   const frames = new Set(incoming.map((k) => k.frame));
@@ -52,7 +68,7 @@ export function moveTimelineKeys(project: Project, selection: TimelineKey[], off
   if (selection.some((k) => !editLayerAllowed(project, k.id)))
     throw Error('Mirror-linked controls are driven by their source. Edit the source keys.');
   const keys = validKeys(project, selection),
-    delta = keyDelta(project, keys, offset),
+    delta = clampDelta(project.end, keys, offset),
     p = clone(project);
   for (const id of new Set(keys.map((k) => k.id))) {
     const t = p.tracks[id],
@@ -73,7 +89,7 @@ export function moveTimelineKeys(project: Project, selection: TimelineKey[], off
     if (t.following) t.following = move(t.following);
   }
   return {
-    project: validateProject(p),
+    project: validateProject(p, { takeOwnership: true }),
     selection: keys.map((k) => ({ ...k, frame: k.frame + delta })),
     delta,
   };
@@ -189,7 +205,7 @@ export function pasteTimelineKeys(project: Project, clipboard: KeyClipboard, fra
       target.following = merge(target.following ?? [], shifted(source.following, frames, delta));
     selection.push(...item.frames.map((f) => ({ id, frame: f + delta })));
   }
-  return { project: validateProject(p), selection };
+  return { project: validateProject(p, { takeOwnership: true }), selection };
 }
 export function deleteTimelineKeys(project: Project, selection: TimelineKey[]) {
   if (selection.some((k) => !editLayerAllowed(project, k.id)))
@@ -216,5 +232,5 @@ export function deleteTimelineKeys(project: Project, selection: TimelineKey[]) {
     t.spaces = t.spaces.filter((k) => !frames.has(k.frame));
     if (t.following) t.following = t.following.filter((k) => !frames.has(k.frame));
   }
-  return { project: validateProject(p), kept };
+  return { project: validateProject(p, { takeOwnership: true }), kept };
 }

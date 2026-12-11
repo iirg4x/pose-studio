@@ -51,7 +51,7 @@ export type KeySettings = MotionOptions & {
   loop?: boolean;
 };
 export type SegmentKind = CurveKey['interpolation'] | 'hold' | 'mixed';
-export const INTERPOLATION_NAMES: Record<SegmentKind, string> = {
+const INTERPOLATION_NAMES: Record<SegmentKind, string> = {
   loop: 'Loop',
   bezier: 'Bézier',
   linear: 'Linear',
@@ -141,38 +141,53 @@ export function applyKeySettings(
   return next;
 }
 export function segmentInterpolation(id: ControlId, track: Track, from: number, to: number) {
-  const kinds = new Set<SegmentKind>(),
-    details: string[] = [],
-    modifiers = new Set<string>();
-  for (const channel of channelsFor(id, track)) {
-    const curve = readCurve(track, channel);
-    let frame = (from + to) / 2;
-    for (const modifier of curve.modifiers) if (modifier.enabled) modifiers.add(modifier.type);
-    const first = curve.keys[0],
-      last = curve.keys.at(-1)!;
-    const cycle = curve.modifiers.find((m) => m.type === 'cycles' && m.enabled);
-    if (cycle?.type === 'cycles' && last.frame > first.frame) {
-      const mode = frame < first.frame ? cycle.before : frame > last.frame ? cycle.after : 'none';
-      if (mode !== 'none') {
-        const span = last.frame - first.frame,
-          n = Math.floor((frame - first.frame) / span),
-          fraction = frame - first.frame - n * span;
-        frame =
-          first.frame + (mode === 'mirror' && Math.abs(n) % 2 === 1 ? span - fraction : fraction);
+  return segmentReader(id, track)(from, to);
+}
+
+// Decode each channel once per lane, then locate each segment in logarithmic time.
+export function segmentReader(id: ControlId, track: Track) {
+  const channels = channelsFor(id, track).map((channel) => ({
+    channel,
+    curve: readCurve(track, channel),
+  }));
+  return (from: number, to: number) => {
+    const kinds = new Set<SegmentKind>(),
+      details: string[] = [],
+      modifiers = new Set<string>();
+    for (const { channel, curve } of channels) {
+      let frame = (from + to) / 2;
+      for (const modifier of curve.modifiers) if (modifier.enabled) modifiers.add(modifier.type);
+      const first = curve.keys[0],
+        last = curve.keys.at(-1)!;
+      const cycle = curve.modifiers.find((m) => m.type === 'cycles' && m.enabled);
+      if (cycle?.type === 'cycles' && last.frame > first.frame) {
+        const mode = frame < first.frame ? cycle.before : frame > last.frame ? cycle.after : 'none';
+        if (mode !== 'none') {
+          const span = last.frame - first.frame,
+            n = Math.floor((frame - first.frame) / span),
+            fraction = frame - first.frame - n * span;
+          frame =
+            first.frame + (mode === 'mirror' && Math.abs(n) % 2 === 1 ? span - fraction : fraction);
+        }
       }
+      let low = 0,
+        high = curve.keys.length;
+      while (low < high) {
+        const mid = (low + high) >>> 1;
+        if (curve.keys[mid].frame <= frame) low = mid + 1;
+        else high = mid;
+      }
+      const index = low - 1;
+      if (index < 0 || low === curve.keys.length) continue;
+      const kind = curve.keys[index].interpolation;
+      kinds.add(kind);
+      details.push(CHANNEL_LABELS[channel] + ': ' + INTERPOLATION_NAMES[kind]);
     }
-    const index = curve.keys.findIndex(
-      (k, i) => k.frame <= frame && i < curve.keys.length - 1 && curve.keys[i + 1].frame > frame,
-    );
-    if (index < 0) continue;
-    const kind = curve.keys[index].interpolation;
-    kinds.add(kind);
-    details.push(CHANNEL_LABELS[channel] + ': ' + INTERPOLATION_NAMES[kind]);
-  }
-  const kind: SegmentKind = kinds.size > 1 ? 'mixed' : (kinds.values().next().value ?? 'hold');
-  return {
-    kind,
-    modified: modifiers.size > 0,
-    title: `${INTERPOLATION_NAMES[kind]} · frames ${from}–${to}${details.length ? '\n' + details.join('\n') : ''}${modifiers.size ? '\nModifiers: ' + [...modifiers].join(', ') : ''}`,
+    const kind: SegmentKind = kinds.size > 1 ? 'mixed' : (kinds.values().next().value ?? 'hold');
+    return {
+      kind,
+      modified: modifiers.size > 0,
+      title: `${INTERPOLATION_NAMES[kind]} · frames ${from}–${to}${details.length ? '\n' + details.join('\n') : ''}${modifiers.size ? '\nModifiers: ' + [...modifiers].join(', ') : ''}`,
+    };
   };
 }

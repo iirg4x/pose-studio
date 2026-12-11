@@ -1,3 +1,4 @@
+import { focusControls } from '../viewportNavigation';
 import { mirrorTimelineClipboard } from '../../core/mirrorTimeline';
 import { controllerConstraints, groundingClearance } from '../../core/controllerConstraints';
 import { mirrorControlPose, mirrorControlPoses, mirrorDestination } from '../../core/mirrorPose';
@@ -369,17 +370,17 @@ export abstract class CommandScene extends TransformScene {
     this.drawDirty = true;
   }
   frameSelected() {
-    const ids = this.store.selectedControls();
-    if (!ids.length) return;
-    const box = new T.Box3();
-    for (const id of ids) box.expandByPoint(this.markers.get(id)!.position);
-    const p = box.getCenter(new T.Vector3()),
-      distance = Math.max(0.45, box.getSize(new T.Vector3()).length() * 1.5);
-    this.orbit.target.copy(p);
-    this.camera.position
-      .copy(p)
-      .add(new T.Vector3(0.6, 0.3, 0.8).normalize().multiplyScalar(distance));
+    if (this.store.state.retargetMode) return this.resetView();
+    if (this.store.state.playerView) this.store.patch({ playerView: false });
+    // Framing is navigation. An inactive IK target still has a visible handle
+    // on its FK chain and can be inspected without changing the limb mode.
+    const points = this.store.state.selection
+      .filter((id) => this.store.controlVisible(id))
+      .map((id) => this.markers.get(id)!.position);
+    if (!points.length) return this.frameScene();
+    focusControls(this.camera, this.orbit, points);
     this.orbit.update();
+    this.drawDirty = true;
   }
   resetView() {
     if (this.store.state.retargetMode) {

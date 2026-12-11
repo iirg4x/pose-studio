@@ -1,3 +1,5 @@
+import type { Pinch } from './viewportNavigation';
+export type TouchTool = 'pose' | 'fine' | 'orbit';
 export type TouchPoint = { id: number; x: number; y: number; kind: 'touch' | 'pen' };
 export interface TouchActions {
   beginPose(point: TouchPoint): boolean;
@@ -6,7 +8,7 @@ export interface TouchActions {
   finishPose(cancel: boolean): void;
   tap(point: TouchPoint): void;
   orbit(dx: number, dy: number): void;
-  panZoom(dx: number, dy: number, scale: number): void;
+  panZoom(pinch: Pinch): void;
 }
 // Own a gesture from first contact to final lift. A second finger always wins
 // navigation and rolls back any tentative pose, so pinching never creates keys.
@@ -14,6 +16,14 @@ export class TouchGestures {
   private points = new Map<number, TouchPoint>();
   private start?: TouchPoint;
   private previous?: TouchPoint;
+  private tool: TouchTool = 'pose';
+  private anchor?: TouchPoint;
+  private picker = false;
+  setTool(tool: TouchTool) {
+    if (this.tool === tool) return;
+    if (this.active) this.cancel();
+    this.tool = tool;
+  }
   private pose = false;
   private moved = false;
   private multi = false;
@@ -26,33 +36,45 @@ export class TouchGestures {
   get active() {
     return this.points.size > 0;
   }
-  down(point: TouchPoint) {
+  down(point: TouchPoint, picker = false) {
     if (point.kind === 'touch' && [...this.points.values()].some((p) => p.kind === 'pen')) return;
     if (point.kind === 'pen' && this.points.size) this.cancel();
     this.points.set(point.id, point);
     if (this.points.size === 1) {
       this.start = this.previous = point;
       this.moved = this.multi = false;
-      this.pose = this.actions.beginPose(point);
+      this.anchor = undefined;
+      this.picker = picker;
+      this.pose = this.tool !== 'orbit' && this.actions.beginPose(point);
     } else {
       if (this.pose) this.actions.finishPose(true);
       this.pose = false;
       this.multi = true;
     }
   }
+  private firstPair() {
+    if (this.points.size < 2) return null;
+    const touches = this.points.values();
+    return [touches.next().value!, touches.next().value!] as const;
+  }
   move(point: TouchPoint) {
     if (!this.points.has(point.id)) return;
-    const before = [...this.points.values()].slice(0, 2);
+    const before = this.multi ? this.firstPair() : null;
     this.points.set(point.id, point);
     if (this.multi) {
-      if (this.points.size < 2) return;
-      const after = [...this.points.values()].slice(0, 2);
-      const distance = (p: TouchPoint[]) => Math.hypot(p[1].x - p[0].x, p[1].y - p[0].y);
-      this.actions.panZoom(
-        (after[0].x + after[1].x - before[0].x - before[1].x) / 2,
-        (after[0].y + after[1].y - before[0].y - before[1].y) / 2,
-        Math.max(1, distance(before)) / Math.max(1, distance(after)),
-      );
+      if (!before) return;
+      const [a, b] = before;
+      if (point.id !== a.id && point.id !== b.id) return;
+      const other = point.id === a.id ? b : a,
+        previous = point.id === a.id ? a : b;
+      const distance = (p: TouchPoint) => Math.max(1, Math.hypot(p.x - other.x, p.y - other.y));
+      this.actions.panZoom({
+        x: (point.x + other.x) / 2,
+        y: (point.y + other.y) / 2,
+        dx: (point.x - previous.x) / 2,
+        dy: (point.y - previous.y) / 2,
+        scale: distance(previous) / distance(point),
+      });
       return;
     }
     if (!this.start || !this.previous) return;
@@ -60,27 +82,45 @@ export class TouchGestures {
       const dx = point.x - this.start.x,
         dy = point.y - this.start.y,
         distance = Math.hypot(dx, dy),
-        threshold = this.pose ? this.poseSlop[this.start.kind] : this.slop;
+        threshold = this.pose
+          ? this.tool === 'fine'
+            ? 8
+            : this.poseSlop[this.start.kind]
+          : this.slop;
       if (distance <= threshold) return;
       this.moved = true;
       // Consume the deadzone once, then keep this anchor even when reversing.
       // The first visible movement is only the distance beyond the threshold.
-      if (this.pose)
-        this.actions.startPose({
+      if (this.pose) {
+        this.anchor = {
           ...this.start,
           x: this.start.x + (dx * threshold) / distance,
           y: this.start.y + (dy * threshold) / distance,
-        });
+        };
+        this.actions.startPose(this.anchor);
+      }
     }
-    if (this.pose) this.actions.movePose(point);
-    else this.actions.orbit(point.x - this.previous.x, point.y - this.previous.y);
+    if (this.pose) {
+      const anchor = this.anchor;
+      // Scale from a stable post-deadzone anchor so direction reversals
+      // and coalesced pointer samples do not accumulate rounding errors.
+      this.actions.movePose(
+        this.tool === 'fine' && anchor
+          ? {
+              ...point,
+              x: anchor.x + (point.x - anchor.x) / 4,
+              y: anchor.y + (point.y - anchor.y) / 4,
+            }
+          : point,
+      );
+    } else this.actions.orbit(point.x - this.previous.x, point.y - this.previous.y);
     this.previous = point;
   }
   up(point: TouchPoint) {
     if (!this.points.has(point.id)) return;
     if (!this.multi) {
       if (this.pose) this.actions.finishPose(false);
-      else if (!this.moved) this.actions.tap(point);
+      else if (!this.moved && (this.tool !== 'orbit' || this.picker)) this.actions.tap(point);
     }
     this.points.delete(point.id);
     if (!this.points.size) {

@@ -1,3 +1,4 @@
+import { ViewportTouchTools } from './ViewportTouchTools';
 import { isTouch as isAndroid } from '../platform/storage';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -84,6 +85,20 @@ export function Viewport({ onRuntime }: { onRuntime: (r: StudioScene | null) => 
           <Eye size={22} />
           <span>View</span>
         </button>
+      )}
+      {isAndroid && s.ready && !failure && (
+        <ViewportTouchTools
+          runtime={runtime}
+          selection={s.selection.join('|')}
+          hidden={
+            s.playing ||
+            s.interacting ||
+            s.gameView ||
+            s.retargetMode ||
+            !!s.boxSelection ||
+            viewOptions
+          }
+        />
       )}
       {s.boxSelection && (
         <div className="scene-selection-tools" role="group" aria-label="Box selection">
@@ -240,10 +255,13 @@ export function Viewport({ onRuntime }: { onRuntime: (r: StudioScene | null) => 
             {isAndroid && <span>Motion trail</span>}
           </button>
           <button
-            title="Reset view"
-            onClick={() =>
-              isAndroid ? runtime.current?.frameScene() : runtime.current?.resetView()
-            }
+            title={isAndroid ? 'Frame scene' : 'Reset view'}
+            onClick={() => {
+              if (s.playerView) studio.patch({ playerView: false });
+              if (isAndroid && !s.retargetMode) runtime.current?.frameScene();
+              else runtime.current?.resetView();
+              setViewOptions(false);
+            }}
           >
             <Scan size={18} />
             {isAndroid && <span>Frame scene</span>}

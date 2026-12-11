@@ -1,0 +1,172 @@
+.timeline .graph-bar {
+  --graph-target: 32px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 calc(var(--graph-target) + 6px);
+  padding: 2px 6px;
+  border-block-end: 1px solid var(--border-subtle);
+  min-width: 0;
+  white-space: nowrap;
+  color: var(--secondary);
+}
+.android .timeline .graph-bar {
+  --graph-target: 44px;
+}
+.timeline .graph-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: var(--graph-target);
+  height: var(--graph-target);
+  min-height: var(--graph-target);
+  padding: 0 6px;
+  gap: 5px;
+  border: none;
+  border-radius: var(--radius-shared);
+  box-shadow: none;
+  color: var(--secondary);
+  background: none;
+  transition:
+    background-color var(--motion-quick),
+    color var(--motion-quick);
+}
+.timeline .graph-bar button svg {
+  flex: none;
+}
+.timeline .graph-bar button:hover:enabled {
+  background: var(--hover);
+  color: var(--text);
+}
+.timeline .graph-bar button:is([aria-pressed='true'], [aria-expanded='true']),
+.timeline .graph-field[data-moving] button {
+  background: var(--selection);
+  color: var(--accent);
+}
+.timeline .graph-bar button:disabled {
+  color: var(--muted);
+}
+.timeline .graph-bar button.danger:hover {
+  color: var(--red);
+}
+.timeline .graph-bar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.timeline .graph-bar .graph-channel {
+  flex: 1 1 118px;
+  max-width: 150px;
+  justify-content: flex-start;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 550;
+}
+.timeline .graph-channel span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.graph-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  margin-left: auto;
+}
+.graph-actions:empty {
+  display: none;
+}
+.graph-field {
+  flex: 0 1 136px;
+  min-width: calc(var(--graph-target) + 55px);
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border-radius: var(--radius-shared);
+  background: var(--inset);
+}
+.graph-field:focus-within {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.timeline .graph-bar .graph-field button {
+  border-radius: var(--radius-shared) 0 0 var(--radius-shared);
+}
+.timeline .graph-bar .graph-field input {
+  padding: 0 3px;
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  min-height: var(--graph-target);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  border: none;
+  box-shadow: none;
+  background: none;
+}
+.android .timeline .graph-bar .graph-field input.typing {
+  font-size: 16px;
+}
+.graph-field small {
+  padding-right: 8px;
+}
+.graph-bar small {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.timeline .graph-bar .graph-interpolation {
+  flex: 0 1 130px;
+  min-width: 86px;
+  height: var(--graph-target);
+  font-size: 13px;
+}
+@container curve-center (max-width:605px) {
+  .graph-field small {
+    display: none;
+  }
+  .timeline .graph-bar {
+    gap: 2px;
+    padding-inline: 3px;
+  }
+  .timeline .graph-bar .graph-channel {
+    padding-inline: 4px;
+  }
+  .timeline .graph-bar:has(.graph-field) .graph-channel {
+    justify-content: center;
+    padding-inline: 2px;
+  }
+  .timeline .graph-bar:has(.graph-field) .graph-channel svg {
+    display: none;
+  }
+}
+:root .curve-view-menu.graph-overflow {
+  width: min(272px, calc(100vw - 16px));
+  max-height: min(540px, calc(100dvh - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+:root .graph-overflow :is(strong, small) {
+  display: block;
+  padding: 6px 10px;
+  overflow-wrap: anywhere;
+}
+:root .graph-overflow strong {
+  font-weight: 550;
+  font-size: 13px;
+}
+:root .graph-overflow small {
+  font-size: 12px;
+  color: var(--secondary);
+}
+:root .graph-overflow button {
+  white-space: normal;
+  text-align: left;
+}
+:root .graph-overflow button[aria-pressed='true']::after {
+  content: '\2713';
+  margin-inline-start: auto;
+  color: var(--accent);
+}
+:root .graph-overflow button.danger {
+  color: var(--red);
+}

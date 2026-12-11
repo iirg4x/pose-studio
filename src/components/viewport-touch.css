@@ -1,0 +1,62 @@
+/* Scale the tool arrangement with the live canvas as drawers and editors move. */
+.viewport-touch {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  container: viewport-touch / size;
+}
+.viewport-touch-tools {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  color: var(--text);
+  background: var(--surface-quick);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-shared);
+  overflow: hidden;
+}
+:root.android .viewport-touch-tools > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radius-flush);
+  box-shadow: none;
+  font-size: 11px;
+  line-height: 13px;
+  color: var(--text);
+  background: transparent;
+  touch-action: manipulation;
+}
+:root.android .viewport-touch-tools > button + button {
+  border-top: 1px solid var(--border-subtle);
+}
+:root.android .viewport-touch-tools > button:active {
+  background: var(--pressed);
+}
+:root.android .viewport-touch-tools > button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+:root.android .viewport-touch-tools > button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+@container viewport-touch (height < 148px) {
+  .viewport-touch-tools {
+    flex-direction: row;
+  }
+  :root.android .viewport-touch-tools > button + button {
+    border-top: 0;
+    border-left: 1px solid var(--border-subtle);
+  }
+}

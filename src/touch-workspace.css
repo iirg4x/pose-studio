@@ -151,7 +151,8 @@
     --studio-left: var(--phone-left);
     --studio-right: var(--phone-right);
     --studio-bottom: var(--phone-bottom);
-    --studio-track: clamp(174px, 31dvh, 320px);
+    /* Leave a full lane below the grip, editor tabs, selection strip and ruler. */
+    --studio-track: clamp(228px, 31dvh, 320px);
     --studio-sheet: clamp(
       168px,
       calc(var(--screen-h) - var(--studio-top) - var(--studio-floor) - 164px),

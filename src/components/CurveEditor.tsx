@@ -1,5 +1,16 @@
-import { createPortal } from 'react-dom';
-import { LockKeyhole, UnlockKeyhole } from 'lucide-react';
+import { CurveToolbar } from './CurveToolbar';
+import {
+  bounds,
+  graphChannel,
+  graphTarget,
+  tangentSides,
+  fitGraph,
+  curvePath,
+  frameTicks,
+  pinchCenter,
+  transformView,
+  type GraphView as View,
+} from './curveGraph';
 import { curveKeyLocked } from '../core/curveLocks';
 import { MotionPresence } from './Motion';
 import { CurvePlayhead } from './TimelinePlayhead';
@@ -9,61 +20,28 @@ import { MotionSettings, type UiMotionMode, type UiMotionOptions } from './Motio
 import { InterpolationSettings, HandleSettings } from './InterpolationSettings';
 import { isMotionInterpolation } from './interpolationOptions';
 import { loopRange } from '../core/loops';
-import { INTERPOLATION_NAMES } from '../core/timelineSettings';
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useId,
-} from 'react';
+
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useId } from 'react';
 import type { ReactNode } from 'react';
 import { beginCurveKeyDrag, curveKeyDragDelta } from '../core/curveDrag';
 import type { CurveKeyDrag, CurveDragAxis } from '../core/curveDrag';
 import { translateCurveKeys, editCurveHandle } from '../core/timelineChannels';
 import { isTouch } from '../platform/storage';
-import {
-  Plus,
-  Trash2,
-  Maximize2,
-  Copy,
-  ClipboardPaste,
-  BoxSelect,
-  ListChecks,
-  Hand,
-  SlidersHorizontal,
-  Waves,
-  ArrowLeftRight,
-  ArrowUpDown,
-  Layers2,
-  PanelLeft,
-  ZoomIn,
-  ZoomOut,
-  Focus,
-  Scissors,
-  Grid3X3,
-  MoreHorizontal,
-  X,
-} from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 import { studio } from '../core/store';
 import { controlLabel } from '../core/model';
 import { useStudioChrome } from '../hooks';
-import { consumeSceneDismiss } from '../hooks/transientPopover';
+
 import {
   CHANNEL_LABELS,
   channelColor,
   channelsFor,
   channelUnit,
-  channelSample,
   readCurve,
   handles,
   baseCurve,
 } from '../core/curves';
 import type { Channel, CurveKey } from '../core/curves';
-type View = { from: number; to: number; min: number; max: number };
 type Drag = {
   kind: 'keys' | 'left' | 'right' | 'pan' | 'scrub' | 'box';
   x: number;
@@ -77,8 +55,9 @@ type Drag = {
   keyDrag?: CurveKeyDrag;
   started?: boolean;
   add?: boolean;
+  lastTimeDelta?: number;
 };
-const bounds = { left: 54, right: 16, top: 12, bottom: 26 };
+
 const copy = <T,>(v: T) => structuredClone(v);
 export const CurveEditor = memo(function CurveEditor({
   channel,
@@ -112,54 +91,6 @@ export const CurveEditor = memo(function CurveEditor({
       null,
     ),
     clipId = useId();
-  const [viewMenuOpen, setViewMenuOpen] = useState(false),
-    viewMenuButton = useRef<HTMLElement>(null),
-    viewMenu = useRef<HTMLDivElement>(null),
-    [viewMenuPosition, setViewMenuPosition] = useState({ left: 8, top: 8 });
-  const positionViewMenu = useCallback(() => {
-    const anchor = viewMenuButton.current;
-    if (!anchor) return;
-    const rect = anchor.getBoundingClientRect(),
-      width = viewMenu.current?.offsetWidth ?? 190,
-      height = viewMenu.current?.offsetHeight ?? 240,
-      left = Math.max(8, Math.min(innerWidth - width - 8, rect.right - width)),
-      below = rect.bottom + 6,
-      top = below + height <= innerHeight - 8 ? below : Math.max(8, rect.top - height - 6);
-    setViewMenuPosition({ left, top });
-  }, []);
-  useLayoutEffect(() => {
-    if (!viewMenuOpen) return;
-    positionViewMenu();
-    window.addEventListener('resize', positionViewMenu);
-    window.addEventListener('scroll', positionViewMenu, true);
-    return () => {
-      window.removeEventListener('resize', positionViewMenu);
-      window.removeEventListener('scroll', positionViewMenu, true);
-    };
-  }, [viewMenuOpen, positionViewMenu]);
-  useEffect(() => {
-    if (!viewMenuOpen) return;
-    const close = (e: PointerEvent) => {
-      // A menu dismissal click on the scene must not leak through to the
-      // canvas and select or drag a controller on the same pointerdown.
-      consumeSceneDismiss(e);
-      const target = e.target;
-      if (
-        !(target instanceof Node) ||
-        (!viewMenuButton.current?.contains(target) && !viewMenu.current?.contains(target))
-      )
-        setViewMenuOpen(false);
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setViewMenuOpen(false);
-    };
-    document.addEventListener('pointerdown', close, true);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('pointerdown', close, true);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [viewMenuOpen]);
   useEffect(() => {
     setSelected(focusKey ? [focusKey.frame] : []);
     setView(null);
@@ -200,47 +131,20 @@ export const CurveEditor = memo(function CurveEditor({
       node.removeEventListener('wheel', preventScroll);
     };
   }, []);
-  const curve = useMemo(() => readCurve(track, channel), [track, channel]);
-  const data = useMemo(
-    () =>
-      Array.from({ length: 361 }, (_, i) => {
-        const frame = (i / 360) * p.end;
-        return { frame, value: channelSample(track, channel, frame) };
-      }),
-    [track, channel, p.end],
+  const series = useMemo(
+    () => [
+      graphChannel(track, channel),
+      ...(compare
+        ? channelsFor(s.selected, track)
+            .filter((c) => c !== channel && c[0] === channel[0] && c.length === 2)
+            .map((c) => graphChannel(track, c))
+        : []),
+    ],
+    [track, channel, s.selected, compare],
   );
-  const siblings = useMemo(
-    () =>
-      compare
-        ? channelsFor(s.selected, track).filter(
-            (c) => c !== channel && c[0] === channel[0] && c.length === 2,
-          )
-        : [],
-    [compare, s.selected, track.rotationMode, channel],
-  );
-  const contextData = useMemo(
-    () =>
-      siblings.map((c) => ({
-        channel: c,
-        points: Array.from({ length: 241 }, (_, i) => ({
-          frame: (i / 240) * p.end,
-          value: channelSample(track, c, (i / 240) * p.end),
-        })),
-      })),
-    [siblings, track, p.end],
-  );
-  const fit = useMemo(() => {
-    const vs = [
-        ...data.map((v) => v.value),
-        ...curve.keys.map((k) => k.value),
-        ...contextData.flatMap((c) => c.points.map((p) => p.value)),
-      ],
-      lo = Math.min(...vs),
-      hi = Math.max(...vs),
-      pad = Math.max((hi - lo) * 0.16, channel.startsWith('q') ? 0.002 : hi === lo ? 1 : 0.01);
-    return { from: 0, to: p.end, min: lo - pad, max: hi + pad };
-  }, [data, curve, channel, p.end, contextData]);
-  const v = view ?? fit,
+  const { curve } = series[0];
+  const fit = useMemo(() => view ?? fitGraph(series, p.end), [series, p.end, view]);
+  const v = fit,
     cw = Math.max(20, W - bounds.left - bounds.right),
     ch = Math.max(20, H - bounds.top - bounds.bottom);
   const x = (f: number) => bounds.left + ((f - v.from) / (v.to - v.from)) * cw,
@@ -252,12 +156,13 @@ export const CurveEditor = memo(function CurveEditor({
   const frameAt = (px: number) =>
     Math.max(0, Math.min(p.end, Math.round(v.from + ((px - bounds.left) / cw) * (v.to - v.from))));
   const valueAt = (py: number) => v.max - ((py - bounds.top) / ch) * (v.max - v.min);
+  const selectedFrames = useMemo(() => new Set(selected), [selected]);
   const active = curve.keys.find((k) => k.frame === selected.at(-1)),
     activeIndex = active ? curve.keys.indexOf(active) : -1,
     nextActive = activeIndex >= 0 ? curve.keys[activeIndex + 1] : undefined,
-    selectedKeys = curve.keys.filter((k) => selected.includes(k.frame));
+    selectedKeys = curve.keys.filter((k) => selectedFrames.has(k.frame));
   const remove = () => {
-    const keys = curve.keys.filter((k) => !selected.includes(k.frame));
+    const keys = curve.keys.filter((k) => !selectedFrames.has(k.frame));
     if (!keys.length) {
       studio.patch({ message: 'Keep at least one key on the channel.' });
       return;
@@ -285,7 +190,7 @@ export const CurveEditor = memo(function CurveEditor({
   const editKeys = (fn: (key: CurveKey) => CurveKey) =>
     studio.setCurveKeys(
       channel,
-      curve.keys.map((k) => (selected.includes(k.frame) ? fn(copy(k)) : k)),
+      curve.keys.map((k) => (selectedFrames.has(k.frame) ? fn(copy(k)) : k)),
     );
   const zoom = (factor: number) => {
     const anchor = selected.at(-1) ?? studio.state.frame,
@@ -313,6 +218,39 @@ export const CurveEditor = memo(function CurveEditor({
       curve.keys.map((k, i) => (i === index ? editCurveHandle(curve, index, side, h) : k)),
     );
   };
+  // Capture both fingers on the graph. A second touch cancels the in-progress
+  // edit before navigation, and the remaining finger cannot start another edit.
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ view: View; start: ReturnType<typeof pinchCenter> } | null>(null);
+  const beforeTouch = useRef<number[]>([]);
+  const captureTouch = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType !== 'touch') return;
+    const points = touches.current;
+    points.set(e.pointerId, point(e));
+    e.currentTarget.setPointerCapture(e.pointerId);
+    if (points.size === 1) {
+      beforeTouch.current = selected;
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    if (points.size === 2) {
+      end(true);
+      setSelected(beforeTouch.current);
+      const [a, b] = points.values();
+      pinch.current = { view: v, start: pinchCenter(a, b) };
+    }
+  };
+  const finishPointer = (e: React.PointerEvent<SVGSVGElement>, cancel = false) => {
+    if (e.pointerType === 'touch') {
+      if (!touches.current.delete(e.pointerId)) return;
+      if (pinch.current) {
+        if (!touches.current.size) pinch.current = null;
+        return;
+      }
+    }
+    end(cancel);
+  };
   const start = (e: React.PointerEvent<SVGElement>, kind: Drag['kind'], frame?: number) => {
     if (keyboardDrag.current) {
       e.preventDefault();
@@ -335,26 +273,25 @@ export const CurveEditor = memo(function CurveEditor({
       end(true);
       return;
     }
-    svg.current!.focus();
+    svg.current!.focus({ preventScroll: true });
+    if (tool === 'pan' && kind !== 'scrub') kind = 'pan';
     const at = point(e);
     let frames = selected;
-    if (kind === 'keys' && frame !== undefined) {
-      // Dense touch targets overlap: select the visually nearest key, not the last DOM node.
-      let nearest = Infinity;
-      for (const key of curve.keys) {
-        const distance = Math.hypot(x(key.frame) - at.x, y(key.value) - at.y);
-        if (distance < nearest) {
-          nearest = distance;
-          frame = key.frame;
-        }
+    if (kind === 'keys' || kind === 'left' || kind === 'right') {
+      const target = graphTarget(curve, selectedFrames, at, x, y);
+      if (target) {
+        kind = target.kind;
+        frame = target.frame;
       }
+    }
+    if (kind === 'keys' && frame !== undefined) {
       if (e.shiftKey || multi) {
-        frames = selected.includes(frame)
+        frames = selectedFrames.has(frame)
           ? selected.filter((f) => f !== frame)
           : [...selected, frame];
         setSelected(frames);
         if (!frames.includes(frame)) return;
-      } else if (!selected.includes(frame)) {
+      } else if (!selectedFrames.has(frame)) {
         frames = [frame];
         setSelected(frames);
       }
@@ -363,7 +300,7 @@ export const CurveEditor = memo(function CurveEditor({
     }
     if (kind === 'scrub' && frame === undefined) studio.setFrame(frameAt(at.x));
     if (kind === 'box') {
-      setMarquee({ x: at.x, y: at.y, toX: at.x, toY: at.y });
+      setMarquee(null);
       if (!e.shiftKey && !multi) frames = [];
     }
     setView(v);
@@ -373,7 +310,7 @@ export const CurveEditor = memo(function CurveEditor({
       x: at.x,
       y: at.y,
       view: { ...v },
-      keys: copy(curve.keys),
+      keys: curve.keys,
       frames: [...frames],
       anchor: frame ?? selected.at(-1) ?? 0,
       threshold: e.pointerType === 'mouse' ? 6 : 10,
@@ -383,6 +320,19 @@ export const CurveEditor = memo(function CurveEditor({
   };
   const move = (e: React.PointerEvent) => {
     const at = point(e);
+    if (e.pointerType === 'touch' && touches.current.has(e.pointerId)) {
+      touches.current.set(e.pointerId, at);
+      if (pinch.current) {
+        const [a, b] = touches.current.values();
+        if (a && b) {
+          const { view, start } = pinch.current;
+          const center = pinchCenter(a, b);
+          const scale = start.distance / center.distance;
+          setView(transformView(view, start, center, cw, ch, scale, scale, p.end));
+        }
+        return;
+      }
+    }
     pointer.current = at;
     const d = drag.current;
     if (!d) return;
@@ -403,7 +353,8 @@ export const CurveEditor = memo(function CurveEditor({
       return;
     }
     if (d.kind === 'box') {
-      setMarquee({ x: d.x, y: d.y, toX: at.x, toY: at.y });
+      if (marquee || Math.hypot(at.x - d.x, at.y - d.y) >= (d.threshold ?? 0))
+        setMarquee({ x: d.x, y: d.y, toX: at.x, toY: at.y });
       return;
     }
     if (d.kind === 'keys' && !keyboardDrag.current) {
@@ -462,10 +413,15 @@ export const CurveEditor = memo(function CurveEditor({
       if (constraint === 'x') dv = 0;
       if (constraint === 'y') df = 0;
     }
+    if (!dv && (d.lastTimeDelta ?? 0) === Math.round(df)) return;
     const moved = translateCurveKeys(d.keys, d.frames, df, dv, p.end);
     if (!moved) return;
+    d.lastTimeDelta = dv ? NaN : Math.round(df);
     studio.setCurveKeys(channel, moved.keys);
-    setSelected(moved.frames);
+    const active = d.frames.at(-1);
+    const index = d.keys.findIndex((key) => key.frame === active);
+    const delta = index < 0 ? 0 : moved.keys[index].frame - d.keys[index].frame;
+    setSelected(d.frames.map((f) => f + delta));
   };
   const end = (cancel = false) => {
     if (keyboardDrag.current && !cancel) return;
@@ -477,6 +433,7 @@ export const CurveEditor = memo(function CurveEditor({
         setSelected(d.frames);
       } else studio.endGesture();
     }
+    if (d.kind === 'box' && !cancel && !marquee && !d.add) setSelected([]);
     if (d.kind === 'box' && !cancel && marquee) {
       const { x: a, y: b, toX: c, toY: e } = marquee;
       const hits = curve.keys
@@ -496,31 +453,38 @@ export const CurveEditor = memo(function CurveEditor({
     setDragAxis(null);
     setMarquee(null);
   };
-  const path = (fn: (f: number) => number) =>
-    Array.from({ length: 481 }, (_, i) => {
-      const f = v.from + (i / 480) * (v.to - v.from);
-      return (i ? 'L' : 'M') + x(f).toFixed(2) + ',' + y(fn(f)).toFixed(2);
-    }).join(' ');
-  const evaluatedPath = useMemo(
-    () => path((f) => channelSample(track, channel, f)),
-    [track, channel, v, W, H],
+  const [evaluatedPath, ...contextPaths] = useMemo(
+    () => series.map(({ curve, sample }) => curvePath(curve, sample, v, cw, ch)),
+    [series, v, cw, ch],
   );
-  const underlyingPath = useMemo(() => path((f) => baseCurve(curve, f)), [curve, v, W, H]);
+  const underlyingPath = useMemo(
+    () =>
+      curve.modifiers.some((m) => m.enabled)
+        ? curvePath(curve, (f) => baseCurve(curve, f), v, cw, ch)
+        : null,
+    [curve, v, cw, ch],
+  );
+  const changeValue = (value: number) => {
+    if (!active || !Number.isFinite(value)) return;
+    editKeys((k) => ({ ...k, value: k.value + (value - active.value) }));
+    // A typed value can move the selected key beyond the manual view.
+    // Recover the graph without reframing a drag under the user's finger.
+    if (value < v.min || value > v.max) setView(null);
+  };
   const changeFrame = (frame: number) => {
-    if (
-      !active ||
-      !Number.isFinite(frame) ||
-      frame < 0 ||
-      frame > p.end ||
-      curve.keys.some((k) => k.frame === frame && k.frame !== active.frame)
-    )
+    if (!active || !Number.isFinite(frame)) return;
+    const delta = Math.round(frame) - active.frame;
+    if (!delta) return;
+    const result = translateCurveKeys(curve.keys, selected, delta, 0, p.end);
+    if (!result) {
+      studio.patch({ message: 'That frame is already occupied.' });
       return;
-    const old = active.frame;
-    studio.setCurveKeys(
-      channel,
-      curve.keys.map((k) => (k.frame === old ? { ...k, frame } : k)),
-    );
-    setSelected([frame]);
+    }
+    const next = result.keys[activeIndex].frame;
+    if (next === active.frame) return;
+    if (next < v.from || next > v.to) setView(null);
+    studio.setCurveKeys(channel, result.keys);
+    setSelected(selected.map((f) => f + next - active.frame));
   };
   return (
     <div
@@ -571,7 +535,7 @@ export const CurveEditor = memo(function CurveEditor({
             kind: 'keys',
             ...pointer.current,
             view: { ...v },
-            keys: copy(curve.keys),
+            keys: curve.keys,
             frames: [...selected],
             anchor: selected.at(-1)!,
             started: true,
@@ -588,7 +552,7 @@ export const CurveEditor = memo(function CurveEditor({
         if ((e.ctrlKey || e.metaKey) && key === 'i') {
           e.preventDefault();
           e.stopPropagation();
-          setSelected(curve.keys.filter((k) => !selected.includes(k.frame)).map((k) => k.frame));
+          setSelected(curve.keys.filter((k) => !selectedFrames.has(k.frame)).map((k) => k.frame));
           return;
         }
         if (key === 'home' || key === 'f' || e.code === 'NumpadDecimal') {
@@ -613,8 +577,8 @@ export const CurveEditor = memo(function CurveEditor({
         if (key === 'escape') {
           e.preventDefault();
           e.stopPropagation();
-          end(true);
-          setSelected([]);
+          if (drag.current) end(true);
+          else setSelected([]);
           return;
         }
         // Viewport pose shortcuts must never change the rig while the graph has focus.
@@ -642,380 +606,51 @@ export const CurveEditor = memo(function CurveEditor({
     >
       {showTracks && sidebar}
       <div className="curve-center">
-        <div className="curve-tools">
-          {viewSwitch}
-          {sidebar && (
-            <button
-              className="curve-tracks-toggle"
-              aria-label={showTracks ? 'Hide bone channels' : 'Show bone channels'}
-              title="Bone channels"
-              aria-pressed={showTracks}
-              onClick={() => setShowTracks(!showTracks)}
-            >
-              <PanelLeft size={16} />
-            </button>
-          )}
-          <strong style={{ color: channelColor(channel) }}>
-            <span className="curve-bone-flair">{controlLabel(s.selected, p)}</span>
-            {/* With channel chips present they name the channel. */}
-            {!viewSwitch && CHANNEL_LABELS[channel]} <small>{channelUnit(channel)}</small>
-          </strong>
-          <button
-            className="curve-key-lock"
-            aria-label="Lock new keys on this curve"
-            title="Prevent new keys; existing keys and tangents stay editable"
-            aria-pressed={curveKeyLocked(track, channel)}
-            onClick={() => studio.setCurveKeyLock(channel, !curveKeyLocked(track, channel))}
-          >
-            {curveKeyLocked(track, channel) ? (
-              <LockKeyhole size={15} />
-            ) : (
-              <UnlockKeyhole size={15} />
-            )}
-            <span>{curveKeyLocked(track, channel) ? 'Keys locked' : 'Lock keys'}</span>
-          </button>
-          <div className="curve-gesture-tools">
-            <button
-              aria-label="Box select curve keys"
-              title="Box select (B)"
-              aria-pressed={tool === 'box'}
-              onClick={() => setTool('box')}
-            >
-              <BoxSelect size={16} />
-            </button>
-            <button
-              aria-label="Pan curve graph"
-              title="Pan"
-              aria-pressed={tool === 'pan'}
-              onClick={() => setTool('pan')}
-            >
-              <Hand size={16} />
-            </button>
-            <button
-              aria-label="Multi select curve keys"
-              title="Multi select"
-              aria-pressed={multi}
-              onClick={() => setMulti(!multi)}
-            >
-              <ListChecks size={16} />
-            </button>
-          </div>
-          <span className="title-spacer" />
-          <button
-            className="curve-compact-secondary"
-            aria-label="Compare sibling axes"
-            title="Show the other axes"
-            aria-pressed={compare}
-            onClick={() => {
-              setCompare(!compare);
-              setView(null);
-            }}
-          >
-            <Layers2 size={16} />
-          </button>
-          <button
-            className="curve-secondary-view"
-            aria-label="Show curve guides"
-            title="Guide lines and value scale"
-            aria-pressed={guides}
-            onClick={() => setGuides(!guides)}
-          >
-            <Grid3X3 size={16} />
-          </button>
-          <button
-            className="curve-compact-secondary"
-            title="Fit all (Home)"
-            aria-label="Fit curve"
-            onClick={() => setView(null)}
-          >
-            <Maximize2 size={15} />
-            <span>Fit</span>
-          </button>
-          <button
-            className="curve-secondary-view"
-            aria-label="Zoom in curve"
-            title="Zoom in"
-            onClick={() => zoom(0.5)}
-          >
-            <ZoomIn size={16} />
-          </button>
-          <button
-            className="curve-secondary-view"
-            aria-label="Zoom out curve"
-            title="Zoom out"
-            onClick={() => zoom(2)}
-          >
-            <ZoomOut size={16} />
-          </button>
-          <button
-            className="curve-cleanup"
-            aria-label="Clean up curve"
-            title="Reduce this curve, or the selected key range"
-            onClick={() => onReduce(selected)}
-          >
-            <Scissors size={16} />
-            <span>Clean up</span>
-          </button>
-          <button
-            className="curve-compact-secondary"
-            title="Add channel key at playhead"
-            aria-label="Add channel key"
-            onClick={() => insertKey()}
-          >
-            <Plus size={16} />
-          </button>
-          <div className="curve-clipboard-tools" aria-label="Curve clipboard">
-            <button
-              aria-label="Copy curve keys"
-              title="Copy selected keys (Ctrl C)"
-              disabled={!selected.length}
-              onClick={() => studio.copyCurveKeys(channel, selected)}
-            >
-              <Copy size={16} />
-              <span>Copy</span>
-            </button>
-            <button
-              title="Paste curve keys at playhead (Ctrl V)"
-              aria-label="Paste curve keys"
-              disabled={!s.curveClipboard?.length}
-              onClick={paste}
-            >
-              <ClipboardPaste size={16} />
-              <span>Paste</span>
-            </button>
-          </div>
-          <details className="curve-view-options" open={viewMenuOpen}>
-            <summary
-              ref={viewMenuButton}
-              aria-label="Curve view options"
-              aria-expanded={viewMenuOpen}
-              title="Zoom, guides and movement"
-              onClick={(e) => {
-                e.preventDefault();
-                setViewMenuOpen(!viewMenuOpen);
-              }}
-            >
-              <MoreHorizontal size={17} />
-            </summary>
-          </details>
-          {createPortal(
-            <MotionPresence show={viewMenuOpen}>
-              <div
-                ref={viewMenu}
-                className="curve-view-menu"
-                data-editor-overlay
-                role="menu"
-                aria-label="Curve view options"
-                onKeyDown={(e) => {
-                  if (e.key !== 'Escape') return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setViewMenuOpen(false);
-                  viewMenuButton.current?.focus();
-                }}
-                style={{ left: viewMenuPosition.left, top: viewMenuPosition.top }}
-              >
-                <button aria-label="Zoom in curve" onClick={() => zoom(0.5)}>
-                  <ZoomIn size={16} />
-                  Zoom in
-                </button>
-                <button aria-label="Zoom out curve" onClick={() => zoom(2)}>
-                  <ZoomOut size={16} />
-                  Zoom out
-                </button>
-                <button
-                  aria-label="Show curve guides"
-                  aria-pressed={guides}
-                  onClick={() => setGuides(!guides)}
-                >
-                  <Grid3X3 size={16} />
-                  Guide lines
-                </button>
-                <button
-                  aria-label="Compare sibling axes"
-                  aria-pressed={compare}
-                  onClick={() => {
-                    setCompare(!compare);
-                    setView(null);
-                  }}
-                >
-                  <Layers2 size={16} />
-                  Compare axes
-                </button>
-                <button aria-label="Fit curve" onClick={() => setView(null)}>
-                  <Maximize2 size={16} />
-                  Fit curve
-                </button>
-                <button aria-label="Clean up curve" onClick={() => onReduce(selected)}>
-                  <Scissors size={16} />
-                  Clean up
-                </button>
-                <button aria-label="Add channel key" onClick={() => insertKey()}>
-                  <Plus size={16} />
-                  Add key
-                </button>
-                <button
-                  aria-label="Copy curve keys"
-                  disabled={!selected.length}
-                  onClick={() => studio.copyCurveKeys(channel, selected)}
-                >
-                  <Copy size={16} />
-                  Copy keys
-                </button>
-                <button
-                  aria-label="Paste curve keys"
-                  disabled={!s.curveClipboard?.length}
-                  onClick={paste}
-                >
-                  <ClipboardPaste size={16} />
-                  Paste keys
-                </button>
-                {selected.length > 0 && (
-                  <>
-                    <button
-                      aria-label="Move curve keys in time only"
-                      aria-pressed={constraint === 'x'}
-                      onClick={() => setConstraint(constraint === 'x' ? null : 'x')}
-                    >
-                      <ArrowLeftRight size={16} />
-                      Move time only
-                    </button>
-                    <button
-                      aria-label="Move curve key values only"
-                      aria-pressed={constraint === 'y'}
-                      onClick={() => setConstraint(constraint === 'y' ? null : 'y')}
-                    >
-                      <ArrowUpDown size={16} />
-                      Move values only
-                    </button>
-                    <button aria-label="Fit selected curve keys" onClick={fitSelection}>
-                      <Focus size={16} />
-                      Fit selected keys
-                    </button>
-                  </>
-                )}
-              </div>
-            </MotionPresence>,
-            document.body,
-          )}
-          <button
-            className="curve-inspector-trigger"
-            aria-label="Curve key and tangent properties"
-            title="Key values and tangent handles"
-            aria-pressed={inspecting && panel === 'key'}
-            onClick={() => {
-              setInspecting(!(inspecting && panel === 'key'));
-              setPanel('key');
-            }}
-          >
-            <SlidersHorizontal size={16} />
-          </button>
-          <button
-            className="curve-modifier-trigger"
-            aria-label="Curve modifiers"
-            title="Channel modifiers"
-            aria-pressed={inspecting && panel === 'modifiers'}
-            onClick={() => {
-              setInspecting(!(inspecting && panel === 'modifiers'));
-              setPanel('modifiers');
-            }}
-          >
-            <Waves size={16} />
-          </button>
-        </div>
-        <div className="curve-selection-tools" aria-label="Curve key tools">
-          {active ? (
-            <>
-              <span className="curve-selection-count">
-                {selected.length > 1 ? selected.length + ' keys' : 'Key'}
-              </span>
-              <label title="Frame">
-                Frame
-                <ScrubNumber
-                  aria-label="Selected key frame"
-                  type="number"
-                  step={1}
-                  value={active.frame}
-                  onFocus={() => studio.beginGesture()}
-                  onBlur={() => studio.endGesture()}
-                  onChange={(e) => {
-                    if (e.target.value !== '') changeFrame(Number(e.target.value));
-                  }}
-                />
-              </label>
-              <label title={'Value in ' + channelUnit(channel)}>
-                Value
-                <ScrubNumber
-                  aria-label="Selected key value"
-                  type="number"
-                  step={0.1}
-                  value={Number(active.value.toFixed(4))}
-                  onFocus={() => studio.beginGesture()}
-                  onBlur={() => studio.endGesture()}
-                  onChange={(e) => {
-                    const value = Number(e.target.value);
-                    if (e.target.value !== '' && Number.isFinite(value))
-                      editKeys((k) => ({ ...k, value: k.value + value - active.value }));
-                  }}
-                />
-              </label>
-              <button
-                className="curve-interpolation-trigger"
-                aria-label="Selected key interpolation"
-                title="Edit interpolation and tangents"
-                onClick={() => {
-                  setPanel('key');
-                  setInspecting(true);
-                }}
-              >
-                <SlidersHorizontal size={14} />
-                <span>
-                  {active.interpolation === 'loop'
-                    ? 'Loop endpoint'
-                    : INTERPOLATION_NAMES[active.interpolation]}
-                </span>
-              </button>
-              <span className="title-spacer" />
-              <button
-                className="curve-secondary-action"
-                aria-label="Move curve keys in time only"
-                title="Move in time only"
-                aria-pressed={constraint === 'x'}
-                onClick={() => setConstraint(constraint === 'x' ? null : 'x')}
-              >
-                <ArrowLeftRight size={16} />
-              </button>
-              <button
-                className="curve-secondary-action"
-                aria-label="Move curve key values only"
-                title="Move values only"
-                aria-pressed={constraint === 'y'}
-                onClick={() => setConstraint(constraint === 'y' ? null : 'y')}
-              >
-                <ArrowUpDown size={16} />
-              </button>
-              <button
-                className="curve-secondary-action"
-                aria-label="Fit selected curve keys"
-                title="Fit selection (F)"
-                onClick={fitSelection}
-              >
-                <Focus size={16} />
-              </button>
-              <button
-                aria-label="Delete channel keys"
-                title="Delete selected keys"
-                onClick={remove}
-              >
-                <Trash2 size={16} />
-              </button>
-            </>
-          ) : (
-            <span className="curve-selection-placeholder">
-              Select a key to edit its timing and motion
-            </span>
-          )}
-        </div>
+        <CurveToolbar
+          width={W}
+          channel={channel}
+          bone={controlLabel(s.selected, p)}
+          viewSwitch={viewSwitch}
+          tracks={sidebar ? showTracks : undefined}
+          toggleTracks={() => setShowTracks(!showTracks)}
+          locked={curveKeyLocked(track, channel)}
+          toggleLock={() => studio.setCurveKeyLock(channel, !curveKeyLocked(track, channel))}
+          tool={tool}
+          setTool={setTool}
+          multi={multi}
+          toggleMulti={() => setMulti(!multi)}
+          compare={compare}
+          toggleCompare={() => {
+            setCompare(!compare);
+            setView(null);
+          }}
+          guides={guides}
+          toggleGuides={() => setGuides(!guides)}
+          fit={() => setView(null)}
+          zoom={zoom}
+          reduce={() => onReduce(selected)}
+          insert={() => insertKey()}
+          copy={() => studio.copyCurveKeys(channel, selected)}
+          paste={paste}
+          canPaste={!!s.curveClipboard?.length}
+          inspecting={inspecting ? panel : null}
+          inspect={(next) => {
+            setInspecting(!inspecting || panel !== next);
+            setPanel(next);
+          }}
+          selected={selected}
+          active={active}
+          mixed={selectedKeys.some((k) => k.interpolation !== active?.interpolation)}
+          frame={changeFrame}
+          value={changeValue}
+          axis={constraint}
+          dragAxis={dragAxis === 'x' || dragAxis === 'y' ? dragAxis : undefined}
+          setAxis={setConstraint}
+          fitSelection={fitSelection}
+          remove={remove}
+          clear={() => setSelected([])}
+          selectAll={() => setSelected(curve.keys.map((k) => k.frame))}
+        />
         <svg
           ref={svg}
           tabIndex={0}
@@ -1024,6 +659,7 @@ export const CurveEditor = memo(function CurveEditor({
           preserveAspectRatio="none"
           role="group"
           aria-label={CHANNEL_LABELS[channel] + ' graph'}
+          onPointerDownCapture={captureTouch}
           onPointerDown={(e) =>
             start(
               e,
@@ -1035,8 +671,11 @@ export const CurveEditor = memo(function CurveEditor({
             )
           }
           onPointerMove={move}
-          onPointerUp={() => end()}
-          onPointerCancel={() => end(true)}
+          onPointerUp={(e) => finishPointer(e)}
+          onPointerCancel={(e) => finishPointer(e, true)}
+          onLostPointerCapture={(e) => {
+            if (e.pointerType === 'touch') finishPointer(e, true);
+          }}
           onContextMenu={(e) => e.preventDefault()}
           onDoubleClick={(e) => {
             const at = point(e);
@@ -1046,21 +685,18 @@ export const CurveEditor = memo(function CurveEditor({
           }}
           onWheel={(e) => {
             const at = point(e),
-              factor = e.deltaY > 0 ? 1.15 : 0.87,
-              anchor = v.from + ((at.x - bounds.left) / cw) * (v.to - v.from),
-              value = valueAt(at.y);
+              factor = e.deltaY > 0 ? 1.15 : 0.87;
             setView(
-              e.shiftKey
-                ? {
-                    ...v,
-                    min: value + (v.min - value) * factor,
-                    max: value + (v.max - value) * factor,
-                  }
-                : {
-                    ...v,
-                    from: anchor + (v.from - anchor) * factor,
-                    to: anchor + (v.to - anchor) * factor,
-                  },
+              transformView(
+                v,
+                at,
+                at,
+                cw,
+                ch,
+                e.shiftKey ? 1 : factor,
+                e.shiftKey ? factor : 1,
+                p.end,
+              ),
             );
           }}
         >
@@ -1111,16 +747,12 @@ export const CurveEditor = memo(function CurveEditor({
             onScrubStart={(e) => start(e, 'scrub', studio.state.frame)}
           />
           <g clipPath={'url(#' + clipId + ')'}>
-            {contextData.map((c) => (
+            {contextPaths.map((path, i) => (
               <path
-                key={c.channel}
-                d={c.points
-                  .map(
-                    (p, i) => (i ? 'L' : 'M') + x(p.frame).toFixed(2) + ',' + y(p.value).toFixed(2),
-                  )
-                  .join(' ')}
+                key={series[i + 1].channel}
+                d={path}
                 fill="none"
-                stroke={channelColor(c.channel)}
+                stroke={channelColor(series[i + 1].channel)}
                 strokeWidth="1.5"
                 opacity=".35"
                 vectorEffect="non-scaling-stroke"
@@ -1136,9 +768,7 @@ export const CurveEditor = memo(function CurveEditor({
                 y2={y(0)}
               />
             )}
-            {curve.modifiers.some((m) => m.enabled) && (
-              <path d={underlyingPath} className="curve-base-line" />
-            )}
+            {underlyingPath && <path d={underlyingPath} className="curve-base-line" />}
             <path
               d={evaluatedPath}
               fill="none"
@@ -1150,57 +780,61 @@ export const CurveEditor = memo(function CurveEditor({
             />
             {curve.keys.map((k, i) => {
               if (k.frame < v.from - 1 || k.frame > v.to + 1) return null;
-              const hs = handles(curve, i),
-                chosen = selected.includes(k.frame);
+              const chosen = selectedFrames.has(k.frame),
+                hs = chosen ? handles(curve, i) : null;
               return (
                 <g key={i}>
-                  {chosen &&
-                    (['left', 'right'] as const)
-                      .filter((side) =>
-                        side === 'right'
-                          ? ['bezier', 'loop'].includes(k.interpolation)
-                          : ['bezier', 'loop'].includes(curve.keys[i - 1]?.interpolation),
-                      )
-                      .map((side) => (
-                        <g key={side} className="curve-tangent">
-                          <line
-                            className="tangent-line"
-                            x1={x(k.frame)}
-                            y1={y(k.value)}
-                            x2={x(k.frame + hs[side][0])}
-                            y2={y(k.value + hs[side][1])}
-                          />
+                  {hs &&
+                    tangentSides(curve, i).map((side) => (
+                      <g key={side} className="curve-tangent">
+                        <line
+                          className="tangent-line"
+                          x1={x(k.frame)}
+                          y1={y(k.value)}
+                          x2={x(k.frame + hs[side][0])}
+                          y2={y(k.value + hs[side][1])}
+                        />
+                        {isTouch && (
                           <circle
-                            role="button"
-                            tabIndex={0}
-                            onKeyDown={(e) => {
-                              if (!e.key.startsWith('Arrow')) return;
-                              e.preventDefault();
-                              e.stopPropagation();
-                              const h = handles(curve, i)[side],
-                                time = e.key === 'ArrowLeft' || e.key === 'ArrowRight',
-                                delta =
-                                  (e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 1) *
-                                  (e.shiftKey ? 10 : 1) *
-                                  (time ? 1 : (v.max - v.min) / 100);
-                              h[time ? 0 : 1] += delta;
-                              studio.setCurveKeys(
-                                channel,
-                                curve.keys.map((key, j) =>
-                                  j === i ? editCurveHandle(curve, i, side, h) : key,
-                                ),
-                              );
-                            }}
-                            aria-label={side + ' tangent at frame ' + k.frame}
-                            className="tangent-handle"
+                            fill="transparent"
                             cx={x(k.frame + hs[side][0])}
                             cy={y(k.value + hs[side][1])}
-                            r={isTouch ? 9 : 6}
+                            r={16}
                             onPointerDown={(e) => start(e, side, k.frame)}
                             onDoubleClick={(e) => e.stopPropagation()}
                           />
-                        </g>
-                      ))}
+                        )}
+                        <circle
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (!e.key.startsWith('Arrow')) return;
+                            e.preventDefault();
+                            e.stopPropagation();
+                            const h = handles(curve, i)[side],
+                              time = e.key === 'ArrowLeft' || e.key === 'ArrowRight',
+                              delta =
+                                (e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 1) *
+                                (e.shiftKey ? 10 : 1) *
+                                (time ? 1 : (v.max - v.min) / 100);
+                            h[time ? 0 : 1] += delta;
+                            studio.setCurveKeys(
+                              channel,
+                              curve.keys.map((key, j) =>
+                                j === i ? editCurveHandle(curve, i, side, h) : key,
+                              ),
+                            );
+                          }}
+                          aria-label={side + ' tangent at frame ' + k.frame}
+                          className="tangent-handle"
+                          cx={x(k.frame + hs[side][0])}
+                          cy={y(k.value + hs[side][1])}
+                          r={isTouch ? 8 : 6}
+                          onPointerDown={(e) => start(e, side, k.frame)}
+                          onDoubleClick={(e) => e.stopPropagation()}
+                        />
+                      </g>
+                    ))}
                   <g
                     role="button"
                     tabIndex={0}
@@ -1218,10 +852,10 @@ export const CurveEditor = memo(function CurveEditor({
                   >
                     <rect
                       className="curve-key-hit"
-                      x={x(k.frame) - (isTouch ? 12 : 8)}
-                      y={y(k.value) - (isTouch ? 12 : 8)}
-                      width={isTouch ? 24 : 16}
-                      height={isTouch ? 24 : 16}
+                      x={x(k.frame) - (isTouch ? 16 : 8)}
+                      y={y(k.value) - (isTouch ? 16 : 8)}
+                      width={isTouch ? 32 : 16}
+                      height={isTouch ? 32 : 16}
                     />
                     <rect
                       className={'curve-key ' + (chosen ? 'selected' : '')}
@@ -1265,7 +899,9 @@ export const CurveEditor = memo(function CurveEditor({
                   ? 'Moving time and value'
                   : selected.length
                     ? 'Drag vertically for value · horizontally for time'
-                    : ''}
+                    : isTouch
+                      ? 'Pinch to zoom or pan'
+                      : ''}
           </span>
         </div>
       </div>
@@ -1298,9 +934,7 @@ export const CurveEditor = memo(function CurveEditor({
                     <Numeric
                       label={'Key value (' + channelUnit(channel) + ')'}
                       value={active.value}
-                      change={(value) =>
-                        editKeys((k) => ({ ...k, value: k.value + (value - active.value) }))
-                      }
+                      change={changeValue}
                     />
                   </div>
                   <div className="curve-property-actions">
@@ -1433,16 +1067,5 @@ function Numeric({
         }}
       />
     </label>
-  );
-}
-
-function frameTicks(from: number, to: number, width: number) {
-  const target = Math.max(1, (to - from) / Math.max(2, Math.floor(width / 120))),
-    power = 10 ** Math.floor(Math.log10(target));
-  const step = Math.max(1, ([1, 2, 5, 10].find((n) => n * power >= target) ?? 10) * power),
-    first = Math.ceil(from / step) * step;
-  return Array.from(
-    { length: Math.min(100, Math.max(0, Math.floor((to - first) / step) + 1)) },
-    (_, i) => Math.round(first + i * step),
   );
 }

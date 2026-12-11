@@ -81,7 +81,7 @@ describe('Unified viewport gestures', () => {
     expect(a.startPose).not.toHaveBeenCalled();
     expect(a.movePose).not.toHaveBeenCalled();
     expect(a.finishPose).toHaveBeenCalledExactlyOnceWith(true);
-    expect(a.panZoom).toHaveBeenCalledWith(50, 0, 0.5);
+    expect(a.panZoom).toHaveBeenCalledWith({ x: 108, y: 0, dx: 50, dy: 0, scale: 0.5 });
   });
   it('does not turn a release-coordinate jump into a pose edit', () => {
     const a = actions(true),
@@ -126,7 +126,7 @@ describe('Unified viewport gestures', () => {
     g.down(point(2, 120));
     expect(a.finishPose).toHaveBeenCalledExactlyOnceWith(true);
     g.move(point(2, 220));
-    expect(a.panZoom).toHaveBeenCalledWith(50, 0, 0.5);
+    expect(a.panZoom).toHaveBeenCalledWith({ x: 120, y: 0, dx: 50, dy: 0, scale: 0.5 });
     g.up(point(2, 220));
     g.move(point(1, 80));
     g.up(point(1, 80));
@@ -158,6 +158,54 @@ describe('Unified viewport gestures', () => {
     expect(a.finishPose).toHaveBeenCalledExactlyOnceWith(true);
     g.down(point(2, 0));
     expect(a.beginPose).toHaveBeenCalledTimes(2);
+  });
+});
+describe('Touch viewport tools', () => {
+  it('Orbit ignores taps and allows navigation over a control', () => {
+    const a = actions(true),
+      g = new TouchGestures(a);
+    g.setTool('orbit');
+    g.down(point(1, 50));
+    g.up(point(1, 50));
+    g.down(point(2, 50));
+    g.move(point(2, 70));
+    g.up(point(2, 70));
+    expect(a.orbit).toHaveBeenCalledWith(20, 0);
+    expect(a.tap).not.toHaveBeenCalled();
+    expect(a.beginPose).not.toHaveBeenCalled();
+    expect(a.finishPose).not.toHaveBeenCalled();
+    g.down(point(3, 50), true);
+    g.up(point(3, 50));
+    expect(a.tap).toHaveBeenCalledTimes(1);
+  });
+  it('Fine consumes jitter and scales the absolute drag without drift', () => {
+    const a = actions(true),
+      g = new TouchGestures(a);
+    g.setTool('fine');
+    g.down(point(1, 10, 10));
+    g.move(point(1, 18, 10));
+    expect(a.movePose).not.toHaveBeenCalled();
+    g.move(point(1, 58, 10));
+    g.move(point(1, 14, 14));
+    g.move(point(1, 58, 10));
+    g.up(point(1, 58, 10));
+    expect(a.startPose).toHaveBeenCalledWith(point(1, 18, 10));
+    expect(a.movePose.mock.calls).toEqual([
+      [point(1, 28, 10)],
+      [point(1, 17, 11)],
+      [point(1, 28, 10)],
+    ]);
+    expect(a.finishPose).toHaveBeenCalledExactlyOnceWith(false);
+  });
+  it('switching modes cancels a tentative edit and ignores its release', () => {
+    const a = actions(true),
+      g = new TouchGestures(a);
+    g.down(point(1, 0));
+    g.move(point(1, 50));
+    g.setTool('orbit');
+    g.up(point(1, 70));
+    expect(a.finishPose).toHaveBeenCalledExactlyOnceWith(true);
+    expect(a.tap).not.toHaveBeenCalled();
   });
 });
 describe('Tablet drawing budget', () => {

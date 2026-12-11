@@ -1,5 +1,7 @@
+import type { StudioState } from '../../core/store';
 import { TouchGestures } from '../touchGestures';
-import type { TouchPoint } from '../touchGestures';
+import { pinchView, type Pinch } from '../viewportNavigation';
+import type { TouchPoint, TouchTool } from '../touchGestures';
 import { boneControl } from '../attachments';
 import { transformedControl } from '../transformOptions';
 import { boxControls, mouseAxis } from '../selection';
@@ -40,6 +42,7 @@ export abstract class InputScene extends CommandScene {
     kind: 'gizmo' | 'direct';
     id: ControlId;
     toggle?: boolean;
+    previous?: Pick<StudioState, 'selected' | 'selection' | 'timelineSelection'>;
     axis?: NonNullable<TransformControls['axis']>;
   };
   protected touchPose?: {
@@ -58,8 +61,11 @@ export abstract class InputScene extends CommandScene {
     finishPose: (cancel) => this.finishTouchPose(cancel),
     tap: (p) => this.tapTouch(p),
     orbit: (x, y) => this.orbitTouch(x, y),
-    panZoom: (x, y, scale) => this.panTouch(x, y, scale),
+    panZoom: (pinch) => this.panTouch(pinch),
   });
+  setTouchTool(tool: TouchTool) {
+    this.touch.setTool(tool);
+  }
   beginBoxSelection() {
     if (this.modal || this.store.state.gameView || this.store.state.retargetMode) return;
     if (this.boxArmed) {
@@ -145,6 +151,18 @@ export abstract class InputScene extends CommandScene {
       button,
     } as PointerEvent;
   }
+  // Markers that can be touched are already visible. Selecting one must not
+  // silently switch IK/FK or key the limb before we know this is a drag.
+  private selectTouched(id: ControlId, extend = false) {
+    const { selection, selected, timelineSelection } = this.store.state;
+    const next = extend
+      ? selection.includes(id)
+        ? selection.filter((value) => value !== id)
+        : [...selection, id]
+      : [id];
+    this.store.patch({ selection: next, selected: next.at(-1) ?? id, timelineSelection: [] });
+    return { selection, selected, timelineSelection };
+  }
   protected beginTouchPose(p: TouchPoint) {
     this.touchCandidate = undefined;
     const state = this.store.state;
@@ -168,8 +186,11 @@ export abstract class InputScene extends CommandScene {
     }
     if (!hit) return false;
     this.gizmo.axis = null;
-    if (!state.multiSelect && !state.selection.includes(hit.id)) this.store.selectControl(hit.id);
-    this.touchCandidate = { kind: 'direct', id: hit.id, toggle: state.multiSelect };
+    const previous =
+      !state.multiSelect && !state.selection.includes(hit.id)
+        ? this.selectTouched(hit.id)
+        : undefined;
+    this.touchCandidate = { kind: 'direct', id: hit.id, toggle: state.multiSelect, previous };
     return true;
   }
   protected startTouchPose(p: TouchPoint) {
@@ -177,7 +198,7 @@ export abstract class InputScene extends CommandScene {
     if (candidate?.toggle) {
       candidate.toggle = false;
       if (!this.store.state.selection.includes(candidate.id))
-        this.store.selectControl(candidate.id, true);
+        candidate.previous = this.selectTouched(candidate.id, true);
     }
     const state = this.store.state;
     if (
@@ -295,8 +316,9 @@ export abstract class InputScene extends CommandScene {
     const candidate = this.touchCandidate;
     this.touchCandidate = undefined;
     const touch = this.touchPose;
+    if (cancel && candidate?.previous) this.store.patch(candidate.previous);
     if (!touch) {
-      if (!cancel && candidate?.toggle) this.store.selectControl(candidate.id, true);
+      if (!cancel && candidate?.toggle) this.selectTouched(candidate.id, true);
       this.pendingTouch = undefined;
       this.gizmo.axis = null;
       this.drawDirty = true;
@@ -367,17 +389,9 @@ export abstract class InputScene extends CommandScene {
     this.orbit.update();
     this.drawDirty = true;
   }
-  protected panTouch(dx: number, dy: number, scale: number) {
+  protected panTouch(pinch: Pinch) {
     if (this.store.state.playerView) this.store.patch({ playerView: false });
-    const offset = this.camera.position.clone().sub(this.orbit.target),
-      units =
-        (2 * offset.length() * Math.tan(T.MathUtils.degToRad(this.camera.fov) / 2)) / this.height,
-      delta = new T.Vector3(-dx * units, dy * units, 0).applyQuaternion(this.camera.quaternion);
-    this.orbit.target.add(delta);
-    offset.setLength(
-      T.MathUtils.clamp(offset.length() * scale, this.orbit.minDistance, this.orbit.maxDistance),
-    );
-    this.camera.position.copy(this.orbit.target).add(offset);
+    pinchView(this.camera, this.orbit, this.width, this.height, pinch);
     this.orbit.update();
     this.drawDirty = true;
   }
@@ -424,7 +438,7 @@ export abstract class InputScene extends CommandScene {
         this.orbit.enabled = false;
         return;
       }
-      this.touch.down(this.touchPoint(e));
+      this.touch.down(this.touchPoint(e), this.pickingAttachment);
       return;
     }
     if (this.store.state.retargetMode) return;
