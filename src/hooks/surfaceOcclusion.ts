@@ -765,11 +765,17 @@ export function useSurfaceOcclusion() {
           restore(base);
           continue;
         }
+        // The opaque touch transport is persistent chrome, not a transparent
+        // panel behind a popover. Let normal paint and hit order handle it.
+        if (
+          base.matches('.touch-transport') &&
+          parseCssColorAlpha(getComputedStyle(base).backgroundColor) === 1
+        ) {
+          restore(base);
+          continue;
+        }
         const baseBounds = bounds(base);
         const dockBackground = opaqueDesktopDockBackground(base);
-        const opaqueTransport =
-          base.matches('.touch-transport') &&
-          parseCssColorAlpha(getComputedStyle(base).backgroundColor) === 1;
         const occluders = floating
           .filter(
             (surface) => surface !== base && !base.contains(surface) && !surface.contains(base),
@@ -780,14 +786,13 @@ export function useSurfaceOcclusion() {
             if (!visibility) return [];
             // A solid desktop dock needs an exact panel-shaped cover, so its
             // background remains visible and a large shadow cannot become a
-            // black hole. An opaque touch transport also needs only the actual
-            // popover bounds; the shadow above it must not erase scrub controls.
+            // black hole. Translucent touch surfaces retain shadow coverage.
             const shape = surfaceShape(
               surface,
               surfaceBounds,
               getComputedStyle(surface),
               { left: baseBounds.left, top: baseBounds.top },
-              !dockBackground && !opaqueTransport,
+              !dockBackground,
             );
             const visibleShape = clipSurfaceRect(shape.rect, visibility.clips);
             if (!visibleShape) return [];
