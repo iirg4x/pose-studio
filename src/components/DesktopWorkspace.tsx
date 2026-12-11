@@ -31,22 +31,22 @@ import './desktop-system.css';
 
 export type DesktopLayout = { editors: boolean; properties: boolean };
 const LAYOUT_KEY = 'pose-desktop-layout-v3';
-function loadLayout(): DesktopLayout {
+function loadLayout(defaultProperties: boolean): DesktopLayout {
   try {
     const p = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}');
-    // Properties are enabled for a new install. Keep an explicitly stored
+    // Start compact touch screens with room to pose. Keep an explicitly stored
     // value, including `false`, so closing the inspector remains a preference.
     return {
       editors: p.editors === true,
-      properties: typeof p.properties === 'boolean' ? p.properties : true,
+      properties: typeof p.properties === 'boolean' ? p.properties : defaultProperties,
     };
   } catch {
-    return { editors: false, properties: true };
+    return { editors: false, properties: defaultProperties };
   }
 }
 /** Which desktop areas are shown; persisted per browser. */
-export function useDesktopLayout() {
-  const [layout, setLayout] = useState(loadLayout);
+export function useDesktopLayout(defaultProperties = true) {
+  const [layout, setLayout] = useState(() => loadLayout(defaultProperties));
   const change = (patch: Partial<DesktopLayout>) =>
     setLayout((old) => {
       const next = { ...old, ...patch };

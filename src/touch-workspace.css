@@ -1,0 +1,636 @@
+/* Touch layout. The canvas and quick actions share the same free rectangle.
+   Insets are relative to the app's visual viewport, including the keyboard. */
+:root.android .app {
+  --studio-gap: 8px;
+  --studio-left: calc(12px + env(safe-area-inset-left));
+  --studio-right: calc(12px + env(safe-area-inset-right));
+  --studio-top: calc(76px + env(safe-area-inset-top));
+  --studio-bottom: calc(8px + env(safe-area-inset-bottom));
+  --studio-player: 60px;
+  --studio-floor: calc(var(--studio-bottom) + var(--studio-player) + var(--studio-gap));
+  --studio-side: clamp(324px, 38vw, 390px);
+  --studio-reserve: 0px;
+  --studio-track: clamp(230px, 30dvh, 380px);
+  --studio-editor: 0px;
+  --studio-tools: 0px;
+  --studio-end: calc(var(--studio-right) + var(--studio-reserve));
+  --studio-base: calc(var(--studio-floor) + var(--studio-editor));
+  background: var(--canvas);
+}
+:root.android .app:has(> .tablet-sheet[data-state='open']) {
+  --studio-reserve: calc(var(--studio-side) + var(--studio-gap));
+}
+:root.android .app.timeline-visible {
+  --studio-editor: calc(var(--studio-track) + var(--studio-gap));
+}
+:root.android .app:has(> .controller-overlay-layer .controller-ribbon[data-state='open']) {
+  --studio-tools: 66px;
+}
+:root.android .app > .workspace.workspace {
+  position: absolute;
+  inset: var(--studio-top) var(--studio-end) calc(var(--studio-base) + var(--studio-tools))
+    var(--studio-left);
+  width: auto;
+  height: auto;
+  min-height: 1px;
+  min-width: 1px;
+  overflow: hidden;
+  border-radius: var(--studio-corner);
+  transition:
+    right var(--motion-surface) var(--motion-ease),
+    bottom var(--motion-surface) var(--motion-ease);
+}
+:root.android .app > .workspace > .viewport {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+:root.android .app .viewport-orientation {
+  right: 8px;
+  bottom: 8px;
+  scale: 0.8;
+  transform-origin: bottom right;
+}
+:root.android .app.sheet-open > .tablet-sheet {
+  inset: var(--studio-top) var(--studio-right) var(--studio-base) auto;
+  width: var(--studio-side);
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  border: 0;
+  border-radius: var(--studio-corner);
+  background: var(--surface-dock);
+  box-shadow: none;
+}
+:root.android .app > #touch-timeline.timeline {
+  inset: auto var(--studio-right) var(--studio-floor) var(--studio-left);
+  width: auto;
+  height: var(--studio-track);
+  max-height: none;
+  background: var(--surface-dock);
+  border: 0;
+  box-shadow: none;
+  border-radius: var(--studio-corner);
+  overflow: hidden;
+}
+:root.android .app.timeline-expanded > #touch-timeline.timeline {
+  top: var(--studio-top);
+  height: auto;
+}
+:root.android .app.timeline-expanded > :is(.controller-overlay-layer, .tablet-sheet, .workspace) {
+  visibility: hidden;
+  pointer-events: none;
+}
+:root.android .app.timeline-expanded > .controller-overlay-layer {
+  display: none;
+}
+:root.android .app > .statusbar[hidden] {
+  display: none;
+}
+:root.android .app > .statusbar:not([hidden]) {
+  bottom: calc(var(--studio-floor) + 4px);
+  pointer-events: none;
+}
+:root.android .app .touch-wordmark {
+  display: none;
+}
+:root.android .app > :is(.touch-clip-context, .titlebar),
+:root.android .app > .active-layer-control:not(.timeline *) .active-layer-trigger,
+:root.android .app .touch-workspace-menu-root .touch-workspace-menu-trigger {
+  background: var(--surface-dock);
+  box-shadow: none;
+  border: 0;
+  border-radius: 14px;
+}
+:root.android .app > .titlebar .brand > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--accent);
+}
+:root.android .app > .touch-clip-context > svg:first-child {
+  color: var(--accent);
+}
+:root.android .app > .touch-clip-context > span {
+  font-size: 14px;
+  font-weight: 600;
+}
+:root.android .app .properties-editor .property-control-tabs {
+  margin-inline: 8px;
+  width: auto;
+  background: var(--canvas);
+  border-color: transparent;
+  padding: 2px;
+  border-radius: 12px;
+}
+:root.android .app .properties-editor .property-control-tabs button,
+:root.android .app #touch-timeline .touch-timeline-bar .timeline-tab-group button {
+  border: 0;
+  border-radius: var(--radius-shared);
+  font-size: 13px;
+  gap: 6px;
+}
+:root.android .app #touch-timeline .touch-timeline-bar .timeline-tab-group {
+  padding: 2px;
+  background: var(--canvas);
+  border: 0;
+  border-radius: 12px;
+}
+:root.android .app #touch-timeline .touch-timeline-bar .timeline-tab-group button.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+:root.android .app > .touch-transport {
+  left: var(--studio-left);
+  right: var(--studio-right);
+  bottom: var(--studio-bottom);
+  width: auto;
+  height: var(--studio-player);
+  border-radius: var(--studio-corner);
+  border: 0;
+  background: var(--surface-dock);
+  box-shadow: none;
+}
+:root.android .app > .touch-transport .touch-playback > button[aria-pressed] {
+  position: relative;
+  isolation: isolate;
+  color: var(--accent-ink);
+  background: transparent;
+  border: none;
+}
+:root.android .app > .touch-transport .touch-playback > button[aria-pressed]::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--accent);
+  z-index: -1;
+}
+:root.android .app > .touch-transport .touch-playback > button[aria-pressed] svg {
+  width: 20px;
+  height: 20px;
+  color: var(--accent-ink);
+}
+:root.android .app > .touch-transport .touch-frame {
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+@media (min-width: 701px), (orientation: landscape) {
+  :root.android .app > .touch-transport.touch-transport {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 4px 10px;
+    min-height: 0;
+  }
+  :root.android
+    .app
+    > .touch-transport
+    > :is(
+      .touch-history,
+      .touch-playback,
+      .touch-frame,
+      .touch-scrubber,
+      .touch-key,
+      .touch-auto,
+      .touch-timeline-toggle
+    ) {
+    position: relative;
+    inset: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    order: 0;
+    height: 48px;
+    border: 0;
+  }
+  :root.android .app > .touch-transport > .touch-scrubber {
+    flex: 1 1 auto;
+    min-width: 44px;
+    width: auto;
+    max-width: none;
+  }
+  :root.android .app > .touch-transport > .touch-scrubber input {
+    position: static;
+    margin: 0;
+    width: 100%;
+    height: 44px;
+    min-width: 0;
+  }
+  :root.android .app > .touch-transport :is(.touch-history, .touch-playback) button {
+    width: 46px;
+    height: 46px;
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+  }
+  :root.android .app > .touch-transport > button {
+    flex: none;
+    min-width: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
+    gap: 6px;
+  }
+  :root.android .app > .touch-transport > button > span {
+    font-size: 12px;
+  }
+  :root.android .app > .touch-transport > .touch-frame {
+    min-width: 56px;
+    width: auto;
+    gap: 3px;
+  }
+  :root.android .app > .touch-transport > .touch-frame small {
+    font-size: 12px;
+  }
+}
+@media (min-width: 760px) and (min-height: 541px) {
+  :root.android .app > .titlebar.titlebar {
+    width: 156px;
+    left: var(--studio-left);
+  }
+  :root.android .app > .titlebar .brand {
+    width: auto;
+    gap: 6px;
+    min-width: 112px;
+  }
+  :root.android .app .titlebar .brand .touch-wordmark {
+    display: inline;
+    font-size: 15px;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  :root.android .app > .touch-clip-context {
+    left: calc(var(--studio-left) + 164px);
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  :root.android .app {
+    --studio-top: calc(var(--phone-row-2) + 52px);
+    --studio-left: var(--phone-left);
+    --studio-right: var(--phone-right);
+    --studio-bottom: var(--phone-bottom);
+    --studio-player: var(--phone-tray-height);
+    --studio-track: clamp(174px, 31dvh, 320px);
+    --studio-sheet: clamp(
+      168px,
+      calc(var(--screen-h) - var(--studio-top) - var(--studio-floor) - 164px),
+      352px
+    );
+  }
+  :root.android .app:has(> .tablet-sheet[data-state='open']) {
+    --studio-reserve: 0px;
+    --studio-editor: calc(var(--studio-sheet) + var(--studio-gap));
+  }
+  :root.android
+    .app.sheet-open:has(> .controller-overlay-layer .controller-ribbon[data-state='open']) {
+    --studio-tools: 0px;
+  }
+  :root.android .app.sheet-open > .tablet-sheet {
+    inset: auto var(--studio-right) var(--studio-floor) var(--studio-left);
+    width: auto;
+    height: var(--studio-sheet);
+  }
+  :root.android .app.sheet-open > .controller-overlay-layer {
+    display: none;
+  }
+  :root.android .app .properties-editor .properties-heading {
+    padding-block: 6px;
+    min-height: 56px;
+  }
+  :root.android .app .properties-editor .properties-close svg {
+    rotate: 90deg;
+  }
+  :root.android .app .properties-editor .property-header-with-action {
+    min-height: 44px;
+  }
+  :root.android .app .properties-editor .property-vector-label {
+    margin: 0;
+    min-height: 22px;
+  }
+  :root.android .app .properties-editor .property-content {
+    gap: 8px;
+  }
+  :root.android .app > .workspace .viewport-orientation {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  :root.android .app {
+    --studio-top: calc(56px + env(safe-area-inset-top));
+    --studio-left: calc(6px + env(safe-area-inset-left));
+    --studio-right: calc(6px + env(safe-area-inset-right));
+    --studio-bottom: calc(6px + env(safe-area-inset-bottom));
+    --studio-side: min(49vw, 360px);
+    --studio-player: 54px;
+  }
+  :root.android .app.timeline-visible {
+    --studio-editor: 0px;
+    --studio-reserve: min(55vw, 520px);
+  }
+  :root.android .app > #touch-timeline.timeline {
+    inset: var(--studio-top) var(--studio-right) var(--studio-floor) auto;
+    height: auto;
+    width: calc(min(55vw, 520px) - var(--studio-gap));
+  }
+  :root.android .app.timeline-expanded > #touch-timeline.timeline {
+    width: auto;
+    left: var(--studio-left);
+  }
+  :root.android .app > .touch-transport > button span,
+  :root.android .app .viewport-orientation {
+    display: none;
+  }
+  :root.android .app > .touch-transport.touch-transport {
+    padding: 4px;
+    gap: 2px;
+  }
+  :root.android .app > .touch-transport > button {
+    padding: 0;
+    width: 44px;
+  }
+}
+@media (max-width: 610px) and (orientation: landscape) {
+  :root.android .app > .touch-transport > .touch-history {
+    display: none;
+  }
+}
+
+/* Four persistent actions. More opens into the free scene, away from the play bar. */
+:root.android .app > .controller-overlay-layer {
+  position: absolute;
+  inset: var(--studio-top) var(--studio-end) var(--studio-base) var(--studio-left);
+  transition:
+    right var(--motion-surface) var(--motion-ease),
+    bottom var(--motion-surface) var(--motion-ease);
+}
+:root.android .app > .controller-overlay-layer > .controller-ribbon[data-ribbon-density='compact'] {
+  top: auto;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  padding: 5px;
+  width: 100%;
+  max-width: 410px;
+  border-radius: var(--studio-corner);
+  background: var(--surface-dock);
+  box-shadow: none;
+  border: 0;
+  min-height: 56px;
+}
+:root.android .app > .controller-overlay-layer .controller-ribbon::after {
+  display: none;
+}
+:root.android
+  .app
+  .controller-ribbon[data-ribbon-density='compact']
+  .controller-ribbon-compact-row {
+  border: 0;
+  gap: 3px;
+}
+:root.android
+  .app
+  .controller-ribbon[data-ribbon-density='compact']
+  .controller-ribbon-compact-row
+  > button {
+  flex: 1 1 0;
+  padding: 0;
+  height: 46px;
+  min-width: 44px;
+  flex-direction: column;
+  border-radius: 11px;
+  gap: 2px;
+  border: 0;
+  font-size: 11px;
+}
+:root.android
+  .app
+  .controller-ribbon[data-ribbon-density='compact']
+  .controller-ribbon-compact-row
+  > button
+  svg {
+  width: 18px;
+  height: 18px;
+}
+:root.android
+  .app
+  .controller-ribbon[data-ribbon-density='compact']
+  .controller-ribbon-compact-row
+  .pose-action-context {
+  position: static;
+  display: flex;
+  flex: 1.65 1 0;
+  background: none;
+  box-shadow: none;
+  padding: 0 5px;
+  border: 0;
+}
+:root.android .app .controller-ribbon[data-ribbon-density='compact'] .pose-action-context strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root.android
+  .app
+  .controller-ribbon[data-ribbon-density='compact'][data-more-open='true']
+  .controller-ribbon-more-panel {
+  inset: auto 0 calc(100% + 6px);
+  height: auto;
+  max-height: min(400px, calc(var(--screen-h) - var(--studio-top) - var(--studio-base) - 64px));
+  width: 100%;
+  padding: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--studio-corner);
+}
+:root.android .app .controller-ribbon .controller-ribbon-transform {
+  flex: 1;
+  width: 100%;
+}
+:root.android .app .controller-ribbon .controller-ribbon-primary {
+  display: flex;
+}
+@media (max-width: 350px), (orientation: landscape) and (max-height: 540px) {
+  :root.android
+    .app
+    .controller-ribbon[data-ribbon-density='compact']
+    .controller-ribbon-compact-row
+    .pose-action-context {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root.android .app > .workspace.workspace,
+  :root.android .app > .controller-overlay-layer {
+    transition: none;
+  }
+}
+
+:root.android .app #touch-timeline .curve-tools > strong {
+  min-width: 96px;
+  flex: 0 0 auto;
+  max-width: 160px;
+}
+:root.android .app .tablet-sheet .properties-editor .property-vector-editor,
+:root.android .app .tablet-sheet .properties-editor .property-vector-editor .vector-inputs {
+  gap: 4px;
+}
+:root.android
+  .app
+  .tablet-sheet
+  .properties-editor
+  .property-vector-editor
+  .vector-inputs
+  label
+  > span {
+  width: 14px;
+  padding-left: 5px;
+}
+:root.android .app .tablet-sheet .properties-editor .property-vector-editor .vector-inputs input {
+  padding-inline: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+:root.android .app .properties-editor .property-vector-label > small {
+  font-size: 11px;
+  color: var(--secondary);
+}
+:root.android .app .controller-ribbon .controller-ribbon-command-group button {
+  min-height: 56px;
+  gap: 4px;
+}
+:root.android .app .controller-ribbon .controller-ribbon-command-group button > span {
+  line-height: 14px;
+}
+:root.android .app .controller-ribbon .controller-ribbon-more-panel {
+  background: var(--surface-menu);
+}
+:root.android .app > .touch-transport > .touch-timeline-toggle[aria-pressed='true'] {
+  background: var(--selection);
+  color: var(--accent);
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  :root.android .app > .touch-clip-context.touch-clip-context {
+    top: calc(var(--studio-top) - 50px);
+    left: calc(var(--studio-left) + 102px);
+    width: clamp(
+      105px,
+      calc(var(--screen-w) - var(--studio-left) - var(--studio-right) - 320px),
+      265px
+    );
+  }
+  :root.android .app > .touch-transport > button.touch-timeline-toggle {
+    min-width: 44px;
+    width: 44px;
+  }
+  :root.android .app > .touch-transport > .touch-playback > button {
+    width: 44px;
+  }
+  :root.android .app .properties-editor .properties-heading {
+    min-height: 54px;
+    padding-block: 5px;
+  }
+}
+@media (orientation: landscape) and (min-height: 348px) and (max-height: 540px) and (min-width: 620px) {
+  :root.android
+    .app:has(> .controller-overlay-layer .controller-ribbon[data-state='open']):not(
+      :has(.mirror-driver-notice)
+    ) {
+    --studio-tools: 0px;
+    --studio-rail: 76px;
+  }
+  :root.android .app > .workspace.workspace {
+    left: calc(var(--studio-left) + var(--studio-rail, 0px));
+  }
+  :root.android
+    .app
+    > .controller-overlay-layer
+    > .controller-ribbon[data-ribbon-density='compact']:not(:has(.mirror-driver-notice)) {
+    left: 0;
+    top: 50%;
+    bottom: auto;
+    translate: 0 -50%;
+    width: 68px;
+  }
+  :root.android
+    .app
+    .controller-ribbon[data-ribbon-density='compact']
+    .controller-ribbon-compact-row {
+    flex-direction: column;
+  }
+  :root.android
+    .app
+    .controller-ribbon[data-ribbon-density='compact']
+    .controller-ribbon-compact-row
+    > button {
+    flex: none;
+    width: 100%;
+  }
+  :root.android
+    .app
+    .controller-ribbon[data-ribbon-density='compact'][data-more-open='true']
+    .controller-ribbon-more-panel {
+    inset: 50% auto auto calc(100% + 6px);
+    translate: 0 -50%;
+    width: min(330px, calc(var(--screen-w) - var(--studio-left) - var(--studio-end) - 78px));
+    max-height: calc(var(--screen-h) - var(--studio-top) - var(--studio-base) - 8px);
+  }
+}
+@media (max-width: 365px) and (orientation: portrait) {
+  :root.android .app .tablet-sheet .properties-editor .properties-content {
+    padding-inline: 4px;
+  }
+  :root.android
+    .app
+    .tablet-sheet
+    .properties-editor
+    .property-vector-editor
+    .vector-inputs
+    label
+    > span {
+    padding-left: 2px;
+    width: 11px;
+  }
+  :root.android .app .tablet-sheet .properties-editor .property-vector-editor .vector-inputs input {
+    padding-right: 2px;
+  }
+}
+
+:root.android .app .scene-selection-tools {
+  top: 8px;
+  width: max-content;
+  max-width: calc(100% - 12px);
+  overflow: auto;
+}
+:root.android .app .scene-selection-tools button {
+  min-height: 44px;
+}
+:root.android .app .viewport-bottom.view-options-open {
+  top: calc(var(--touch-viewport-top, 0px) + var(--studio-top));
+  max-height: calc(var(--screen-h) - var(--studio-top) - var(--studio-floor));
+}
+:root.android .app > .touch-transport > button::after {
+  content: none;
+}
+:root.android .app > .touch-transport .touch-playback > button[aria-pressed]:active::before {
+  background: var(--accent-pressed);
+}
+@media (max-width: 700px) and (orientation: portrait) and (max-height: 640px) {
+  :root.android .app.sheet-open:has(> .tablet-sheet[data-state='open']) {
+    --studio-sheet: clamp(
+      160px,
+      calc(var(--screen-h) - var(--studio-top) - var(--studio-floor) - 100px),
+      300px
+    );
+  }
+}
+
+:root.android .preview-border {
+  container: camera-preview / inline-size;
+}
+@container camera-preview (max-width: 180px) {
+  .preview-border > span {
+    display: none;
+  }
+}

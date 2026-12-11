@@ -400,7 +400,11 @@ export const Timeline = memo(function Timeline({
           <button
             aria-label={expanded ? 'Collapse timeline' : 'Expand timeline'}
             aria-pressed={expanded}
-            onClick={expand}
+            onClick={() => {
+              setMore(false);
+              expand();
+              moreTrigger.current?.focus({ preventScroll: true });
+            }}
           >
             <ChevronsUpDown size={18} />
           </button>

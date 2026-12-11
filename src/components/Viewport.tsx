@@ -1,4 +1,3 @@
-import { PoseActions } from './PoseActions';
 import { isTouch as isAndroid } from '../platform/storage';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -67,15 +66,6 @@ export function Viewport({ onRuntime }: { onRuntime: (r: StudioScene | null) => 
       }
       ref={ref}
     >
-      {isAndroid && (
-        <div className="desktop-pose-context controller-overlay-layer">
-          <PoseActions
-            pasteMirrored={() => runtime.current?.pasteMirroredPose()}
-            timeline
-            mirror={() => runtime.current?.mirrorSelectedPose()}
-          />
-        </div>
-      )}
       {isAndroid && (
         <button
           ref={viewTrigger}

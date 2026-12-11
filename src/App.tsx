@@ -118,7 +118,7 @@ export default function App() {
     [inspectorRuntime, setInspectorRuntime] = useState<StudioScene | null>(null),
     [menu, setMenu] = useState(false),
     [titleSlot, setTitleSlot] = useState<HTMLDivElement | null>(null),
-    [desktopLayout, setDesktopLayout] = useDesktopLayout(),
+    [desktopLayout, setDesktopLayout] = useDesktopLayout(!(isAndroid && compactViewport)),
     [trail, setTrail] = useState(false),
     [poseMenu, setPoseMenu] = useState<{ x: number; y: number } | null>(null),
     [exporting, setExporting] = useState(false),
@@ -163,7 +163,7 @@ export default function App() {
       setDesktopLayout({ properties: true });
       if (isAndroid && studio.state.selection.length) {
         claimTransientPopover('workspace-panel');
-        if (compactViewport) setTimelineOpen(false);
+        if (compactViewport || timelineExpanded) setTimelineOpen(false);
         setTabletPanel('properties');
       }
     };
@@ -173,7 +173,11 @@ export default function App() {
       window.removeEventListener('pose-box-select', box);
       window.removeEventListener('pose-open-properties', properties);
     };
-  }, [compactViewport]);
+  }, [compactViewport, timelineExpanded]);
+  // A tablet with both editors open may rotate into a single-panel layout.
+  useEffect(() => {
+    if (isAndroid && compactViewport && timelineOpen && tabletPanel) setTabletPanel(null);
+  }, [compactViewport, timelineOpen, tabletPanel]);
   useEffect(() => {
     const dismiss = (event: Event) => {
       if (event.defaultPrevented) return;
@@ -1169,6 +1173,7 @@ export default function App() {
             }}
           >
             <Waypoints size={18} />
+            {isAndroid && <span className="touch-wordmark">Pose Studio</span>}
             {!isAndroid && (
               <span className="brand-name">
                 Pose Studio
@@ -1344,9 +1349,17 @@ export default function App() {
           toggleEditors={() => setDesktopLayout({ editors: !desktopLayout.editors })}
         />
       ) : (
-        <div className="workspace">
-          <Viewport onRuntime={setRuntime} />
-        </div>
+        <>
+          <div className="workspace">
+            <Viewport onRuntime={setRuntime} />
+          </div>
+          <div className="desktop-pose-context controller-overlay-layer">
+            <PoseActions
+              mirror={() => runtime.current?.mirrorSelectedPose()}
+              pasteMirrored={() => runtime.current?.pasteMirroredPose()}
+            />
+          </div>
+        </>
       )}
       {isAndroid && (
         <>
@@ -1367,7 +1380,7 @@ export default function App() {
                 // contextual inspector when no control is selected.
                 if (opening && !retarget && !s.selection.length) return;
               }
-              if (compactViewport) setTimelineOpen(false);
+              if (compactViewport || timelineExpanded) setTimelineOpen(false);
               setTabletPanel((current) => (current === p ? null : p));
             }}
             timeline={timelineOpen}
@@ -1437,7 +1450,7 @@ export default function App() {
       <UpdateProgress />
       <footer
         className="statusbar"
-        hidden={!isAndroid && s.message === 'Ready · open a project or import assets'}
+        hidden={s.message === 'Ready · open a project or import assets'}
       >
         <span role="status">{s.message}</span>
         <span>

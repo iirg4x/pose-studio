@@ -150,12 +150,12 @@ export abstract class SceneCore {
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
     // Leave room for the pose shelf and the camera controls in short scenes.
-    const x = isAndroid ? 80 : 76,
-      y = isAndroid ? 84 : 60,
-      preferred = Math.min(380, Math.max(210, this.width * 0.32)),
-      w = isAndroid
-        ? preferred
-        : Math.max(1, Math.min(preferred, this.width - x - 8, ((this.height - y - 8) * 16) / 9));
+    const x = isAndroid ? 8 : 76,
+      y = isAndroid ? 8 : 60,
+      preferred = isAndroid
+        ? Math.min(380, Math.max(96, this.width * 0.39))
+        : Math.min(380, Math.max(210, this.width * 0.32)),
+      w = Math.max(1, Math.min(preferred, this.width - x - 8, ((this.height - y - 8) * 16) / 9));
     this.preview = { x, y, w, h: (w * 9) / 16 };
     this.host.style.setProperty('--preview-x', this.preview.x + 'px');
     this.host.style.setProperty('--preview-y', this.preview.y + 'px');
