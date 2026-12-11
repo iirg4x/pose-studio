@@ -24,6 +24,6 @@ Share menu surfaces and 34px rows across the editor. Use 44px rows on touch. Kee
 
 ## Direct animation editing
 
-Keep selection and timing actions next to the key lanes. Keep curve constraints and numeric edits in one responsive strip. Anchor pinch gestures to the fingers. Frame, Orbit and Fine share one touch tool group in the viewport.
+Keep selection and timing actions next to the key lanes. Keep curve constraints and numeric edits in one responsive strip. Anchor pinch gestures to the fingers. Frame, Orbit, Fine and Follow share one touch tool group in the viewport. Body follow lets a single hand, foot or hip drag pose Manny in one undo step.
 
 Motion belongs in Animate. The shared model picker switches between the standard project and an editable custom mesh. Animation properties contain pose prediction, physics and contacts. Character setup owns mesh fitting and weight painting. Keep the timeline visible beneath both the 3D view and inspector during animation. The inspector sits to the right on wide screens and below on portrait phones.

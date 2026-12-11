@@ -392,6 +392,14 @@ Keep motion inside Animate. Standard controls expose Auto motion under Animation
 properties. Predict pose uses different keyed poses to learn position or rotation.
 Gravity arc and Spring fill a gap between unlocked position keys in one undo step.
 
+In Animate, Body follow starts enabled for the native Manny body. In Move, drag
+a palm, foot or the hips directly. Keep FK and IK modes intact. Preserve stance
+contacts, preview the whole response while dragging and commit it as one undo
+step. With Auto key off, Key or K records the linked pose. A tap selects without
+keying. Escape or a second touch cancels. Keep Follow alongside Fine on touch
+and Body follow in the viewport shortcuts on desktop. Hide it on incompatible
+rigs, first-person layers and structural mirror or attachment setups.
+
 Select Custom mesh in the preview picker or choose Animate custom mesh from the
 application menu. Keep the same Animate and Character setup switch, title bar and
 square transport. The model picker returns to the original project. Retain edits

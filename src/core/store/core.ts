@@ -62,6 +62,7 @@ export interface StudioState {
   selected: ControlId;
   playing: boolean;
   autoKey: boolean;
+  bodyFollow: boolean;
   mode: 'select' | 'translate' | 'rotate';
   tab: 'timeline' | 'curves';
   drafts: Partial<Record<ControlId, Pose>>;
@@ -111,6 +112,7 @@ export abstract class StoreCore {
     selected: 'hand_l',
     playing: false,
     autoKey: true,
+    bodyFollow: true,
     mode: 'translate',
     tab: 'timeline',
     drafts: {},

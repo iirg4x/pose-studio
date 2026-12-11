@@ -1,3 +1,4 @@
+import { canFollowManny, captureMannyFollow, isMannyDriver } from '../mannyFollow';
 import { coordinatePose, coordinateWorld } from '../coordinates';
 import type { CoordinateSpace, CoordinateSnapshot } from '../coordinates';
 import { controllerConstraints } from '../../core/controllerConstraints';
@@ -57,10 +58,67 @@ export abstract class TransformScene extends RetargetScene {
       new T.Vector3(...s.cursorPosition),
     );
   }
+  protected bodyFollowActive() {
+    const s = this.store.state;
+    return (
+      s.bodyFollow &&
+      !!s.project &&
+      !s.retargetMode &&
+      !s.gameView &&
+      !s.workspace?.previewCharacterId &&
+      !this.previewCharacter &&
+      !!this.bodyRig &&
+      !this.bodyRig.floating &&
+      canFollowManny(s.project, s.frame)
+    );
+  }
+
+  protected rotationOnly(id: ControlId) {
+    return (
+      isRotationControl(id) &&
+      !(this.bodyFollowActive() && isMannyDriver(id) && this.store.state.selection.length === 1)
+    );
+  }
+
+  // Capture once from the untouched skeleton. Each sample starts from the
+  // same pose, so reversing the drag never feeds last frame's output back in.
+  private followDrag?: {
+    worlds: Map<ControlId, T.Matrix4>;
+    follow: ReturnType<typeof captureMannyFollow>;
+  };
+  private applyBodyDrag(
+    project: Project,
+    drafts: Partial<Record<ControlId, Pose>>,
+    targets: Map<ControlId, T.Matrix4>,
+  ) {
+    const gesture = this.gizmoDrag ?? this.modal;
+    if (!gesture || gesture.mode !== 'translate' || targets.size !== 1 || !this.bodyFollowActive())
+      return false;
+    const id = this.store.state.selected,
+      target = targets.get(id);
+    if (!target || !isMannyDriver(id) || this.store.state.selection.length !== 1) return false;
+    if (this.followDrag?.worlds !== gesture.worlds) {
+      const frame = this.store.poseEditFrame();
+      this.apply(frame);
+      this.followDrag = {
+        worlds: gesture.worlds,
+        follow: captureMannyFollow(this.bodyRig!, project, frame, drafts, id),
+      };
+    }
+    const { follow } = this.followDrag;
+    // FK wrists and ankles have no independent position to fall back to.
+    if (!follow) return isRotationControl(id);
+    const start = gesture.worlds.get(id);
+    const atStart =
+      start && start.elements.every((v, i) => Math.abs(v - target.elements[i]) < 1e-8);
+    this.store.editLinkedPose(project, drafts, atStart ? {} : follow.solve(target));
+    return true;
+  }
+
   protected selectedWorlds(mode: 'translate' | 'rotate') {
     let ids = this.store.selectedControls();
     if (ids.includes('root')) ids = ['root'];
-    if (mode === 'translate') ids = ids.filter((id) => !isRotationControl(id));
+    if (mode === 'translate') ids = ids.filter((id) => !this.rotationOnly(id));
     return new Map(
       ids.map((id) => {
         const m = this.markers.get(id)!;
@@ -206,6 +264,7 @@ export abstract class TransformScene extends RetargetScene {
       })
     )
       return;
+    if (!bonePosition && !floorContact && this.applyBodyDrag(project, drafts, targets)) return;
     this.store.batch(() => {
       const authored = copyPoseTracks(project, targets.keys());
       let ownsPosition = false;
@@ -373,7 +432,7 @@ export abstract class TransformScene extends RetargetScene {
     if (!s.project || !this.rig || !this.bodyRig || this.modal) return;
     let ids = this.store.selectedControls();
     if (ids.includes('root')) ids = ['root'];
-    if (mode === 'translate') ids = ids.filter((id) => !isRotationControl(id));
+    if (mode === 'translate') ids = ids.filter((id) => !this.rotationOnly(id));
     if (!ids.length) {
       this.store.patch({
         message:
@@ -503,7 +562,7 @@ export abstract class TransformScene extends RetargetScene {
       m.drafts,
       new Map(
         [...m.worlds]
-          .filter(([id]) => m.mode !== 'translate' || !isRotationControl(id))
+          .filter(([id]) => m.mode !== 'translate' || !this.rotationOnly(id))
           .map(([id, world]) => [
             id,
             transformedControl(

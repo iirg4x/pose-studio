@@ -33,7 +33,7 @@ import {
   clone,
 } from '../core/model';
 import type { ControlId, Pose, Project } from '../core/model';
-import { CONTROLS, isBoneControl, isRotationControl } from '../core/controls';
+import { CONTROLS, isBoneControl } from '../core/controls';
 import { ControlVisual } from './controlVisual';
 import shapes from '../../public/assets/controller-shapes.json';
 import { playbackFrame } from '../core/loops';
@@ -673,7 +673,12 @@ export class StudioScene extends ExportScene {
       if (pixelRadius > 0 && pixelRadius < minRadius)
         m.scale.multiplyScalar(Math.min(2, minRadius / pixelRadius));
       m.style(rect.w, rect.h, selected, this.hovered === id, enabled, pixelRadius);
-      m.visible = this.store.controlVisible(id) && (!selection.length || selected || choosing);
+      m.visible =
+        this.store.controlVisible(id) &&
+        (!selection.length ||
+          selected ||
+          choosing ||
+          (this.hovered === id && this.bodyFollowActive()));
       if (id === 'magazine' && project.propPreset === 'axe') m.visible = false;
     }
     if (this.hovered && !this.markers.get(this.hovered)?.visible) {
@@ -707,7 +712,7 @@ export class StudioScene extends ExportScene {
         this.gizmo.detach();
       else {
         this.gizmo.attach(this.proxy);
-        this.gizmo.setMode(isRotationControl(id) ? 'rotate' : this.store.state.mode);
+        this.gizmo.setMode(this.rotationOnly(id) ? 'rotate' : this.store.state.mode);
         this.gizmo.setSpace(
           this.store.state.transformSpace === 'view' ? 'local' : this.store.state.transformSpace,
         );

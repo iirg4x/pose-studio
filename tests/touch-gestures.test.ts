@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { TouchGestures } from '../src/scene/touchGestures';
 import { tabletPixelRatio, RenderBudget, DisplayCadence } from '../src/scene/renderBudget';
-const point = (id: number, x: number, y = 0, kind: 'touch' | 'pen' = 'touch') => ({
+const point = (id: number, x: number, y = 0, kind: 'touch' | 'pen' | 'mouse' = 'touch') => ({
   id,
   x,
   y,
@@ -20,6 +20,7 @@ describe('Unified viewport gestures', () => {
   for (const [kind, threshold] of [
     ['touch', 14],
     ['pen', 10],
+    ['mouse', 3],
   ] as const) {
     it(kind + ' selects on contact but ignores jitter throughout the tap deadzone', () => {
       const a = actions(true),
@@ -27,9 +28,9 @@ describe('Unified viewport gestures', () => {
       g.down(point(1, 50, 50, kind));
       expect(a.beginPose).toHaveBeenCalledOnce();
       for (const [dx, dy] of [
-        [3, 2],
-        [-4, 1],
-        [0, -5],
+        [Math.min(3, threshold / 2), 2],
+        [-Math.min(4, threshold / 2), 1],
+        [0, -Math.min(5, threshold)],
         [threshold, 0],
         [0, 0],
       ])

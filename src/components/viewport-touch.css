@@ -51,7 +51,7 @@
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }
-@container viewport-touch (height < 148px) {
+@container viewport-touch (height < 194px) {
   .viewport-touch-tools {
     flex-direction: row;
   }

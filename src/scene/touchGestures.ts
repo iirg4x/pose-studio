@@ -1,6 +1,6 @@
 import type { Pinch } from './viewportNavigation';
 export type TouchTool = 'pose' | 'fine' | 'orbit';
-export type TouchPoint = { id: number; x: number; y: number; kind: 'touch' | 'pen' };
+export type TouchPoint = { id: number; x: number; y: number; kind: 'touch' | 'pen' | 'mouse' };
 export interface TouchActions {
   beginPose(point: TouchPoint): boolean;
   startPose(point: TouchPoint): void;
@@ -85,7 +85,9 @@ export class TouchGestures {
         threshold = this.pose
           ? this.tool === 'fine'
             ? 8
-            : this.poseSlop[this.start.kind]
+            : this.start.kind === 'mouse'
+              ? 3
+              : this.poseSlop[this.start.kind]
           : this.slop;
       if (distance <= threshold) return;
       this.moved = true;

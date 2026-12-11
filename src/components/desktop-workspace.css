@@ -759,6 +759,12 @@
   left: 192px;
   max-width: max(120px, calc(100vw - 680px));
 }
+@media (min-width: 801px) {
+  .app.desktop-workspace:has(> .animate-layout > .viewport-menu .body-follow) > .statusbar {
+    left: 308px;
+    max-width: max(120px, calc(100vw - 796px));
+  }
+}
 .app.desktop-workspace > .statusbar [role='status'] {
   overflow: hidden;
   white-space: nowrap;

@@ -4,6 +4,7 @@ import type { MirrorLink } from '../liveMirror';
 import type { MirrorRest } from '../mirrorTimeline';
 import { canInsertCurveKey } from '../curveLocks';
 import { copyPoseTracks } from '../poseEdits';
+import { keyLinkedControl, linkedPoseDrafts } from '../linkedPose';
 import {
   authorLayerPosition,
   activeAnimationLayer,
@@ -30,9 +31,11 @@ import {
   controlEnabled,
 } from '../model';
 import { CONTROLS } from '../controls';
-import type { ControlId, ParentId, Pose, Track } from '../model';
+import type { ControlId, ParentId, Pose, Project, Track } from '../model';
 import { applyPose, capturePose } from '../library';
 import { LayerStore } from './layers';
+
+type Drafts = Partial<Record<ControlId, Pose>>;
 
 /**
  * The raw value that leaves a control where the thing it follows put it. A prop
@@ -276,7 +279,105 @@ export class PosingStore extends LayerStore {
     );
   }
   poseGestureChanged() {
-    return this.gestureChanged;
+    return this.gestureChanged || !!this.linkedGesture;
+  }
+  private linkedGesture?: { initial: Drafts; changed: Drafts };
+  private linkedDrafts = new WeakMap<Pose, ControlId[]>();
+
+  /** Preview a whole solve in one notification. Only materialize curves and
+   * history once, when the drag is released or a one-shot edit is accepted. */
+  editLinkedPose(project: Project, drafts: Drafts, targets: Drafts) {
+    if (!this.state.project) return false;
+    const changed = linkedPoseDrafts(
+      project,
+      this.poseEditFrame(),
+      drafts,
+      targets,
+      this.state.selected,
+    );
+    const initial = this.linkedGesture?.initial ?? this.state.drafts;
+    // Touch and modal transforms restore their own detached snapshot on
+    // cancellation. Give those copies the same draft membership as the originals.
+    if (!this.linkedGesture && drafts !== initial)
+      for (const id of Object.keys(drafts) as ControlId[]) {
+        const copy = drafts[id];
+        const group = this.draftGroup(initial[id]);
+        if (copy && group) this.linkedDrafts.set(copy, group);
+      }
+    if (!Object.keys(changed).length) {
+      if (this.linkedGesture) {
+        this.linkedGesture = undefined;
+        this.patch({ drafts: initial });
+      }
+      return false;
+    }
+    this.linkedGesture = { initial, changed };
+    this.batch(() => {
+      this.patch({ drafts: { ...initial, ...changed }, ...this.poseEditPlayback() });
+      if (!this.gesture) this.acceptLinkedPose();
+    });
+    return true;
+  }
+  private acceptLinkedPose() {
+    const { initial, changed } = this.linkedGesture!;
+    this.linkedGesture = undefined;
+    const ids = Object.keys(changed) as ControlId[];
+    if (!this.state.autoKey) {
+      // Keep consecutive, overlapping unkeyed drags together. Identity checks
+      // make an independently replaced or discarded draft leave the group.
+      const group = this.linkedSelection(ids, initial);
+      for (const id of group) {
+        const draft = this.state.drafts[id];
+        if (draft) this.linkedDrafts.set(draft, group);
+      }
+      this.patch({ message: 'Unkeyed pose. Tap Key or press K to keep the whole movement.' });
+      return;
+    }
+    const project = this.state.project!;
+    const at = keyingFrame(project, this.poseEditFrame());
+    const next = copyPoseTracks(project, ids);
+    const drafts = { ...initial };
+    for (const id of ids) {
+      keyLinkedControl(next, id, at, changed[id]!);
+      delete drafts[id];
+    }
+    const committed = this.commitTracks(next) !== false;
+    this.patch({ drafts: committed ? drafts : initial });
+  }
+  override endGesture() {
+    this.batch(() => {
+      if (this.linkedGesture) this.acceptLinkedPose();
+      super.endGesture();
+    });
+  }
+  override cancelGesture() {
+    this.batch(() => {
+      if (this.linkedGesture) {
+        const { initial } = this.linkedGesture;
+        this.linkedGesture = undefined;
+        this.patch({ drafts: initial });
+      }
+      super.cancelGesture();
+    });
+  }
+  private draftGroup(draft?: Pose) {
+    return draft && this.linkedDrafts.get(draft);
+  }
+  protected linkedSelection(ids: ControlId[], drafts = this.state.drafts) {
+    const result = new Set(ids);
+    for (const id of ids) {
+      const group = this.draftGroup(drafts[id]);
+      if (group)
+        for (const other of group) if (this.draftGroup(drafts[other]) === group) result.add(other);
+    }
+    return [...result];
+  }
+  protected keyPoseDraft(project: Project, id: ControlId) {
+    const { frame, drafts } = this.state;
+    const at = keyingFrame(project, frame);
+    const draft = drafts[id];
+    if (draft && this.linkedDrafts.has(draft)) keyLinkedControl(project, id, at, draft);
+    else putKey(project.tracks[id], at, draft ?? sample(project.tracks[id], frame));
   }
   setCameraMotion(enabled: boolean) {
     const p = this.state.project;

@@ -10,7 +10,7 @@ import { skinSets } from '../skinInfluences';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { controlEnabled, controlLabel, clone } from '../../core/model';
 import type { ControlId, Pose, Project, V3 } from '../../core/model';
-import { isRotationControl } from '../../core/controls';
+import { pickBodyHandle } from '../bodyHandles';
 import { pickControl } from '../controlVisual';
 import { CommandScene } from './commands';
 
@@ -141,7 +141,7 @@ export abstract class InputScene extends CommandScene {
       id: e.pointerId,
       x: e.clientX - r.left,
       y: e.clientY - r.top,
-      kind: e.pointerType === 'pen' ? 'pen' : 'touch',
+      kind: e.pointerType === 'mouse' ? 'mouse' : e.pointerType === 'pen' ? 'pen' : 'touch',
     };
   }
   protected touchPointer(p: TouchPoint, button = 0) {
@@ -163,6 +163,58 @@ export abstract class InputScene extends CommandScene {
     this.store.patch({ selection: next, selected: next.at(-1) ?? id, timelineSelection: [] });
     return { selection, selected, timelineSelection };
   }
+  private mousePose?: number;
+
+  override handleTransformKey(e: KeyboardEvent) {
+    if (this.touch.active && e.key === 'Escape') {
+      e.preventDefault();
+      this.touch.cancel();
+      if (this.mousePose !== undefined) this.suppressPointerUp = true;
+      this.mousePose = undefined;
+      return true;
+    }
+    if (this.gizmoDrag && e.key === 'Escape') {
+      e.preventDefault();
+      this.cancelGizmoDrag();
+      this.suppressPointerUp = true;
+      return true;
+    }
+    return super.handleTransformKey(e);
+  }
+
+  private bodyHandle(x: number, y: number, touch = false) {
+    const s = this.store.state;
+    if (
+      !this.bodyFollowActive() ||
+      s.mode !== 'translate' ||
+      s.multiSelect ||
+      s.selection.length > 1 ||
+      this.pickingAttachment ||
+      this.boxArmed ||
+      this.selectionModifier ||
+      this.modal ||
+      (s.cameraPreview &&
+        !s.playerView &&
+        x > this.preview.x &&
+        x < this.preview.x + this.preview.w &&
+        y > this.preview.y &&
+        y < this.preview.y + this.preview.h)
+    )
+      return;
+    return pickBodyHandle(
+      s.project!,
+      s.frame,
+      this.bodyRig!,
+      this.viewCamera(),
+      this.width,
+      this.height,
+      x,
+      y,
+      (id) => this.store.controlVisible(id),
+      touch,
+    );
+  }
+
   protected beginTouchPose(p: TouchPoint) {
     this.touchCandidate = undefined;
     const state = this.store.state;
@@ -178,8 +230,9 @@ export abstract class InputScene extends CommandScene {
     this.overlays.updateMatrixWorld(true);
     this.gizmo.axis = null;
     this.gizmo.pointerHover(this.touchPointer(p));
-    const hit = this.hitControls(p.x, p.y)[0],
-      directHandle = hit && hit.id !== state.selected && hit.distance <= 7;
+    const body = this.bodyHandle(p.x, p.y, p.kind === 'touch'),
+      hit = body ?? this.hitControls(p.x, p.y)[0],
+      directHandle = hit && (body || hit.id !== state.selected) && hit.distance <= 7;
     if (this.gizmo.axis && this.gizmo.object && !directHandle) {
       this.touchCandidate = { kind: 'gizmo', id: state.selected, axis: this.gizmo.axis };
       return true;
@@ -231,7 +284,7 @@ export abstract class InputScene extends CommandScene {
       return;
     }
     const mode =
-        isRotationControl(candidate.id) || state.mode === 'rotate' ? 'rotate' : 'translate',
+        this.rotationOnly(candidate.id) || state.mode === 'rotate' ? 'rotate' : 'translate',
       worlds = this.selectedWorlds(mode),
       pivot = this.proxy.position.clone(),
       view = this.viewCamera();
@@ -255,9 +308,12 @@ export abstract class InputScene extends CommandScene {
       right: new T.Vector3(1, 0, 0).applyQuaternion(view.quaternion),
       up: new T.Vector3(0, 1, 0).applyQuaternion(view.quaternion),
       units:
-        (2 * pivot.distanceTo(view.position) * Math.tan(T.MathUtils.degToRad(view.fov) / 2)) /
+        (2 *
+          -pivot.clone().applyMatrix4(view.matrixWorldInverse).z *
+          Math.tan(T.MathUtils.degToRad(view.fov) / 2)) /
         this.height,
     };
+    this.gizmo.detach();
     this.dragging = true;
     this.orbit.enabled = false;
     this.store.beginGesture();
@@ -395,6 +451,15 @@ export abstract class InputScene extends CommandScene {
     this.orbit.update();
     this.drawDirty = true;
   }
+  private cancelGizmoDrag() {
+    if (!this.gizmoDrag) return;
+    const { drafts } = this.gizmoDrag;
+    this.store.cancelGesture();
+    this.store.patch({ drafts });
+    this.gizmo.pointerUp(null);
+    this.gizmo.axis = null;
+    this.forcePose = this.drawDirty = true;
+  }
   protected pointerCancel = (e: PointerEvent) => {
     if (this.boxPointer !== undefined) {
       e.preventDefault();
@@ -408,8 +473,14 @@ export abstract class InputScene extends CommandScene {
       this.touch.cancel(e.pointerId);
       return;
     }
-    this.gizmo.reset();
-    this.gizmo.pointerUp(null);
+    if (this.mousePose !== undefined && this.mousePose === e.pointerId) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.touch.cancel(e.pointerId);
+      this.mousePose = undefined;
+      return;
+    }
+    this.cancelGizmoDrag();
     this.clearBox();
     if (this.modal) this.finishTransform(true);
   };
@@ -494,6 +565,27 @@ export abstract class InputScene extends CommandScene {
     if (this.store.state.gameView) return;
     this.renderer.domElement.focus({ preventScroll: true });
     this.clickStart = [e.clientX, e.clientY];
+    // Direct mouse drags use the same sampled gesture, cancellation and
+    // release path as pen and touch. Leave axes and modified clicks alone.
+    const body = e.button === 0 ? this.bodyHandle(this.pointer.x, this.pointer.y) : undefined;
+    if (
+      e.button === 0 &&
+      !e.altKey &&
+      !e.shiftKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !this.touch.active &&
+      body &&
+      (!this.gizmo.axis || body.distance <= 7)
+    ) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.mousePose = e.pointerId;
+      this.renderer.domElement.setPointerCapture(e.pointerId);
+      this.tooltip.hidden = true;
+      this.touch.down(this.touchPoint(e));
+      return;
+    }
     const directHandle =
       e.button === 0 && !this.boxArmed
         ? this.hitControls(this.pointer.x, this.pointer.y)[0]
@@ -554,6 +646,13 @@ export abstract class InputScene extends CommandScene {
     }
   };
   protected pointerMove = (e: PointerEvent) => {
+    if (this.mousePose !== undefined && this.mousePose === e.pointerId) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.touch.move(this.touchPoint(e));
+
+      return;
+    }
     if (e.pointerType === 'touch' || e.pointerType === 'pen') {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -592,13 +691,15 @@ export abstract class InputScene extends CommandScene {
       return;
     }
     if (this.boxArmed || e.buttons || this.dragging) return;
-    const hit = this.hitControls(this.pointer.x, this.pointer.y)[0];
+    const body = this.bodyHandle(this.pointer.x, this.pointer.y),
+      hit = body ?? this.hitControls(this.pointer.x, this.pointer.y)[0];
     this.hovered = hit?.id ?? null;
     this.drawDirty = true;
     this.tooltip.hidden = !hit;
     if (hit) {
-      this.tooltip.textContent =
-        controlLabel(hit.id, this.store.state.project) + ' · Shift-click to add';
+      this.tooltip.textContent = body
+        ? controlLabel(body.id, this.store.state.project) + ' · Drag with body follow'
+        : controlLabel(hit.id, this.store.state.project) + ' · Shift-click to add';
       this.tooltip.style.left = Math.min(this.width - 170, this.pointer.x + 16) + 'px';
       this.tooltip.style.top = Math.max(6, this.pointer.y - 30) + 'px';
     }
@@ -645,6 +746,13 @@ export abstract class InputScene extends CommandScene {
     );
   }
   protected pointerUp = (e: PointerEvent) => {
+    if (this.mousePose !== undefined && this.mousePose === e.pointerId) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.touch.up(this.touchPoint(e));
+      this.mousePose = undefined;
+      return;
+    }
     if (e.pointerType === 'touch' || e.pointerType === 'pen') {
       e.preventDefault();
       e.stopImmediatePropagation();

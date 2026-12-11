@@ -10,7 +10,7 @@ import { channelsFor, channelValue } from '../curves';
 import type { Channel } from '../curves';
 import { motionOptions, validateMotionOptions } from '../interpolation';
 import type { MotionOptions } from '../interpolation';
-import { visibleControls, clone, putKey, sample, controlEnabled } from '../model';
+import { visibleControls, clone, sample, controlEnabled } from '../model';
 import type { ControlId, Interpolation } from '../model';
 import { loopRange, matchLoopEnd } from '../loops';
 import {
@@ -48,7 +48,9 @@ export class KeyframeStore extends PosingStore {
         ? visibleControls(s.project.editing, s.project).filter(
             (id) => controlEnabled(s.project!, id, s.frame) && id !== 'camera',
           )
-        : this.selectedControls();
+        : set === 'all'
+          ? this.linkedSelection(this.selectedControls())
+          : this.selectedControls();
     const next = clone(s.project),
       drafts = { ...s.drafts };
     let count = 0;
@@ -91,32 +93,31 @@ export class KeyframeStore extends PosingStore {
         : {}),
     });
   }
-  keySelected(ids = this.selectedControls()) {
+  keySelected(ids = this.linkedSelection(this.selectedControls())) {
     const p = this.state.project;
     if (!p || !ids.length || !this.canEditLayer()) return;
     const next = clone(p),
       drafts = { ...this.state.drafts };
     for (const id of ids) {
       if (!editLayerAllowed(next, id)) continue;
-      putKey(
-        next.tracks[id],
-        keyingFrame(next, this.state.frame),
-        drafts[id] ?? sample(next.tracks[id], this.state.frame),
-      );
+      this.keyPoseDraft(next, id);
       delete drafts[id];
     }
-    this.commit(next, 'Keyed ' + ids.length + ' selected control(s)');
-    this.patch({ drafts });
+    this.batch(() => {
+      this.commit(next, 'Keyed ' + ids.length + ' control(s)');
+      this.patch({ drafts });
+    });
   }
-  addKey(id = this.state.selected) {
+  addKey(id?: ControlId) {
+    if (!id) {
+      const group = this.linkedSelection([this.state.selected]);
+      if (group.length > 1) return this.keySelected(group);
+      id = this.state.selected;
+    }
     const p = this.state.project;
     if (!p || !this.canEditLayer(id)) return;
     const next = clone(p);
-    putKey(
-      next.tracks[id],
-      keyingFrame(next, this.state.frame),
-      this.state.drafts[id] ?? sample(p.tracks[id], this.state.frame),
-    );
+    this.keyPoseDraft(next, id);
     const drafts = { ...this.state.drafts };
     delete drafts[id];
     this.commit(next, 'Pose keyed at frame ' + this.state.frame);

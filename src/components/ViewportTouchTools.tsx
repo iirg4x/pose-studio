@@ -1,3 +1,4 @@
+import { BodyFollowButton } from './BodyFollowButton';
 import { Focus, Orbit, Scan, Crosshair } from 'lucide-react';
 import { useState, type RefObject } from 'react';
 import type { StudioScene } from '../scene/StudioScene';
@@ -66,6 +67,7 @@ export function ViewportTouchTools({ runtime, selection, hidden }: Props) {
           <Crosshair size={17} />
           <span>Fine</span>
         </button>
+        <BodyFollowButton compact />
       </div>
     </div>
   );

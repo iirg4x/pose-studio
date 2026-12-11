@@ -1,3 +1,4 @@
+import { BodyFollowButton } from './BodyFollowButton';
 import { useRef, useState } from 'react';
 import { ChevronDown, Focus, House, Maximize, Minimize } from 'lucide-react';
 import { ContextMenu } from './MenuBar';
@@ -63,6 +64,7 @@ export function ViewportMenu({
             {focused ? <Minimize size={16} /> : <Maximize size={16} />}
           </button>
         )}
+        <BodyFollowButton />
       </div>
       {presence.value && (
         <ContextMenu
