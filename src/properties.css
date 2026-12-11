@@ -9,16 +9,18 @@
   gap: 4px;
   min-height: 64px;
   padding: 12px 8px 12px 16px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 .properties-heading-title {
   flex: 1;
   min-width: 0;
 }
 :root .properties-editor .properties-heading h2 {
-  font-size: 15px;
-  line-height: 20px;
-  margin: 0 0 4px;
-  font-weight: 600;
+  font-size: 12px;
+  line-height: 18px;
+  margin: 2px 0 0 13px;
+  font-weight: 400;
+  color: var(--secondary);
 }
 .properties-heading .properties-close {
   width: 32px;
@@ -47,9 +49,10 @@
 }
 .property-context-heading strong {
   min-width: 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--control-tint);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--text);
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
@@ -117,6 +120,16 @@
 .property-header svg {
   color: var(--muted);
   flex: none;
+}
+.property-header .property-chevron {
+  margin-inline-start: auto;
+}
+.property-header .property-icon {
+  color: var(--secondary);
+}
+.property-header [aria-expanded='true'] .property-icon,
+.property-header[aria-expanded='true'] .property-icon {
+  color: var(--accent);
 }
 .property-header:hover {
   background: var(--hover);

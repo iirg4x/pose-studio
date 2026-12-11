@@ -506,7 +506,8 @@
 }
 .controller-rail-body {
   display: grid;
-  gap: var(--space-2);
+  padding: var(--space-2) var(--space-1);
+  gap: var(--space-1);
   min-width: 0;
 }
 .controller-rail-group {
@@ -549,13 +550,16 @@
   inset-block-start: var(--space-1);
   inset-inline-end: var(--space-1);
 }
-.controller-rail-group > button + button,
-.controller-rail-transform .transform-options > button + button {
+.controller-rail-group + .controller-rail-group {
   border-block-start: 1px solid var(--border-subtle);
+  padding-block-start: var(--space-1);
 }
 .controller-rail-group > button:hover:not(:disabled),
+.controller-rail-transform .transform-options > button:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--hover);
+}
 .controller-rail-group > button[aria-pressed='true'],
-.controller-rail-transform .transform-options > button:hover:not(:disabled),
 .controller-rail-transform .transform-options > button[aria-expanded='true'] {
   color: var(--accent-ink);
   background: var(--accent);

@@ -12,6 +12,8 @@ import {
   Pause,
   Diamond,
   ChevronDown,
+  StepBack,
+  StepForward,
   SkipBack,
   SkipForward,
 } from 'lucide-react';
@@ -73,6 +75,8 @@ export function DesktopWorkspace({
   toolbarSlot,
   preview,
   viewItems,
+  frameSelection,
+  resetCamera,
   layout,
   openSettings,
   toggleProperties,
@@ -94,18 +98,26 @@ export function DesktopWorkspace({
   /** The preview character picker, shown in the middle of the title bar while animating. */
   preview?: ReactNode;
   /** Scene presentation commands for the viewport's View menu. */
-  viewItems?: MenuItem[];
+  viewItems: MenuItem[];
+  frameSelection: () => void;
+  resetCamera: () => void;
   layout: DesktopLayout;
   openSettings: () => void;
   toggleProperties: () => void;
   toggleEditors: () => void;
 }) {
   const s = useStudioChrome({ frame: 'none' });
+  // Focus is temporary. Keep both editors mounted, including their local zoom and scroll.
+  const [focused, setFocused] = useState(false);
+  useEffect(() => setFocused(false), [retarget, layout.editors, layout.properties]);
   useEffect(() => {
-    const onToggleProperties = () => toggleProperties();
+    const onToggleProperties = () => {
+      setFocused(false);
+      if (!focused || !layout.properties) toggleProperties();
+    };
     window.addEventListener('pose-toggle-properties', onToggleProperties);
     return () => window.removeEventListener('pose-toggle-properties', onToggleProperties);
-  }, [toggleProperties]);
+  }, [toggleProperties, focused, layout.properties]);
   // The library opens as a dropdown under its trigger, kept inside the window.
   const [library, setLibraryOpen] = useState<CSSProperties | null>(null);
   const libraryPresence = usePresence(library);
@@ -192,7 +204,8 @@ export function DesktopWorkspace({
     propertiesPresence = usePresence(showProperties ? { inspector, retarget } : null);
   const finePointer = window.matchMedia?.('(pointer: fine)').matches ?? true;
   const hasControllerTools = controllerTools != null && s.selection.length > 0;
-  const showControllerRail = finePointer && !retarget && (hasControllerTools || !showProperties);
+  const showControllerRail =
+    finePointer && !focused && !retarget && (hasControllerTools || !showProperties);
   const controllerRail = showControllerRail ? (
     <PropertiesControllerRail
       tools={hasControllerTools ? controllerTools : null}
@@ -202,8 +215,9 @@ export function DesktopWorkspace({
   return (
     <div
       className={'animate-layout' + (retarget ? ' setup-layout' : '')}
-      data-side={showProperties}
-      data-editors={showEditors}
+      data-side={showProperties && !focused}
+      data-focus={focused}
+      data-editors={showEditors && !focused}
       style={style}
     >
       {toolbarSlot ? createPortal(toolbars, toolbarSlot) : toolbars}
@@ -240,7 +254,13 @@ export function DesktopWorkspace({
         </>
       )}
       <div className="area area-viewport">{scene}</div>
-      {viewItems && <ViewportMenu items={viewItems} />}
+      <ViewportMenu
+        items={viewItems}
+        frameSelection={frameSelection}
+        resetCamera={resetCamera}
+        focused={focused}
+        toggleFocus={retarget ? undefined : () => setFocused((value) => !value)}
+      />
       {editorsPresence.value && (
         <>
           <Splitter
@@ -255,7 +275,7 @@ export function DesktopWorkspace({
             className="area area-editors"
             data-motion="desktop-editors"
             data-state={editorsPresence.exiting ? 'closing' : 'open'}
-            inert={editorsPresence.exiting || undefined}
+            inert={focused || editorsPresence.exiting || undefined}
             aria-hidden={editorsPresence.exiting || undefined}
           >
             <Timeline split />
@@ -278,7 +298,7 @@ export function DesktopWorkspace({
             aria-hidden={propertiesPresence.exiting || undefined}
             data-motion="desktop-side"
             data-state={propertiesPresence.exiting ? 'closing' : 'open'}
-            inert={propertiesPresence.exiting || undefined}
+            inert={focused || propertiesPresence.exiting || undefined}
           >
             {propertiesPresence.value.retarget && (
               <header className="desktop-inspector-header">
@@ -297,7 +317,13 @@ export function DesktopWorkspace({
           {controllerRail}
         </aside>
       )}
-      <TimeSlider editors={showEditors} toggleEditors={toggleEditors} />
+      <TimeSlider
+        editors={showEditors && !focused}
+        toggleEditors={() => {
+          setFocused(false);
+          if (!focused || !showEditors) toggleEditors();
+        }}
+      />
     </div>
   );
 }
@@ -415,10 +441,19 @@ function TimeSlider({ editors, toggleEditors }: { editors: boolean; toggleEditor
       </div>
       <button
         aria-label="First frame"
-        title="First frame (Home)"
+        title="First frame (Shift ←)"
         onClick={() => studio.setFrame(0)}
       >
         <SkipBack size={15} />
+      </button>
+      <button
+        className="frame-step"
+        aria-label="Previous frame"
+        title="Previous frame (←)"
+        disabled={!s.ready || s.frame <= 0}
+        onClick={() => studio.setFrame(Math.max(0, s.frame - 1))}
+      >
+        <StepBack size={16} />
       </button>
       <button
         className="play"
@@ -430,8 +465,17 @@ function TimeSlider({ editors, toggleEditors }: { editors: boolean; toggleEditor
         {s.playing ? <Pause size={15} /> : <Play size={15} fill="currentColor" />}
       </button>
       <button
+        className="frame-step"
+        aria-label="Next frame"
+        title="Next frame (→)"
+        disabled={!s.ready || s.frame >= s.end}
+        onClick={() => studio.setFrame(Math.min(s.end, s.frame + 1))}
+      >
+        <StepForward size={16} />
+      </button>
+      <button
         aria-label="Last frame"
-        title="Last frame (End)"
+        title="Last frame (Shift →)"
         onClick={() => studio.setFrame(s.end)}
       >
         <SkipForward size={15} />
@@ -470,17 +514,18 @@ function TimeSlider({ editors, toggleEditors }: { editors: boolean; toggleEditor
       {!s.setup && (
         <>
           <button
-            className="auto-key"
+            className="transport-auto-key"
             aria-label="Auto key"
             title="Record pose changes"
             aria-pressed={s.autoKey}
             onClick={() => studio.patch({ autoKey: !s.autoKey })}
           >
             <span className="record-dot" />
+            <span className="auto-key-caption">Auto key</span>
           </button>
           <button
             aria-label="Add keyframe"
-            title="Key selected controls (K)"
+            title="Key selected controls"
             disabled={!s.count}
             onClick={() => studio.keySelected()}
           >
@@ -489,7 +534,10 @@ function TimeSlider({ editors, toggleEditors }: { editors: boolean; toggleEditor
           <button
             aria-label="Keyframe options"
             title="Choose channels to key"
-            onClick={(e) => studio.showKeyframeMenu(e.clientX, e.clientY)}
+            onClick={(e) => {
+              const bounds = e.currentTarget.getBoundingClientRect();
+              studio.showKeyframeMenu(bounds.left, bounds.top);
+            }}
           >
             <ChevronDown size={13} />
           </button>
@@ -498,6 +546,8 @@ function TimeSlider({ editors, toggleEditors }: { editors: boolean; toggleEditor
       <input
         type="range"
         aria-label="Scrub animation"
+        className="studio-range"
+        style={{ '--progress': (s.frame / Math.max(1, s.end)) * 100 + '%' } as CSSProperties}
         min={0}
         max={s.end}
         value={s.frame}

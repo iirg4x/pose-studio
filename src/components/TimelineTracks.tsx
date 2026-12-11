@@ -2,7 +2,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import type { CSSProperties } from 'react';
 import { curveKeyLocked } from '../core/curveLocks';
 import { mirrorDriver } from '../core/liveMirror';
-import { ChevronDown, Search, ListTree, LockKeyhole, Link2 } from 'lucide-react';
+import { ChevronDown, Search, X, ListTree, LockKeyhole, Link2 } from 'lucide-react';
 import { CHANNEL_LABELS, channelColor, channelUnit } from '../core/curves';
 import type { Channel } from '../core/curves';
 import type { ControlId, Track } from '../core/model';
@@ -55,7 +55,7 @@ export function TrackSearch({
       />
       {query && (
         <button aria-label="Clear bone filter" onClick={() => setQuery('')}>
-          ×
+          <X size={14} aria-hidden />
         </button>
       )}
     </label>

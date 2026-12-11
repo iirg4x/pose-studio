@@ -444,6 +444,12 @@ export const Timeline = memo(function Timeline({
               <span>Curves</span>
             </button>
           </div>
+          {split && s.timelineSelection.length > 0 && (
+            <span className="key-count" role="status">
+              {s.timelineSelection.length} {s.timelineSelection.length === 1 ? 'key' : 'keys'}{' '}
+              selected
+            </span>
+          )}
           <div className="touch-timeline-end">
             <div className="timeline-header-tools" ref={setHeaderTools} />
             {inlineSettings ? (
@@ -452,6 +458,7 @@ export const Timeline = memo(function Timeline({
               <div className="timeline-more-anchor">
                 <button
                   ref={moreTrigger}
+                  title="More timeline options"
                   aria-label="More timeline options"
                   aria-expanded={more && !exiting}
                   onClick={() => {

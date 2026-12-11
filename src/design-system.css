@@ -86,7 +86,7 @@
   --desktop-titlebar-inset: 12px;
   --desktop-titlebar-height: 40px;
   --desktop-dock-top: calc(var(--desktop-titlebar-inset) + var(--desktop-titlebar-height));
-  --controller-rail-width: 56px;
+  --controller-rail-width: 64px;
 
   /* Surface alpha is part of the component contract, not a container opacity. */
   --surface-quick: rgb(18 29 40 / 70%);
@@ -757,6 +757,57 @@ body {
   border-radius: var(--radius-shared);
 }
 
+/* The interactive area is taller than the painted scrubber. A live frame
+   change updates --progress immediately, even during playback. */
+:root .app input[type='range'].studio-range {
+  appearance: none;
+  background: transparent;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-shared);
+  cursor: pointer;
+  accent-color: var(--accent);
+  --range-fill: linear-gradient(
+    to right,
+    var(--accent) var(--progress),
+    var(--border) var(--progress)
+  );
+}
+.studio-range::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--range-fill);
+  border-radius: var(--radius-shared);
+}
+.studio-range::-moz-range-track {
+  height: 4px;
+  background: var(--range-fill);
+  border-radius: var(--radius-shared);
+}
+.studio-range::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.studio-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+:root .app.desktop-workspace .time-slider > button.play {
+  color: var(--text);
+  background: var(--hover);
+}
+:root .app.desktop-workspace .time-slider > button.transport-auto-key[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--red) 12%, var(--surface-dock));
+  color: var(--text);
+}
 /* Transport buttons are quiet until they are hovered or semantically active.
  * The timeline surface remains translucent; only the button rest treatment is
  * normalized here. */
@@ -775,7 +826,10 @@ body {
   color: var(--accent-ink);
 }
 :root .app.desktop-workspace .time-slider > button.play[aria-label='Pause']:hover:not(:disabled),
-:root .app.desktop-workspace .time-slider > button[aria-pressed='true']:hover:not(:disabled) {
+:root
+  .app.desktop-workspace
+  .time-slider
+  > button[aria-pressed='true']:not(.transport-auto-key):hover:not(:disabled) {
   background: var(--accent-hover);
   color: var(--accent-ink);
 }

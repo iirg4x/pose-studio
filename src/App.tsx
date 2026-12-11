@@ -868,9 +868,11 @@ export default function App() {
     );
   const closePoseMenu = useCallback(() => setPoseMenu(null), []);
   // Scene presentation lives in the viewport's own View menu, as in Blender.
+  const frameSelection = () => runtime.current?.frameSelected();
+  const resetCamera = () => runtime.current?.resetView();
   const viewItems: MenuItem[] = [
-    { label: 'Frame selected', shortcut: 'F', run: () => runtime.current?.frameSelected() },
-    { label: 'Reset view', shortcut: 'Home', run: () => runtime.current?.resetView() },
+    { label: 'Frame selected', shortcut: 'F', run: frameSelection },
+    { label: 'Reset view', shortcut: 'Home', run: resetCamera },
     {
       label: 'Player camera',
       shortcut: 'Numpad 0',
@@ -1324,6 +1326,8 @@ export default function App() {
           toolbarSlot={titleSlot}
           preview={<PreviewModel runtime={runtime.current} />}
           viewItems={viewItems}
+          frameSelection={frameSelection}
+          resetCamera={resetCamera}
           layout={{
             ...desktopLayout,
           }}
@@ -1425,7 +1429,10 @@ export default function App() {
       <FailureNotice />
       <RecoveryNotice />
       <UpdateProgress />
-      <footer className="statusbar">
+      <footer
+        className="statusbar"
+        hidden={!isAndroid && s.message === 'Ready · open a project or import assets'}
+      >
         <span role="status">{s.message}</span>
         <span>
           {s.retargetMode

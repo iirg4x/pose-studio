@@ -123,7 +123,7 @@
   flex: 0 0 var(--controller-rail-width);
   flex-direction: column;
   align-self: flex-start;
-  height: max-content;
+  height: 100%;
   max-height: 100%;
   min-width: var(--controller-rail-width);
   min-height: 0;
@@ -325,13 +325,10 @@
   width: 46px;
   height: 22px;
 }
-.time-slider input[type='range'] {
+.time-slider .studio-range {
   flex: 1;
   min-width: 80px;
-  margin: 0 8px;
-  padding: 0;
-  height: 3px;
-  accent-color: var(--cyan);
+  margin-inline: 12px;
 }
 .time-slider select {
   height: 22px;
@@ -617,18 +614,43 @@
   min-height: 32px;
   border-radius: 0;
 }
+.animate-layout > .time-slider > .transport-auto-key {
+  flex: none;
+  width: auto;
+  padding-inline: 10px;
+  gap: 8px;
+  margin-inline-start: 8px;
+  font-size: 12px;
+  border-radius: var(--radius-shared);
+}
+.animate-layout > .time-slider .frame-step:disabled {
+  opacity: 0.45;
+}
 .animate-layout > .time-slider > button[aria-label='First frame'] {
   border-radius: var(--radius-shared) 0 0 var(--radius-shared);
 }
 .animate-layout > .time-slider > button[aria-label='Last frame'] {
   border-radius: 0 var(--radius-shared) var(--radius-shared) 0;
+  margin-inline-end: 8px;
 }
 .animate-layout > .time-slider > button.play {
   width: 36px;
-  border-inline: 1px solid var(--border);
-  border-radius: 0;
+  border-radius: var(--radius-shared);
   background: var(--accent);
   color: var(--accent-ink);
+}
+@media (max-width: 1000px) {
+  .time-slider .auto-key-caption {
+    display: none;
+  }
+  .animate-layout > .time-slider > .transport-auto-key {
+    margin-inline-start: 0;
+  }
+}
+@media (max-width: 860px) {
+  .time-slider .frame-step {
+    display: none;
+  }
 }
 .animate-layout > .time-slider > .timeline-toggle {
   width: auto;
@@ -692,9 +714,10 @@
 .app.desktop-workspace > .statusbar {
   position: absolute;
   z-index: 48;
-  top: 60px;
+  top: calc(var(--desktop-dock-top) + 14px);
   left: 12px;
   width: auto;
+  max-width: min(40vw, 440px);
   height: 24px;
   min-height: 24px;
   padding: 0 8px;
@@ -704,6 +727,7 @@
   box-shadow: var(--shadow-tools, 0 2px 5px #060a1030, 0 6px 18px #060a1040);
   pointer-events: none;
 }
+.app.desktop-workspace > .statusbar[hidden],
 .app.desktop-workspace > .statusbar > span:last-child {
   display: none;
 }
@@ -715,42 +739,67 @@
   translate: -50% 0;
 }
 
-/* Viewport header: the scene's own View menu sits at its top-left corner, as
- * in a Blender editor. The status message follows it on the same line. */
+/* Keep framing actions inside the scene, away from the editor splitters. */
 .app.desktop-workspace .viewport-menu {
   position: absolute;
   z-index: 48;
-  top: 8px;
+  top: 10px;
   left: 12px;
   display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.app.desktop-workspace .setup-layout > .viewport-menu {
-  top: 60px;
-  left: calc(clamp(280px, var(--setup-width), 380px) + 24px);
-}
+.viewport-menu .viewport-actions,
 .app.desktop-workspace .viewport-menu > button {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  height: 24px;
-  min-height: 24px;
-  padding: 0 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-shared);
   background: var(--surface-menu);
-  box-shadow: var(--shadow-tools, 0 2px 5px #060a1030, 0 6px 18px #060a1040);
-  color: var(--secondary);
-  font-size: 12px;
-  line-height: 1;
+  box-shadow: var(--shadow-tools);
+  overflow: hidden;
 }
-.app.desktop-workspace .viewport-menu > button:is(:hover, :focus-visible, [aria-expanded='true']) {
-  background: var(--selection);
+.app.desktop-workspace .viewport-menu button {
+  min-width: 32px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 8px;
+  gap: var(--space-1);
   color: var(--text);
+  font-size: 13px;
+}
+.app.desktop-workspace .viewport-actions > button {
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-flush);
+}
+.app.desktop-workspace .viewport-menu button:is(:hover, :focus-visible, [aria-expanded='true']) {
+  background: var(--hover);
+}
+.app.desktop-workspace .viewport-actions button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 .app.desktop-workspace:has(> .animate-layout:not(.setup-layout) > .viewport-menu) > .statusbar {
-  left: 84px;
+  left: 192px;
+  max-width: max(120px, calc(100vw - 680px));
 }
-
+.app.desktop-workspace > .statusbar [role='status'] {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--secondary);
+  font-size: 12px;
+}
+@media (max-width: 800px) {
+  .app.desktop-workspace > .statusbar {
+    top: calc(var(--desktop-dock-top) + 52px);
+  }
+  .app.desktop-workspace:has(> .animate-layout:not(.setup-layout) > .viewport-menu) > .statusbar {
+    left: 12px;
+    max-width: 45vw;
+  }
+}
 /* The application menu button is a square with its mark centred. An older
  * rule for a trailing chevron also matched the mark and pushed it off centre. */
 .app.desktop-workspace > .titlebar > .title-menu > .brand {
@@ -822,6 +871,17 @@
       grid-template-rows var(--motion-surface) var(--motion-ease);
   }
 
+  .app.desktop-workspace .animate-layout[data-focus='true'] > .area-splitter {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .app.desktop-workspace .animate-layout:has(.properties-controller-rail) .viewport-orientation {
+    right: calc(var(--controller-rail-width) + 12px);
+  }
+  .app.desktop-workspace .area-viewport .viewport-orientation {
+    bottom: 16px;
+    color: var(--secondary);
+  }
   .app.desktop-workspace > .animate-layout:not(.setup-layout)[data-side='true'] {
     --desktop-properties-column: clamp(280px, var(--side-width), 440px);
   }
@@ -898,6 +958,8 @@
     z-index: 2;
     inset-block-start: 0;
     inset-inline-start: calc(-1 * var(--controller-rail-width));
+    inset-block-end: 0;
+    height: 100%;
     width: var(--controller-rail-width);
     background: var(--surface-dock);
   }
@@ -1260,14 +1322,14 @@
   box-shadow: none;
 }
 .area-side .property-header {
-  height: 32px;
-  min-height: 32px;
-  padding: 0 12px;
-  font-size: 12px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 6px;
+  font-size: 13px;
 }
 .area-side .property-content {
-  padding: 8px 12px 12px;
-  gap: 8px;
+  padding: 8px 6px 16px;
+  gap: 12px;
 }
 .area-side .property-row {
   min-height: 32px;

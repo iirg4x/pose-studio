@@ -442,30 +442,57 @@ export const TimelineGrid = memo(function TimelineGrid({
   const interval =
     baseInterval *
     Math.max(1, Math.ceil((p.end * 40) / (Math.max(1, viewport.width) * baseInterval)));
+  const selectedOnly = s.timelineFilter === 'selected';
+  const toggleFilter = () =>
+    studio.patch({ timelineFilter: selectedOnly ? 'animated' : 'selected' });
   const trackTools = (
     <div className="track-view-tools">
-      {
-        <>
-          <button
-            aria-label="Zoom out timeline"
-            disabled={zoom === 1}
-            onClick={() => setZoom((v) => Math.max(1, v - 1))}
-          >
-            <ZoomOut size={18} />
-          </button>
-          <output aria-label="Timeline zoom">{zoom}×</output>
-          <button
-            aria-label="Zoom in timeline"
-            disabled={zoom === 8}
-            onClick={() => setZoom((v) => Math.min(8, v + 1))}
-          >
-            <ZoomIn size={18} />
-          </button>
-        </>
-      }
+      {!isAndroid && (
+        <button
+          className="track-filter"
+          aria-pressed={selectedOnly}
+          title="Show only selected controls"
+          aria-label="Show only selected controls"
+          onClick={toggleFilter}
+        >
+          <Filter size={15} />
+          <span>Selected only</span>
+        </button>
+      )}
+      <button
+        title="Zoom out timeline"
+        aria-label="Zoom out timeline"
+        disabled={zoom === 1}
+        onClick={() => setZoom((v) => Math.max(1, v - 1))}
+      >
+        <ZoomOut size={18} />
+      </button>
+      {!isAndroid && (
+        <input
+          type="range"
+          className="studio-range timeline-zoom"
+          aria-label="Timeline magnification"
+          min={1}
+          max={8}
+          value={zoom}
+          aria-valuetext={zoom + '×'}
+          style={{ '--progress': ((zoom - 1) / 7) * 100 + '%' } as CSSProperties}
+          onChange={(e) => setZoom(Number(e.currentTarget.value))}
+        />
+      )}
+      <output aria-label="Timeline zoom">{zoom}×</output>
+      <button
+        title="Zoom in timeline"
+        aria-label="Zoom in timeline"
+        disabled={zoom === 8}
+        onClick={() => setZoom((v) => Math.min(8, v + 1))}
+      >
+        <ZoomIn size={18} />
+      </button>
       <div className="track-options" ref={toolsRoot}>
         <button
           ref={toolsButton}
+          title="Track options"
           aria-label="Track options"
           aria-expanded={toolsOpen}
           onClick={() => setToolsOpen(!toolsOpen)}
@@ -566,9 +593,7 @@ export const TimelineGrid = memo(function TimelineGrid({
                 aria-label="Show only selected controls"
                 aria-checked={s.timelineFilter === 'selected'}
                 onClick={() => {
-                  studio.patch({
-                    timelineFilter: s.timelineFilter === 'selected' ? 'animated' : 'selected',
-                  });
+                  toggleFilter();
                   setToolsOpen(false);
                 }}
               >

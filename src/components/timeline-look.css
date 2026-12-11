@@ -47,10 +47,15 @@
 
 :root .app .timeline button {
   transition:
-    background-color 130ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    color 130ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    border-color 130ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 130ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    background-color var(--motion-quick) var(--motion-ease),
+    color var(--motion-quick) var(--motion-ease),
+    border-color var(--motion-quick) var(--motion-ease),
+    box-shadow var(--motion-quick) var(--motion-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .app .timeline button {
+    transition: none;
+  }
 }
 
 :root .app .timeline button:focus-visible,
@@ -175,10 +180,44 @@
   border-inline-start: 1px solid var(--tl-border);
 }
 
+:root .app .timeline .track-view-tools .timeline-zoom {
+  width: clamp(76px, 8vw, 144px);
+  margin: 0 4px;
+}
+:root .app .timeline .track-view-tools .track-filter {
+  flex: none;
+  min-width: max-content;
+  width: auto;
+  white-space: nowrap;
+  gap: 6px;
+  margin-right: 8px;
+  font-size: 12px;
+}
+:root .app .timeline .track-view-tools .track-filter[aria-pressed='true'] {
+  background: var(--selection);
+  color: var(--accent);
+}
+.timeline .key-count {
+  color: var(--secondary);
+  font-size: 12px;
+  margin-inline-start: 12px;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .timeline .key-count,
+  .track-view-tools .track-filter span {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .timeline .track-view-tools .timeline-zoom {
+    display: none;
+  }
+}
 :root .app .timeline .track-view-tools output {
   min-width: 28px;
-  color: var(--tl-muted);
-  font-size: 11px;
+  color: var(--tl-secondary);
+  font-size: 12px;
   text-align: center;
 }
 
@@ -285,7 +324,7 @@
 
 :root .app .timeline .timeline-search input {
   color: var(--tl-text);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 :root .app .timeline .timeline-search input::placeholder {
@@ -312,7 +351,7 @@
 
 :root .app .timeline-track-label .track-name {
   color: var(--tl-secondary);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 :root .app .timeline-track-label[data-depth='0'] .track-name,
@@ -342,7 +381,7 @@
 
 :root .app .timeline-track-label.axis-label-row .track-name {
   color: color-mix(in srgb, var(--track-color, var(--tl-secondary)) 72%, var(--tl-text));
-  font-size: 11px;
+  font-size: 12px;
 }
 
 :root .app .timeline-track-label.axis-label-row.selected {
@@ -533,9 +572,7 @@
 :root .app .timeline .playhead {
   width: 2px;
   margin-inline-start: -1px;
-  box-shadow:
-    0 0 0 1px rgb(6 34 42 / 0.5),
-    0 0 8px rgb(94 211 234 / 0.35);
+  box-shadow: 0 0 0 1px rgb(6 34 42 / 0.5);
 }
 
 :root .app .timeline .playhead-cap output {
@@ -562,7 +599,7 @@
 
 :root .app .timeline .curve-tools strong {
   color: var(--tl-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -573,8 +610,13 @@
 }
 
 :root .app .timeline .curve-canvas text {
-  fill: var(--tl-muted);
-  font-size: 10px;
+  fill: var(--tl-secondary);
+  font-size: 12px;
+}
+:root .app .timeline .curve-canvas .curve-playhead-grip text {
+  fill: var(--tl-accent-ink);
+  font-weight: 600;
+  font-size: 11px;
 }
 
 :root .app .timeline .curve-grid-line {

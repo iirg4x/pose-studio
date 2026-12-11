@@ -131,8 +131,8 @@ export function Inspector({
     >
       <header className="properties-heading">
         <div className="properties-heading-title">
-          <h2>{displayedContext === 'control' ? 'Control properties' : 'Animation properties'}</h2>
           <div
+            title={displayedContext === 'control' ? labels[id] : s.project.name}
             className="property-context-heading"
             style={
               {
@@ -150,6 +150,7 @@ export function Inspector({
               <small>{s.selection.length} selected</small>
             )}
           </div>
+          <h2>{displayedContext === 'control' ? 'Control properties' : 'Animation properties'}</h2>
         </div>
         {s.selection.length > 0 && (
           <button
@@ -169,7 +170,7 @@ export function Inspector({
         <button
           className="properties-close"
           aria-label="Collapse properties"
-          title="Collapse properties"
+          title={compact ? 'Collapse properties' : 'Collapse properties (T)'}
           onClick={onClose}
         >
           <ChevronRight size={20} />

@@ -249,7 +249,25 @@ function useControllerRibbonAnchor(
               left < b.right && left + width > b.left && top < b.bottom && top + height > b.top,
           );
         };
-        return { candidate: candidates.find((c) => fits(c.x, c.y)), candidates, maxX, maxY };
+        let candidate = candidates.find((c) => fits(c.x, c.y));
+        // A sheet can cover every position adjacent to the selection. Try the
+        // free edge of each panel before covering its fields with compact tools.
+        if (!candidate && ribbon.dataset.ribbonDensity === 'compact') {
+          const x = gizmoCenterX - width / 2;
+          const y = gizmoCenterY - height / 2;
+          const edges = candidateMetrics.blockers.flatMap((b) => [
+            { x: b.left - width - gutter, y, side: 'left' },
+            { x: b.right + gutter, y, side: 'right' },
+            { x, y: b.bottom + gutter, side: 'below' },
+            { x, y: b.top - height - gutter, side: 'above' },
+          ]);
+          const distance = (point: { x: number; y: number }) =>
+            Math.hypot(point.x - x, point.y - y);
+          candidate = edges
+            .filter((point) => fits(point.x, point.y))
+            .sort((a, b) => distance(a) - distance(b))[0];
+        }
+        return { candidate, candidates, maxX, maxY };
       };
       // Once a constrained ribbon has been opened, retry the full layout only
       // after a real surface/viewport change. This lets closing the timeline
