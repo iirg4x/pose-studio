@@ -19,7 +19,6 @@ import {
   Plus,
   Pin,
   Diamond,
-  SlidersHorizontal,
   MoreHorizontal,
 } from 'lucide-react';
 import { useStudioChrome, usePresence } from '../hooks';
@@ -420,20 +419,7 @@ export function PoseActions({
               <RotateCw size={16} />
               <span>Rotate</span>
             </button>
-            <button
-              className="controller-ribbon-properties"
-              aria-label="Open control properties"
-              title="Control properties"
-              onClick={() => {
-                window.dispatchEvent(
-                  new CustomEvent('pose-open-properties', { detail: { ids: s.selection } }),
-                );
-                setMoreOpen(false);
-              }}
-            >
-              <SlidersHorizontal size={16} />
-              <span>Properties</span>
-            </button>
+
             <button
               className="controller-ribbon-more"
               aria-label={moreOpen ? 'Close more pose actions' : 'More pose actions'}

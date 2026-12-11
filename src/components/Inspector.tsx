@@ -1,4 +1,3 @@
-import { useCompactViewport } from '../hooks/compactViewport';
 import { isTouch } from '../platform/storage';
 import { ControlLayerSettings } from './ControlLayerSettings';
 import { TransformFields } from './TransformFields';
@@ -45,12 +44,11 @@ export function Inspector({
   pick: () => void;
   switchLimb: (limb: LimbId, mode: LimbMode) => void;
 }) {
-  const compactViewport = useCompactViewport(),
-    compact = isTouch && compactViewport;
+  const compact = isTouch;
   const s = useStudioChrome({ edits: 'live' }),
     [context, setContext] = useState<'control' | 'animation'>(() => {
       try {
-        return localStorage.getItem('pose-properties-context') === 'animation'
+        return !isTouch && localStorage.getItem('pose-properties-context') === 'animation'
           ? 'animation'
           : 'control';
       } catch {

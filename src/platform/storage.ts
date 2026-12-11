@@ -1,3 +1,4 @@
+import { touchLayout } from './touchLayout';
 import type { AnimationEntry, AnimationLibrary } from '../core/library';
 import { Capacitor } from '@capacitor/core';
 import { decodeDocumentProject } from './projectDecoding';
@@ -15,7 +16,16 @@ import { encode64 } from './portableAssets';
 
 export const isAndroid = Capacitor.getPlatform() === 'android';
 export const isTouch =
-  isAndroid || (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches);
+  isAndroid ||
+  (typeof window !== 'undefined' &&
+    !window.studioDesktop &&
+    touchLayout(
+      !!window.matchMedia?.('(pointer: coarse)').matches,
+      window.navigator?.maxTouchPoints ?? 0,
+      Math.min(window.innerWidth, window.innerHeight),
+      /iPad|iPhone|Android|Macintosh/.test(window.navigator?.userAgent ?? ''),
+      !!window.matchMedia?.('(any-pointer: coarse)').matches,
+    ));
 export const portablePlatform =
   isAndroid ||
   (Capacitor.getPlatform() === 'web' && (typeof window === 'undefined' || !window.studioDesktop));

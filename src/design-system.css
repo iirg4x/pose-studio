@@ -806,7 +806,7 @@ body {
 :root .app.desktop-workspace .time-slider > button.play {
   color: var(--accent-ink);
   background: var(--accent);
-  border-radius: 50%;
+  border-radius: var(--radius-shared);
   width: var(--control-height);
   min-width: var(--control-height);
 }

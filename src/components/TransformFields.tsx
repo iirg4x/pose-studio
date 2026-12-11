@@ -1,3 +1,4 @@
+import { TouchAdjust } from './TouchAdjust';
 import { useState, useSyncExternalStore } from 'react';
 import { Euler, Quaternion } from 'three';
 import { ScrubNumber } from './ScrubNumber';
@@ -112,7 +113,12 @@ export function TransformFields({
       <option value="local">Local offsets</option>
     </select>
   );
-  return (
+  const pivot = CONTROLS[s.selected].kind === 'pivot';
+  const locked =
+    !transform ||
+    !controlEnabled(s.project, s.selected, s.frame) ||
+    !editLayerAllowed(s.project, s.selected);
+  const fields = (
     <PropertySection
       id="transform"
       title="Transform"
@@ -144,12 +150,7 @@ export function TransformFields({
                     aria-label={(k ? 'Rotation ' : 'Position ') + axis}
                     type="number"
                     step={k ? 5 : 1}
-                    disabled={
-                      !transform ||
-                      !controlEnabled(s.project!, s.selected, s.frame) ||
-                      !editLayerAllowed(s.project!, s.selected) ||
-                      (!k && CONTROLS[s.selected].kind === 'pivot')
-                    }
+                    disabled={locked || (!k && pivot)}
                     value={Number(
                       (k
                         ? ([e.x, e.y, e.z][i] * 180) / Math.PI
@@ -188,5 +189,41 @@ export function TransformFields({
         </div>
       ))}
     </PropertySection>
+  );
+  if (!compact) return fields;
+  const { limb, only } = CONTROLS[s.selected];
+  if (limb && only && !controlEnabled(s.project, s.selected, s.frame)) {
+    return (
+      <div className="touch-activate">
+        <strong>This control needs {only.toUpperCase()}</strong>
+        <span>Match the current pose and key this mode at frame {s.frame} to start adjusting.</span>
+        <button
+          disabled={!runtime || !editLayerAllowed(s.project, s.selected)}
+          onClick={() => runtime?.switchLimb(limb, only)}
+        >
+          Switch to {only.toUpperCase()}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <>
+      <TouchAdjust
+        key={s.selected + space + s.mode}
+        position={(transform ?? raw).p.map((n) => n * 100)}
+        angles={[e.x, e.y, e.z].map((n) => (n * 180) / Math.PI)}
+        locked={locked}
+        pivot={pivot}
+        rotation={s.mode === 'rotate'}
+        edit={edit}
+      />
+      <details className="adjust-exact">
+        <summary>
+          Numeric values ·{' '}
+          {space === 'local' ? 'Local offsets' : space[0].toUpperCase() + space.slice(1)}
+        </summary>
+        {fields}
+      </details>
+    </>
   );
 }

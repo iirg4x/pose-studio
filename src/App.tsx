@@ -59,11 +59,7 @@ import {
 } from 'lucide-react';
 import { studio } from './core/store';
 import { useStudioChrome, usePresence } from './hooks';
-import {
-  claimTransientPopover,
-  consumeSceneDismiss,
-  useTransientPopover,
-} from './hooks/transientPopover';
+import { claimTransientPopover, useTransientPopover } from './hooks/transientPopover';
 import { SHORTCUTS, isTypingTarget, isInteractiveShortcutTarget } from './core/shortcuts';
 import { AssetLibrary } from './components/AssetLibrary';
 import { AnimationImport } from './components/AnimationImport';
@@ -118,7 +114,7 @@ export default function App() {
     [inspectorRuntime, setInspectorRuntime] = useState<StudioScene | null>(null),
     [menu, setMenu] = useState(false),
     [titleSlot, setTitleSlot] = useState<HTMLDivElement | null>(null),
-    [desktopLayout, setDesktopLayout] = useDesktopLayout(!(isAndroid && compactViewport)),
+    [desktopLayout, setDesktopLayout] = useDesktopLayout(),
     [trail, setTrail] = useState(false),
     [poseMenu, setPoseMenu] = useState<{ x: number; y: number } | null>(null),
     [exporting, setExporting] = useState(false),
@@ -157,10 +153,8 @@ export default function App() {
       try {
         localStorage.setItem('pose-properties-context', 'control');
       } catch {}
-      // Opening Properties from the selected-control ribbon is an explicit
-      // preference change. Keep it enabled after the current selection goes
-      // away so the next selection can restore the inspector.
-      setDesktopLayout({ properties: true });
+      // Touch navigation does not change the saved desktop dock.
+      if (!isAndroid) setDesktopLayout({ properties: true });
       if (isAndroid && studio.state.selection.length) {
         claimTransientPopover('workspace-panel');
         if (compactViewport || timelineExpanded) setTimelineOpen(false);
@@ -218,10 +212,6 @@ export default function App() {
   useEffect(() => {
     const outside = (e: PointerEvent) => {
       const t = e.target as HTMLElement;
-      if (t.matches('.scene-canvas') && tabletPanel) {
-        consumeSceneDismiss(e);
-        setTabletPanel(null);
-      }
       if (t.matches('.modal-backdrop') && !recording && !exporting) {
         setAssets(false);
         setImporting(false);
@@ -232,7 +222,7 @@ export default function App() {
     };
     document.addEventListener('pointerdown', outside, true);
     return () => document.removeEventListener('pointerdown', outside, true);
-  }, [recording, exporting, tabletPanel]);
+  }, [recording, exporting]);
   const characterPreview = !!s.workspace?.previewCharacterId,
     retarget = s.retargetMode,
     setRetarget = (value: boolean) => {
@@ -250,33 +240,10 @@ export default function App() {
       });
       runtime.current?.resetView();
     };
-  const previousSelectionCount = useRef<number | null>(null);
   useEffect(() => {
-    const count = s.selection.length,
-      previous = previousSelectionCount.current;
-    previousSelectionCount.current = count;
-
-    if (isAndroid) {
-      // The contextual properties drawer follows a selection, but its
-      // enabled state is the persisted desktop-layout preference. A blank
-      // selection never leaves an empty inspector behind.
-      if (count === 0) {
-        if (!retarget && tabletPanel === 'properties') setTabletPanel(null);
-        return;
-      }
-      // Only a new selection session (including the initial selection) may
-      // restore Properties. Frame updates, timeline changes and one-control
-      // to another-control changes preserve the active editor.
-      if (
-        (previous === null || previous === 0) &&
-        desktopLayout.properties &&
-        !timelineOpen &&
-        !tabletPanel &&
-        !retarget
-      )
-        setTabletPanel('properties');
-    }
-  }, [s.selection.length, tabletPanel, timelineOpen, desktopLayout.properties, retarget]);
+    if (isAndroid && !retarget && tabletPanel === 'properties' && !s.selection.length)
+      setTabletPanel(null);
+  }, [s.selection.length, tabletPanel, retarget]);
   useEffect(() => {
     if (isAndroid) return;
     let press: { x: number; y: number; cancels: boolean } | null = null;
@@ -839,7 +806,7 @@ export default function App() {
     <Inspector
       onClose={() => {
         if (isAndroid) setTabletPanel(null);
-        setDesktopLayout({ properties: false });
+        else setDesktopLayout({ properties: false });
       }}
       runtime={inspectorRuntime}
       attach={(target, position, rotation) =>
@@ -1366,6 +1333,12 @@ export default function App() {
           <TabletWorkspace
             boxSelect={openBoxSelection}
             panel={tabletPanel}
+            pose={() => {
+              claimTransientPopover('workspace-panel');
+              setTabletPanel(null);
+              setTimelineOpen(false);
+              setTimelineExpanded(false);
+            }}
             toggle={(p) => {
               claimTransientPopover('workspace-panel');
               if (p === 'tools') {
@@ -1373,13 +1346,7 @@ export default function App() {
                 setSettingsOpen(true);
                 return;
               }
-              if (p === 'properties') {
-                const opening = tabletPanel !== 'properties';
-                setDesktopLayout({ properties: opening });
-                // Keep the preference enabled without mounting an empty
-                // contextual inspector when no control is selected.
-                if (opening && !retarget && !s.selection.length) return;
-              }
+              if (p === 'properties' && !retarget && !s.selection.length) p = 'rig';
               if (compactViewport || timelineExpanded) setTimelineOpen(false);
               setTabletPanel((current) => (current === p ? null : p));
             }}
@@ -1396,7 +1363,6 @@ export default function App() {
               hideHeader={shownPanel === 'properties' && !retarget}
               exiting={panelPresence.exiting}
               close={() => {
-                if (shownPanel === 'properties') setDesktopLayout({ properties: false });
                 setTabletPanel(null);
               }}
             >

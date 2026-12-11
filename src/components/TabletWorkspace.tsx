@@ -1,3 +1,4 @@
+import { SheetGrip } from './SheetGrip';
 import type { StudioScene } from '../scene/StudioScene';
 import { ActiveLayer } from './PoseActions';
 import { PreviewModel } from './PreviewModel';
@@ -37,11 +38,12 @@ import './tablet-drawer.css';
 export type TabletPanel = 'rig' | 'properties' | 'animations' | 'tools';
 const panels = [
   ['rig', Waypoints, 'Rig'],
-  ['properties', SlidersHorizontal, 'Pose'],
-  ['animations', Library, 'Clips'],
+  ['properties', SlidersHorizontal, 'Adjust'],
+  ['animations', Library, 'Library'],
 ] as const;
 export function TabletWorkspace({
   panel,
+  pose,
   toggle,
   timeline,
   toggleTimeline,
@@ -49,6 +51,7 @@ export function TabletWorkspace({
 }: {
   boxSelect: () => void;
   panel: TabletPanel | null;
+  pose: () => void;
   toggle: (p: TabletPanel) => void;
   timeline: boolean;
   toggleTimeline: () => void;
@@ -227,7 +230,33 @@ export function TabletWorkspace({
         )}
       </div>
       <ActiveLayer />
-      <TabletTransport timeline={timeline} toggleTimeline={toggleTimeline} />
+      <TabletTransport />
+      <nav className="finger-nav" aria-label="Workspace">
+        <button aria-pressed={!panel && !timeline} onClick={pose}>
+          <PersonStanding />
+          Pose
+        </button>
+        <button
+          aria-pressed={panel === 'properties' || panel === 'rig'}
+          onClick={() => toggle(!s.selection.length || s.retargetMode ? 'rig' : 'properties')}
+        >
+          <SlidersHorizontal />
+          {!s.selection.length || s.retargetMode ? 'Rig' : 'Adjust'}
+        </button>
+        <button
+          aria-pressed={timeline}
+          aria-label={timeline ? 'Hide timeline' : 'Show timeline'}
+          aria-controls="touch-timeline"
+          onClick={toggleTimeline}
+        >
+          <ListVideo />
+          Timeline
+        </button>
+        <button aria-pressed={panel === 'animations'} onClick={() => toggle('animations')}>
+          <Library />
+          Library
+        </button>
+      </nav>
     </>
   );
 }
@@ -239,19 +268,13 @@ const TouchRulerTicks = memo(function TouchRulerTicks({
   return marks.map(({ frame, at, major }) => (
     <i
       key={frame}
-      className="touch-ruler-tick"
+      className="finger-ruler-tick"
       data-major={major}
       style={{ left: `${at * 100}%` }}
     />
   ));
 });
-function TabletTransport({
-  timeline,
-  toggleTimeline,
-}: {
-  timeline: boolean;
-  toggleTimeline: () => void;
-}) {
+function TabletTransport() {
   const s = useStudioSelector(
       (s) => ({
         frame: s.frame,
@@ -273,8 +296,8 @@ function TabletTransport({
   const rulerMarks = useMemo(() => touchFrameRuler(end), [end]);
   const { active, labels } = touchRulerLabels(rulerMarks, s.frame, end);
   return (
-    <div className="touch-transport" role="group" aria-label="Playback and keyframes">
-      <div className="touch-history" role="group" aria-label="History">
+    <>
+      <div className="finger-history" role="group" aria-label="History">
         <button aria-label="Undo" onClick={() => studio.undo()}>
           <Undo2 size={20} />
         </button>
@@ -282,86 +305,78 @@ function TabletTransport({
           <Redo2 size={20} />
         </button>
       </div>
-      <div className="touch-playback" role="group" aria-label="Playback">
-        <button aria-label="Previous frame" onClick={() => studio.setFrame(s.frame - 1)}>
-          <ChevronsLeft size={18} />
+      <div className="finger-player" role="group" aria-label="Playback and keyframes">
+        <div className="finger-playback" role="group" aria-label="Playback">
+          <button aria-label="Previous frame" onClick={() => studio.setFrame(s.frame - 1)}>
+            <ChevronsLeft size={18} />
+          </button>
+          <button
+            aria-label={s.playing ? 'Pause animation' : 'Play animation'}
+            aria-pressed={s.playing}
+            disabled={!s.ready}
+            onClick={() => studio.patch({ playing: !s.playing, drafts: {} })}
+          >
+            {s.playing ? (
+              <Pause size={16} fill="currentColor" />
+            ) : (
+              <Play size={16} fill="currentColor" />
+            )}
+          </button>
+          <button aria-label="Next frame" onClick={() => studio.setFrame(s.frame + 1)}>
+            <ChevronsRight size={18} />
+          </button>
+        </div>
+        <output className="finger-frame" aria-label="Frame">
+          {s.frame}
+          <small> / {end}</small>
+        </output>
+        <div className="finger-scrub">
+          <div className="finger-ruler" aria-hidden="true">
+            <TouchRulerTicks marks={rulerMarks} />
+            {labels.map(({ frame, at }) => (
+              <span className="finger-ruler-label" key={frame} style={{ left: `${at * 100}%` }}>
+                {frame}
+              </span>
+            ))}
+            <span
+              className="finger-ruler-label finger-ruler-current"
+              style={{ left: `${active * 100}%` }}
+            >
+              {s.frame}
+            </span>
+          </div>
+          <input
+            type="range"
+            aria-label="Scrub animation"
+            min={0}
+            max={end}
+            step={1}
+            value={s.frame}
+            onChange={(e) => {
+              studio.setFrame(Number(e.target.value));
+            }}
+          />
+        </div>
+        <button
+          className="finger-key"
+          aria-label="Key selected controls"
+          disabled={!s.ready || !s.count}
+          onClick={() => studio.keySelected()}
+        >
+          <Diamond size={18} />
+          <span>Key</span>
         </button>
         <button
-          aria-label={s.playing ? 'Pause animation' : 'Play animation'}
-          aria-pressed={s.playing}
-          disabled={!s.ready}
-          onClick={() => studio.patch({ playing: !s.playing, drafts: {} })}
+          className="finger-auto"
+          aria-label="Auto key"
+          aria-pressed={s.autoKey}
+          onClick={() => studio.patch({ autoKey: !s.autoKey })}
         >
-          {s.playing ? (
-            <Pause size={24} fill="currentColor" />
-          ) : (
-            <Play size={24} fill="currentColor" />
-          )}
-        </button>
-        <button aria-label="Next frame" onClick={() => studio.setFrame(s.frame + 1)}>
-          <ChevronsRight size={18} />
+          <CircleDot size={18} />
+          <span>Auto</span>
         </button>
       </div>
-      <output className="touch-frame" aria-label="Frame">
-        {s.frame}
-        <small> / {end}</small>
-      </output>
-      <div className="touch-scrubber">
-        <div className="touch-ruler" aria-hidden="true">
-          <TouchRulerTicks marks={rulerMarks} />
-          {labels.map(({ frame, at }) => (
-            <span className="touch-ruler-label" key={frame} style={{ left: `${at * 100}%` }}>
-              {frame}
-            </span>
-          ))}
-          <span
-            className="touch-ruler-label touch-ruler-current"
-            style={{ left: `${active * 100}%` }}
-          >
-            {s.frame}
-          </span>
-        </div>
-        <input
-          type="range"
-          aria-label="Scrub animation"
-          min={0}
-          max={end}
-          step={1}
-          value={s.frame}
-          onChange={(e) => {
-            studio.setFrame(Number(e.target.value));
-          }}
-        />
-      </div>
-      <button
-        className="touch-key"
-        aria-label="Key selected controls"
-        disabled={!s.ready || !s.count}
-        onClick={() => studio.keySelected()}
-      >
-        <Diamond size={23} />
-        <span>Key</span>
-      </button>
-      <button
-        className="touch-auto"
-        aria-label="Auto key"
-        aria-pressed={s.autoKey}
-        onClick={() => studio.patch({ autoKey: !s.autoKey })}
-      >
-        <CircleDot size={21} />
-        <span>Auto</span>
-      </button>
-      <button
-        className="touch-timeline-toggle"
-        aria-label={timeline ? 'Hide timeline' : 'Show timeline'}
-        aria-pressed={timeline}
-        aria-controls="touch-timeline"
-        onClick={toggleTimeline}
-      >
-        <ListVideo size={21} />
-        <span>Timeline</span>
-      </button>
-    </div>
+    </>
   );
 }
 export function TabletDrawer({
@@ -393,6 +408,7 @@ export function TabletDrawer({
       data-state={exiting ? 'closing' : 'open'}
       data-editor-overlay
     >
+      <SheetGrip down={close} />
       {!hideHeader && (
         <header>
           <h2 className="context-flair attached-flair">{titles[panel]}</h2>

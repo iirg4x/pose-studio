@@ -1,3 +1,4 @@
+import { SheetGrip } from './SheetGrip';
 import { createPortal } from 'react-dom';
 import { AnimationMirror } from './AnimationMirror';
 import { mirrorDriver } from '../core/liveMirror';
@@ -422,6 +423,9 @@ export const Timeline = memo(function Timeline({
         inert={exiting || undefined}
         data-state={exiting ? 'closing' : 'open'}
       >
+        {!split && close && expand && (
+          <SheetGrip up={expanded ? undefined : expand} down={expanded ? expand : close} />
+        )}
         {/* Touch: keep the editor header quiet; playback and keying stay in the shell transport. */}
         <div
           ref={touchBar}
