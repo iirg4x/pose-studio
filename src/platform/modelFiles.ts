@@ -130,12 +130,17 @@ function geometries(mesh: FbxMesh, skin: Map<FbxModel, number> | null) {
   });
 }
 
-async function fbxModel(data: Uint8Array, kind: 'character' | 'prop', sidecar: Sidecar) {
+/** Auto mode keeps every surface and the rest armature for rebinding in the rig editor. */
+export async function fbxModel(
+  data: Uint8Array,
+  kind: 'character' | 'prop' | 'auto',
+  sidecar: Sidecar = async () => null,
+) {
   const scene = readFbxScene(data),
     meshes = readFbxMeshes(scene),
     textures = new Textures(sidecar),
     root = new Group();
-  if (kind === 'prop') {
+  if (kind !== 'character') {
     if (!meshes.length) throw Error('No meshes found in this file.');
     for (const mesh of meshes)
       for (const part of geometries(mesh, null)) {
@@ -146,13 +151,13 @@ async function fbxModel(data: Uint8Array, kind: 'character' | 'prop', sidecar: S
         m.name = mesh.name;
         root.add(m);
       }
-    return { root, missing: textures.missing };
+    if (kind === 'prop' || scene.rigs.length !== 1) return { root, missing: textures.missing };
   }
   if (scene.rigs.length !== 1)
     throw Error(`Choose a character with one armature (found ${scene.rigs.length}).`);
   const rig = scene.rigs[0],
     skinned = meshes.filter((m) => m.skin?.bones.some((b) => rig.bones.includes(b)));
-  if (!skinned.length) throw Error('The character has no skinned mesh.');
+  if (!skinned.length && kind === 'character') throw Error('The character has no skinned mesh.');
   // Rest matrices carry the file's unit scale on their axes. Dividing it out leaves
   // unit-scale bones positioned in metres, so nothing downstream inherits a 0.01 scale.
   const unit = Math.cbrt(Math.abs(scene.global.determinant())) || 1,
@@ -178,6 +183,7 @@ async function fbxModel(data: Uint8Array, kind: 'character' | 'prop', sidecar: S
     (parent === undefined ? armature : bones[parent]).add(bones[i]);
   });
   root.updateMatrixWorld(true);
+  if (kind === 'auto') return { root, missing: textures.missing };
   const skeleton = new Skeleton(bones);
   for (const mesh of skinned)
     for (const part of geometries(mesh, index)) {

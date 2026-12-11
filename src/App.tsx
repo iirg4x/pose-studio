@@ -59,6 +59,7 @@ import { SequenceSession } from './components/PoseSequence';
 import { AnimationBar } from './components/AnimationBar';
 import { useEditorShortcuts } from './hooks/useEditorShortcuts';
 import type { StudioScene } from './scene/StudioScene';
+const RigWorkspace = lazy(() => import('./rig/RigWorkspace'));
 const AnimationImport = lazy(() =>
   import('./components/AnimationImport').then((module) => ({ default: module.AnimationImport })),
 );
@@ -121,6 +122,7 @@ function Editor() {
     timelinePresence = usePresence(timelineOpen ? true : null),
     shownPanel = panelPresence.value;
 
+  const [rigOpen, setRigOpen] = useState<boolean | null>(null);
   const [assets, setAssets] = useState(false),
     [importing, setImporting] = useState(false),
     [settingsOpen, setSettingsOpen] = useState(false);
@@ -354,7 +356,7 @@ function Editor() {
   }, []);
   const file = useProjectFile(
       s.ready,
-      exporting || recording || characterExport || importing || assets || !!newAction,
+      exporting || recording || characterExport || importing || assets || !!rigOpen || !!newAction,
       async (shouldCancel) => runtime.current?.settled(30000, shouldCancel),
       onRecoverySaved,
     ),
@@ -493,6 +495,7 @@ function Editor() {
     characterExport ||
     importing ||
     assets ||
+    !!rigOpen ||
     !!newAction ||
     !!file.pending ||
     file.busy ||
@@ -540,6 +543,7 @@ function Editor() {
     recording,
     characterExport,
     assets,
+    rigOpen,
     newAction,
     settingsOpen,
     help,
@@ -570,7 +574,7 @@ function Editor() {
     help,
     newAction: !!newAction,
     importing,
-    assets,
+    assets: assets || !!rigOpen,
     settingsOpen,
     openCommands: () => {
       setMenu(true);
@@ -580,7 +584,18 @@ function Editor() {
     save,
     newActionDialog: () => setNewAction('firstPerson'),
   });
-  const controls = retarget ? <CharacterPanel runtime={runtime.current} /> : <ControlList />;
+  const openRig = () => {
+    studio.patch({ playing: false });
+    setTabletPanel(null);
+    setAssets(false);
+    setMenu(false);
+    setRigOpen(true);
+  };
+  const controls = retarget ? (
+    <CharacterPanel openRig={openRig} runtime={runtime.current} />
+  ) : (
+    <ControlList />
+  );
   const inspector = retarget ? (
     <RetargetInspector runtime={runtime.current} />
   ) : (
@@ -631,6 +646,7 @@ function Editor() {
     show: (panel) => {
       setMenu(false);
       const dialogs = {
+        Rig: openRig,
         Importing: setImporting,
         Assets: setAssets,
         CharacterExport: setCharacterExport,
@@ -779,6 +795,7 @@ function Editor() {
               characterExport ||
               importing ||
               assets ||
+              !!rigOpen ||
               !!newAction ||
               file.pending
             }
@@ -1003,8 +1020,20 @@ function Editor() {
         }}
       />
       <ProjectLoading />
+      {rigOpen !== null && (
+        <Suspense
+          fallback={
+            <div className="modal-backdrop" role="status">
+              Opening Rig &amp; Motion...
+            </div>
+          }
+        >
+          <RigWorkspace open={rigOpen} close={() => setRigOpen(false)} />
+        </Suspense>
+      )}
       <ToolOverlay show={assets}>
         <AssetLibrary
+          openRig={openRig}
           runtime={runtime.current}
           close={() => setAssets(false)}
           characterSetup={() => setRetarget(true)}

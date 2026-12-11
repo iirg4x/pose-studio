@@ -25,3 +25,5 @@ Share menu surfaces and 34px rows across the editor. Use 44px rows on touch. Kee
 ## Direct animation editing
 
 Keep selection and timing actions next to the key lanes. Keep curve constraints and numeric edits in one responsive strip. Anchor pinch gestures to the fingers. Frame, Orbit and Fine share one touch tool group in the viewport.
+
+Rig & Motion uses a dedicated 3D view with an adjacent inspector on wide screens and a lower inspector on portrait phones. Pin indicators use cyan, selection and pose keys use amber, and the scrubber stays outside the inspector scroll area. Rig edits change the rest skeleton. Motion edits create a single undoable pose per drag.

@@ -28,7 +28,13 @@ import '../retarget.css';
 
 // Dense rig tools share the editor's inset fields, cyan correspondence accent,
 // muted metadata, Segoe UI typography and 4 px spacing rhythm.
-export function CharacterPanel({ runtime }: { runtime: StudioScene | null }) {
+export function CharacterPanel({
+  runtime,
+  openRig,
+}: {
+  openRig: () => void;
+  runtime: StudioScene | null;
+}) {
   const s = useStudio(),
     w = s.workspace,
     c = w?.characters?.find((c) => c.id === w.activeCharacterId),
@@ -68,6 +74,10 @@ export function CharacterPanel({ runtime }: { runtime: StudioScene | null }) {
         </button>
       </header>
       <div className="character-list">
+        <button disabled={busy} onClick={openRig}>
+          <Workflow size={17} />
+          <span>Rig &amp; Motion</span>
+        </button>
         {w?.characters?.map((target) => (
           <button
             className={target.id === c?.id ? 'selected' : ''}

@@ -1,4 +1,4 @@
-import { Box, FilePlus, FolderOpen, Save, Upload, Video } from 'lucide-react';
+import { Waypoints, Box, FilePlus, FolderOpen, Save, Upload, Video } from 'lucide-react';
 import { studio } from '../core/store';
 import { isTouch as isAndroid, portablePlatform } from '../platform/storage';
 import { isPwaBuild } from '../platform/pwa';
@@ -9,6 +9,7 @@ import type { Menu, MenuItem } from './MenuBar';
 import { interpolationChoicesFor } from './interpolationOptions';
 
 type EditorDialog =
+  | 'Rig'
   | 'Importing'
   | 'Assets'
   | 'CharacterExport'
@@ -120,6 +121,7 @@ export function editorMenus({
         { icon: FolderOpen, label: 'Open project…', run: () => void open(), disabled: !s.ready },
         { icon: Save, label: 'Save project', shortcut: 'Ctrl S', run: save, disabled: !s.ready },
         'separator',
+        { icon: Waypoints, label: 'Rig & Motion', run: () => show('Rig'), disabled: !s.ready },
         {
           icon: FolderOpen,
           label: 'Import animation…',

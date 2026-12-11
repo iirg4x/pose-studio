@@ -386,6 +386,21 @@ Loop adds a final interval back to the first pose. Ping-pong retraces the same i
 Insert writes ordinary keys on the editable layer in one undo step, replacing matching keys
 at the step frames. Keep the draft temporary and scoped to the active clip.
 
+### Rig & Motion
+
+Open this workspace from the application menu, Project assets or Character setup. Keep
+the original project and the custom rig separate. Back returns to the studio and
+reopening the workspace resumes the current rig. Save writes an editable .poserig
+file with the source mesh. Export writes a rest skin from Rig or a baked GLB from Motion.
+
+Use the shared dock surface, compact tool strip and square transport. Reserve a right
+inspector on wide screens and a scrollable lower inspector on portrait phones.
+Keep the pose scrubber visible while the inspector scrolls. A tap selects a joint.
+A drag edits its rest position in Rig or commits one pose in Motion. Dragging
+the mesh in Motion picks the joint from the weights under the pointer. Use cyan for
+pins and amber for the active joint and authored keys. Orbit locks out joint edits.
+Expose the same selection and XYZ adjustments without a precision pointer.
+
 ## 11. Motion, performance and continuity
 
 | Token/behavior     | Requirement                                             |

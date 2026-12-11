@@ -1,0 +1,618 @@
+.rig-workspace {
+  --hit: var(--control-height);
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  color: var(--text);
+  background: var(--canvas);
+  font:
+    13px/1.4 'Segoe UI',
+    system-ui,
+    sans-serif;
+  user-select: none;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+.rig-workspace button,
+.rig-workspace select,
+.rig-workspace input[type='number'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--hit);
+  height: var(--hit);
+  flex-shrink: 0;
+  border-radius: var(--radius-control);
+  border: 0;
+  color: var(--text);
+  background: var(--raised);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  padding: 0 10px;
+  transition:
+    background 0.14s ease,
+    color 0.14s ease;
+}
+.rig-workspace :is(button, select) {
+  cursor: pointer;
+}
+.rig-workspace button[aria-label]:not(.rig-key):has(> svg:only-child) {
+  padding: 0;
+}
+.rig-workspace svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.rig-workspace button:disabled {
+  opacity: 0.44;
+  cursor: default;
+}
+.rig-workspace :is(button, select, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.rig-workspace button[aria-pressed='true'],
+.rig-workspace .rig-continue {
+  background: var(--selection);
+  color: var(--accent);
+}
+.rig-workspace button.rig-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.rig-head,
+.rig-time,
+.rig-transport,
+.rig-info,
+.rig-tools,
+.rig-row,
+.rig-xyz,
+.rig-scale,
+.rig-inspector h3,
+.rig-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.rig-head {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-dock);
+  gap: 4px;
+}
+.rig-head button,
+.rig-tools button,
+.rig-transport button,
+.rig-time > button {
+  background: transparent;
+  color: var(--secondary);
+}
+.rig-head strong {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 14px 0 4px;
+}
+.rig-head .rig-open {
+  background: var(--raised);
+  color: var(--text);
+}
+.rig-name,
+.rig-info span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--secondary);
+  flex: 1;
+  min-width: 0;
+}
+.rig-divider,
+.rig-tools span {
+  height: 16px;
+  width: 1px;
+  background: var(--border);
+  margin: 0 6px;
+}
+.rig-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 24vw, 348px);
+}
+.rig-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.rig-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 36%, var(--raised), var(--canvas) 88%);
+}
+.rig-stage canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.rig-stage canvas[aria-hidden] {
+  pointer-events: none;
+}
+.rig-tools {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  gap: 1px;
+  padding: 3px;
+  border-radius: var(--radius-group);
+  background: var(--surface-dock);
+  border: 1px solid var(--border-subtle);
+}
+.rig-tools button {
+  font-size: 12px;
+  text-transform: capitalize;
+}
+.rig-hint {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface-quick);
+  border-radius: var(--radius-group);
+  padding: 6px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--secondary);
+}
+.rig-info,
+.rig-time {
+  background: var(--surface-dock);
+  border-top: 1px solid var(--border-subtle);
+  padding: 10px 16px;
+  gap: 12px;
+}
+.rig-info {
+  font-size: 12px;
+  min-height: 52px;
+  color: var(--secondary);
+}
+.rig-transport {
+  gap: 2px;
+}
+.rig-workspace .rig-key {
+  color: var(--amber);
+  background: var(--raised);
+}
+.rig-key:disabled:has(svg[fill='currentColor']) {
+  opacity: 1;
+}
+.rig-time output {
+  font-variant-numeric: tabular-nums;
+  min-width: 7ch;
+  text-align: center;
+}
+.rig-time output span {
+  color: var(--secondary);
+}
+.rig-track {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  height: var(--hit);
+}
+.rig-workspace input[type='range'] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  cursor: pointer;
+  height: var(--hit);
+  background: transparent;
+  touch-action: none;
+  accent-color: var(--accent);
+  padding: 0;
+  border: 0;
+}
+.rig-track input[type='range'] {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+}
+.rig-track input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 5px;
+  height: 24px;
+  background: var(--accent);
+  border-radius: var(--radius-shared);
+}
+.rig-track input[type='range']::-moz-range-thumb {
+  width: 5px;
+  height: 24px;
+  background: var(--accent);
+  border: 0;
+}
+.rig-ticks {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 50%;
+  height: 2px;
+  background: var(--border);
+}
+.rig-ticks i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -40%) rotate(45deg);
+  background: var(--amber);
+  box-shadow: 0 0 0 1px var(--canvas);
+}
+.rig-sidebar {
+  min-height: 0;
+  border-left: 1px solid var(--border-subtle);
+  background: var(--surface-dock);
+}
+.rig-inspector {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+.rig-inspector nav {
+  display: flex;
+  flex: none;
+  margin: 12px 16px 0;
+  background: var(--canvas);
+  padding: 3px;
+  gap: 4px;
+  border-radius: var(--radius-group);
+}
+.rig-inspector nav button {
+  flex: 1;
+  color: var(--secondary);
+  background: transparent;
+}
+.rig-fields {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  min-height: 0;
+}
+.rig-fields section {
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+}
+.rig-fields section + section {
+  border-top: 1px solid var(--border-subtle);
+}
+.rig-fields p,
+.rig-confirm p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--secondary);
+  margin: 0;
+}
+.rig-inspector h3 {
+  margin: 0;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.rig-inspector h3 span {
+  font-size: 12px;
+  color: var(--secondary);
+  font-weight: 400;
+}
+.rig-workspace select,
+.rig-workspace input[type='number'] {
+  min-width: 0;
+  width: 100%;
+  flex: 1;
+  background: var(--inset);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  text-overflow: ellipsis;
+}
+.rig-workspace select {
+  appearance: auto;
+  padding: 0 6px;
+}
+.rig-workspace input[type='number'] {
+  appearance: textfield;
+  padding: 0 4px;
+  font-size: 12px;
+  text-align: center;
+}
+.rig-workspace input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.rig-xyz label {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.rig-slider {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 70px 1fr 44px;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.rig-workspace .rig-slider input[type='range'] {
+  appearance: none;
+  background-size: 100% 3px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.rig-slider input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.rig-slider input[type='range']::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+}
+.rig-slider + .rig-slider {
+  margin-top: -8px;
+}
+.rig-slider output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.rig-workspace button.rig-check {
+  font-size: 12px;
+  font-weight: 500;
+}
+.rig-scale {
+  font-size: 11px;
+  color: var(--secondary);
+}
+.rig-scale i {
+  height: 6px;
+  flex: 1;
+  background: linear-gradient(to right, #172433, #18b8d4, #ffca69);
+  border-radius: var(--radius-group);
+}
+.rig-error {
+  position: absolute;
+  left: 50%;
+  top: 15%;
+  transform: translateX(-50%);
+  background: var(--panel);
+  border: 1px solid var(--red);
+  border-radius: var(--radius-dialog);
+  padding: 12px;
+  width: max-content;
+  max-width: 90%;
+  overflow-wrap: anywhere;
+}
+.rig-confirm {
+  position: absolute;
+  inset: 0;
+  background: #0006;
+  display: grid;
+  place-items: center;
+}
+.rig-confirm > div {
+  width: min(344px, 94%);
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  background: var(--panel);
+  border-radius: var(--radius-dialog);
+  border: 1px solid var(--border);
+}
+@media (hover: hover) {
+  .rig-workspace button:not(:disabled):hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+  .rig-workspace button.rig-primary:not(:disabled):hover {
+    background: var(--accent-hover);
+    color: var(--accent-ink);
+  }
+}
+@media (pointer: coarse) {
+  .rig-workspace {
+    --hit: var(--touch-target);
+  }
+  .rig-head,
+  .rig-time {
+    padding: 4px 8px;
+    gap: 3px;
+  }
+  .rig-time {
+    flex-wrap: wrap;
+  }
+  .rig-track {
+    flex-basis: 100%;
+    order: -1;
+    margin: 0 9px;
+  }
+  .rig-time output {
+    margin-right: auto;
+  }
+  .rig-head button.rig-primary,
+  .rig-transport button.rig-primary {
+    border: 5px solid transparent;
+    background-clip: padding-box;
+  }
+}
+@media (max-width: 920px) {
+  .rig-body {
+    grid-template-columns: minmax(0, 1fr) 290px;
+  }
+  .rig-fields section {
+    padding: 12px;
+  }
+  .rig-inspector nav {
+    margin: 8px 12px 0;
+  }
+  .rig-head strong {
+    font-size: 13px;
+    margin-right: 6px;
+  }
+  .rig-tools {
+    top: 6px;
+    left: 6px;
+  }
+  .rig-tools button {
+    padding: 0 7px;
+  }
+  .rig-time {
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 4px 8px;
+  }
+  .rig-time output {
+    margin-right: auto;
+  }
+  .rig-track {
+    flex-basis: 100%;
+    order: -1;
+    margin: 0 9px;
+  }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .rig-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) min(36dvh, 344px);
+  }
+  .rig-sidebar {
+    border: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .rig-fields section {
+    padding: 10px 14px;
+    gap: 7px;
+  }
+  .rig-inspector nav {
+    margin: 5px 12px 0;
+  }
+  .rig-info {
+    min-height: 36px;
+    padding: 5px 10px;
+  }
+}
+@media (max-width: 720px) {
+  .rig-head .rig-open {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  .rig-head strong,
+  .rig-divider,
+  .rig-head .rig-primary span {
+    display: none;
+  }
+  .rig-head .rig-primary {
+    padding: 0;
+  }
+  .rig-head {
+    gap: 0;
+    padding: 3px 4px;
+  }
+  .rig-name {
+    font-size: 12px;
+  }
+  .rig-time .rig-key {
+    padding: 0 6px;
+  }
+  .rig-time output {
+    font-size: 12px;
+  }
+  .rig-tools button {
+    font-size: 11px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .rig-body {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+  .rig-head,
+  .rig-time {
+    padding: 0 4px;
+  }
+  .rig-track {
+    height: 28px;
+  }
+  .rig-track input[type='range'] {
+    height: 28px;
+  }
+  .rig-hint {
+    display: none;
+  }
+  .rig-fields section {
+    padding: 8px;
+    gap: 6px;
+  }
+  .rig-slider {
+    grid-template-columns: 58px minmax(0, 1fr) 35px;
+  }
+  .rig-tools {
+    left: 3px;
+    top: 3px;
+  }
+}
+@media (max-width: 365px) {
+  .rig-workspace {
+    --hit: 44px;
+  }
+  .rig-head .rig-open svg {
+    display: none;
+  }
+  .rig-head .rig-open {
+    padding: 0 4px;
+  }
+  .rig-tools button {
+    padding: 0 5px;
+  }
+
+  .rig-head .rig-name {
+    display: none;
+  }
+  .rig-head .rig-open {
+    margin-left: auto;
+  }
+  .rig-time {
+    padding: 1px 2px;
+    gap: 0;
+  }
+  .rig-time .rig-key {
+    font-size: 11px;
+    padding: 0 2px;
+  }
+  .rig-time output {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rig-workspace button {
+    transition: none;
+  }
+}

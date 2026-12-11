@@ -2,6 +2,7 @@ import { importModel, missingTextures } from '../platform/imports';
 import { useState } from 'react';
 import {
   Box,
+  Waypoints,
   PersonStanding,
   Clapperboard,
   Plus,
@@ -23,11 +24,13 @@ export function AssetLibrary({
   runtime,
   close,
   characterSetup,
+  openRig,
   animationImport,
 }: {
   runtime: StudioScene | null;
   close: () => void;
   characterSetup: () => void;
+  openRig: () => void;
   animationImport: () => void;
 }) {
   const s = useStudioChrome({ frame: 'none', edits: 'live' }),
@@ -152,6 +155,12 @@ export function AssetLibrary({
         </p>
       )}
       <div className="asset-scroll">
+        <button className="asset-builtin" disabled={!!busy} onClick={openRig}>
+          <Waypoints size={18} />
+          <span>
+            Rig &amp; Motion<small>Open a mesh, build a rig and animate</small>
+          </span>
+        </button>
         <h4>Built-in props</h4>
         <button
           className="asset-builtin"
