@@ -255,6 +255,10 @@ function TabletTransport({
         a.autoKey === b.autoKey,
     ),
     end = s.end;
+  const intervals = Math.min(4, end);
+  const rulerMarks = Array.from({ length: intervals + 1 }, (_, index) =>
+    intervals > 0 ? Math.round((index * end) / intervals) : 0,
+  );
   return (
     <div className="touch-transport" role="group" aria-label="Playback and keyframes">
       <div className="touch-history" role="group" aria-label="History">
@@ -290,6 +294,11 @@ function TabletTransport({
         <small> / {end}</small>
       </output>
       <div className="touch-scrubber">
+        <div className="touch-ruler" aria-hidden="true">
+          {rulerMarks.map((frame) => (
+            <span key={frame}>{frame}</span>
+          ))}
+        </div>
         <input
           type="range"
           aria-label="Scrub animation"

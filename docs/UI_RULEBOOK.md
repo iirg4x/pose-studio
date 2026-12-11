@@ -1,6 +1,6 @@
 # Pose Studio UI rule book
 
-Version 2 · 14 October 2026
+Version 3 · 11 December 2026
 
 This is the design contract for desktop, tablet, phone, Android and the installed web app. It preserves the approved A controller ribbon and control inspector, with the C timeline layout and the Tablet Reference Control properties styling and colors. Every panel uses that same approved control-properties visual language; the current implementation is not the visual authority. Quick, menu, dialog and touch/floating panel backgrounds use **70% background alpha** (30% transparency) from the shared dark surface token. Fine-pointer desktop Properties and timeline docks are the explicit exception: they reserve scene space and use the opaque shared `--surface-dock` panel token. Inner timeline bands use only an **8% tint** over their single root surface; Transform follows the same flat inspector-section treatment without a separate inset shell. The scene fills the available workspace cell, and touch/coarse docking remains contextual and full-screen.
 
@@ -341,6 +341,12 @@ The canvas/background continues behind any OS safe area. Protect interactive tar
 
 Do not stretch a portrait layout to fit landscape or shrink desktop controls to touch size. Never remove access to a feature solely because the device is smaller. Responsive tabs and overflow disclosures are allowed when their purpose is clear and the feature remains reachable. Width changes may relocate or disclose groups; they do not silently discard their functionality.
 
+### 10.1 Compact portrait workspace
+
+The portrait phone reference changes the workspace chrome, not its commands or the saved project. The clip selector and Panels / tools share the first row. Project status and the single active-layer selector share the second. View remains in Panels / tools; there is no extra permanent View button. The Layers popover starts below its own selector with a subdued selected row and independent Pose layer and Keyed layer actions. Keep existing layer names, types and availability.
+
+The inset transport has one native scrubber with visual ruler marks above the existing playback, frame and key commands. The contextual ribbon prefers the space immediately above the tray when that does not cover the selection or gizmo. Otherwise use the existing nearby or compact placement. This portrait chrome uses an 18px outer radius and opaque slate fills from the existing palette; the Play face is circular, not part of a joined visual shell. Joined controls, popovers, detailed inspectors and other layouts keep the shared shape rules. Keep real 44px touch targets and reserve safe-area space around the tray. The reference rig and its pose are illustrative; do not change the actual scene or framing to reproduce them.
+
 ## 11. Motion, performance and continuity
 
 | Token/behavior     | Requirement                                             |
@@ -373,6 +379,8 @@ Build shared Button, JoinedGroup, Field, Menu, Panel and Dialog behaviors before
 
 Do not fix a local inconsistency with another global `!important` layer or a final appended CSS override. Remove or migrate the conflicting rule when changing that component. Keep a single overlay positioning/focus system and a single viewport-bounds source. Preserve user project data and playback while making presentation changes.
 
+Before changing the layout of a new window, dialog or panel, create a reference-based ImageGen restyle from its current view (or a complete brief for a not-yet-existing window). Compare it to the established palette, preserve every real action, and use that concept as the layout reference. Validate the implemented window itself afterward; an image is not a runtime test.
+
 Any intentional exception records the component, reason and new shared rule here. A later design change updates the visual reference at the same time. Do not update this document merely to justify an accidental regression.
 
 ## 13. Review gate
@@ -381,10 +389,10 @@ Before accepting a UI change, inspect the rendered app, not only source or gener
 
 ### Geometry and readability
 
-- [ ] Every outer radius resolves to `--radius-shared`; shared edges are square.
+- [ ] Outer radii resolve to `--radius-shared` except the compact portrait chrome in §10.1; shared edges are square.
 - [ ] First/middle/last, vertical, grid and split-button selected/hover/focus states preserve the group silhouette.
-- [ ] No round Play button appears inside a joined transport cluster.
-- [ ] Floating/touch panel backgrounds, including timeline, transport and ruler, use `rgb(18 29 40 / 70%)` (30% transparency); fine-pointer desktop dock roots use opaque `--surface-dock`. Inner timeline bands use only an 8% tint over their single root and Transform keeps the flat inspector-section treatment. Verify composited contrast where transparency is used while keeping control-properties content, labels, fields, keys, curves, handles and track boundaries opaque and readable.
+- [ ] No round Play button appears inside a joined transport cluster; the independent portrait Play face in §10.1 is not a joined cell.
+- [ ] Floating/touch panel backgrounds, except the portrait chrome in §10.1, use `rgb(18 29 40 / 70%)` (30% transparency); fine-pointer desktop dock roots use opaque `--surface-dock`. Inner timeline bands use only an 8% tint over their single root and Transform keeps the flat inspector-section treatment. Verify composited contrast where transparency is used while keeping control-properties content, labels, fields, keys, curves, handles and track boundaries opaque and readable.
 - [ ] Text, keyframes, handles and focus rings remain opaque and legible.
 - [ ] Long names, large text/zoom and translated-length labels do not eject controls off-screen.
 

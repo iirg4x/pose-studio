@@ -50,70 +50,116 @@ html.android body {
       visibility 0s var(--motion-quick);
   }
   :root.android .app {
-    --touch-edge: 8px;
+    --touch-edge: clamp(8px, 3vw, 14px);
     --phone-gap: 8px;
-    --phone-top: calc(var(--phone-gap) + env(safe-area-inset-top));
-    --phone-left: calc(var(--phone-gap) + env(safe-area-inset-left));
-    --phone-right: calc(var(--phone-gap) + env(safe-area-inset-right));
+    --phone-top: calc(12px + env(safe-area-inset-top));
+    --phone-left: calc(var(--touch-edge) + env(safe-area-inset-left));
+    --phone-right: calc(var(--touch-edge) + env(safe-area-inset-right));
+    --phone-bottom: calc(8px + env(safe-area-inset-bottom));
     --phone-tabs: 0px;
-    --phone-transport: 80px;
+    --phone-project-width: 92px;
+    --phone-row-2: calc(var(--phone-top) + var(--touch-target) + var(--phone-gap));
+    --phone-tray-height: 96px;
+    --phone-surface-radius: 18px;
+    --phone-sheet-max: calc(var(--screen-h) - var(--phone-transport) - 120px);
+    --timeline-bottom: var(--phone-transport);
     --touch-timeline: calc(var(--screen-h) * 0.28);
-    --phone-sheet-max: calc(var(--screen-h) - var(--phone-tabs) - var(--phone-transport) - 112px);
-    --timeline-bottom: calc(var(--phone-tabs) + var(--phone-transport));
+  }
+  :root.android .app:has(> .titlebar .update-indicator) {
+    --phone-project-width: calc(92px + var(--touch-target));
   }
   :root.android .app.timeline-expanded {
-    --touch-timeline: calc(var(--screen-h) - var(--phone-tabs) - 116px - env(safe-area-inset-top));
+    --touch-timeline: max(
+      160px,
+      calc(var(--screen-h) - var(--phone-transport) - var(--phone-row-2) - 52px)
+    );
   }
 
-  /* Row 1: menu and save state, active layer, view settings. */
-  :root.android .app > .titlebar {
-    top: var(--phone-top);
+  /* Clip and tools occupy the first row; project and active layer share the second. */
+  :root.android .app > .titlebar.titlebar {
+    top: var(--phone-row-2);
     left: var(--phone-left);
-    height: 40px;
-    width: 104px;
-    max-width: 104px;
+    width: var(--phone-project-width);
+    height: var(--touch-target);
+    max-width: none;
     gap: 0;
     padding-inline: 0;
   }
-  :root.android .app > .titlebar .brand {
-    height: 36px;
+  :root.android .app > .titlebar .save-indicator {
+    display: grid;
+    place-items: center;
+    flex: 1;
+    height: 24px;
+    margin: 0;
+    border-inline-start: 1px solid var(--border-subtle);
   }
-  :root.android .app > .titlebar .brand span {
-    font-size: 14px;
+  :root.android .app > .titlebar :is(.update-indicator, .pwa-update-indicator) {
+    width: var(--touch-target);
+    height: var(--touch-target);
+    min-width: var(--touch-target);
+    margin: 0;
+    padding: 0;
   }
-  :root.android .app > .titlebar .project-title {
+  :root.android .app > .titlebar .update-indicator span {
     display: none;
+  }
+  :root.android .app > .titlebar .brand > svg {
+    width: 20px;
+    height: 20px;
   }
   :root.android .app .touch-view-toggle {
-    top: calc(var(--phone-top) + 44px);
-    right: var(--phone-right);
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    justify-content: center;
-  }
-  :root.android .app .touch-view-toggle span {
+    /* View is already a command in Panels and tools. */
     display: none;
   }
-  :root.android .app.sheet-open .touch-view-toggle {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
+  :root.android .app > .active-layer-control:not(.timeline *) {
+    top: var(--phone-row-2);
+    left: calc(var(--phone-left) + var(--phone-project-width) + var(--phone-gap));
+    right: var(--phone-right);
   }
-  :root.android .app > .active-layer-control,
-  :root.android .app .workspace > .active-layer-control,
-  :root.android .app .active-layer-control:not(.timeline *) {
-    top: var(--phone-top);
-    right: calc(var(--phone-right) + 52px);
-    left: auto;
+  :root.android .app > .active-layer-control:not(.timeline *) .active-layer-trigger {
+    width: 100%;
+    max-width: none;
+    height: var(--touch-target);
+    justify-content: flex-start;
+    padding: 0 12px;
   }
-  :root.android .app .active-layer-control:not(.timeline *) .active-layer-trigger {
-    height: 40px;
-    max-width: min(240px, calc(var(--screen-w) - var(--phone-left) - var(--phone-right) - 164px));
-    font-size: 13px;
+  :root.android .app .active-layer-trigger > strong {
+    flex: 1 1 auto;
+    font-size: 14px;
   }
   :root.android .app .timeline .active-layer-control {
     display: none;
+  }
+  :root.android
+    .app
+    :is(
+      .titlebar.titlebar,
+      .touch-clip-context,
+      .touch-workspace-menu-trigger,
+      .active-layer-trigger
+    ) {
+    border-color: transparent;
+    border-radius: var(--phone-surface-radius);
+    background: var(--raised);
+    box-shadow: none;
+  }
+  :root.android .app > .titlebar .brand.brand {
+    border-radius: var(--phone-surface-radius);
+  }
+  :root.android
+    .app
+    :is(.touch-clip-context, .touch-workspace-menu-trigger, .active-layer-trigger)
+    > svg {
+    flex: none;
+  }
+  :root.android
+    .app
+    :is(
+      .touch-clip-context,
+      .touch-workspace-menu-trigger,
+      .active-layer-trigger
+    )[aria-expanded='true'] {
+    background: var(--hover);
   }
 
   /* Row 2: the tool strip, icon-only. */
@@ -187,39 +233,103 @@ html.android body {
     gap: 2px;
   }
 
-  /* Transport: one slim bar above the tabs. */
+  /* One inset tray: ruler first, playback and key actions below it. */
   :root.android .app .touch-transport {
-    right: 0;
-    bottom: 0;
-    left: 0;
-    max-width: none;
-    height: var(--phone-transport);
-    padding: 4px 6px 28px;
-    gap: 0;
+    right: var(--phone-right);
+    bottom: var(--phone-bottom);
+    left: var(--phone-left);
+    height: var(--phone-tray-height);
+    align-items: end;
+    justify-content: space-between;
+    padding: 0 clamp(4px, 2vw, 12px) 6px;
+    border: 0;
+    border-radius: var(--phone-surface-radius);
+    background: var(--panel);
+    box-shadow: none;
     transform: none;
-    border-width: 1px 0 0;
-    border-radius: 0;
-    justify-content: center;
+  }
+  :root.android .app .touch-playback > button + button {
+    border-inline-start: 0;
+  }
+  :root.android .app .touch-playback > button:nth-child(2) {
+    border-radius: 50%;
+    background: var(--raised);
+  }
+  :root.android .app .touch-playback > button:nth-child(2):hover:not(:disabled) {
+    background: var(--hover);
   }
   :root.android .app .touch-transport > button {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
-  }
-  :root.android .app .touch-transport > button:first-child {
-    order: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
   }
   :root.android .app .touch-transport > button span {
     display: none;
   }
-  :root.android .app .touch-scrubber {
-    right: 6px;
-    bottom: 0;
-    left: 6px;
-    width: auto;
+  :root.android .app .touch-transport .touch-scrubber {
     max-width: none;
+    top: 0;
+    bottom: auto;
+    left: 12px;
+    right: 12px;
     height: 44px;
+  }
+  :root.android .app .touch-transport .touch-scrubber input {
+    top: 0;
+    bottom: auto;
+    width: 100%;
+  }
+  :root.android .app .touch-scrubber input::-webkit-slider-runnable-track {
+    height: 1px;
+  }
+  :root.android .app .touch-scrubber input::-moz-range-track {
+    height: 1px;
+  }
+  :root.android .app .touch-scrubber input::-webkit-slider-thumb {
+    margin-top: -7px;
+    width: 15px;
+    height: 15px;
+    min-width: 0;
+    min-height: 0;
+    border: 0;
+    background: var(--accent);
+    box-shadow: none;
+  }
+  :root.android .app .touch-scrubber input::-moz-range-thumb {
+    width: 15px;
+    height: 15px;
+    min-width: 0;
+    min-height: 0;
+    border: 0;
+    background: var(--accent);
+  }
+  :root.android .app .touch-ruler {
+    display: flex;
+    justify-content: space-between;
+    position: absolute;
+    top: 3px;
+    left: 8px;
+    right: 8px;
+    color: var(--secondary);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  :root.android .app .touch-ruler::after {
+    content: '';
+    position: absolute;
+    top: 15px;
+    left: 0;
+    right: 0;
+    height: 5px;
+    background: repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 5%);
+  }
+  :root.android .app .touch-transport .touch-frame {
+    min-width: 24px;
+    width: auto;
+    flex: 1 1 auto;
+    padding-inline: 3px;
+    font-size: 14px;
   }
   :root.android .app.timeline-open .touch-transport {
     display: flex;
@@ -306,11 +416,12 @@ html.android body {
     overflow: auto;
   }
   :root.android .app .touch-clip-context {
-    top: calc(var(--phone-top) + 52px);
+    top: var(--phone-top);
     left: var(--phone-left);
-    width: 160px;
-    height: 44px;
-    min-height: 44px;
+    right: calc(var(--phone-right) + var(--touch-target) + var(--phone-gap));
+    width: auto;
+    height: var(--touch-target);
+    min-height: var(--touch-target);
   }
   :root.android .app .touch-workspace-menu-root {
     top: var(--phone-top);
@@ -678,17 +789,6 @@ html.android body {
   }
 }
 
-/* The two compact context rows must remain a real grid at the narrowest phone width.
- * Each row keeps an 8px gutter instead of allowing the clip and tools surfaces to overlap. */
-@media (max-width: 340px) and (min-height: 541px) {
-  :root.android .app .touch-clip-context {
-    width: 128px;
-  }
-  :root.android .app .touch-workspace-menu-trigger {
-    width: 44px;
-  }
-}
-
 /* Shared by both phone orientations: sheets keep their phone bounds whether or not the
  * pose actions are showing, and the transform menus open under the tool strip. */
 @media (max-width: 700px), (max-height: 540px) {
@@ -822,7 +922,7 @@ html.android body {
   }
   /* Bars hug their controls. */
   :root.android .app {
-    --phone-transport: 80px;
+    --phone-transport: var(--phone-transport-reserved, 80px);
     --phone-tabs: 0px;
   }
   :root.android .app .touch-panel-rail button {
@@ -836,7 +936,7 @@ html.android body {
     padding: 2px;
   }
   :root.android .app .touch-transport {
-    height: var(--phone-transport);
+    height: var(--phone-tray-height, var(--phone-transport));
   }
   :root.android .app .touch-scrubber {
     height: 44px;
@@ -969,6 +1069,61 @@ html.android body {
     min-height: var(--pc);
     font-size: 14px;
   }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  :root.android .app {
+    --phone-transport-reserved: calc(
+      var(--phone-tray-height) + var(--phone-bottom) + var(--phone-gap)
+    );
+  }
+
+  :root.android .app .controller-overlay-layer > .controller-ribbon[data-ribbon-density='full'] {
+    width: calc(100% - var(--phone-left) - var(--phone-right));
+    max-width: 460px;
+    padding: 8px;
+    border-color: transparent;
+    border-radius: var(--phone-surface-radius);
+    background: var(--panel);
+    box-shadow: none;
+  }
+  :root.android .app .controller-ribbon[data-anchor-side='dock']::after {
+    content: none;
+  }
+  :root.android .app .controller-ribbon[data-ribbon-density='full'] .pose-action-context {
+    padding-inline: 4px;
+    border: 0;
+  }
+  :root.android .app .controller-ribbon[data-ribbon-density='full'] .controller-ribbon-primary {
+    grid-template-columns: minmax(108px, 1fr) minmax(0, 2fr);
+  }
+  :root.android
+    .app
+    .controller-ribbon[data-ribbon-density='full']
+    .controller-ribbon-modes
+    > button {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 44px;
+  }
+  :root.android .app .controller-ribbon[data-ribbon-density='full'] .controller-ribbon-commands {
+    border: 0;
+    gap: 1px;
+    grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
+  }
+  :root.android
+    .app
+    .controller-ribbon[data-ribbon-density='full']
+    .controller-ribbon-command-group
+    > button {
+    border: 0;
+    border-radius: var(--radius-control);
+  }
+}
+
+/* The ruler is a portrait transport treatment, not a second scrubber. */
+.touch-ruler {
+  display: none;
 }
 
 /* Phone type scale keeps labels compact while editable values remain 16px. */
