@@ -1,0 +1,507 @@
+/* Popovers share their typography, rhythm and feedback. Placement belongs to the trigger. */
+:root {
+  --menu-row: 34px;
+  --menu-radius: 14px;
+  --menu-pad: 6px;
+  --menu-edge: color-mix(in srgb, var(--secondary) 18%, transparent);
+  --menu-shadow: 0 12px 36px rgb(0 0 0 / 0.28), 0 2px 8px rgb(0 0 0 / 0.18);
+}
+:root.android {
+  --menu-row: 44px;
+  --menu-pad: 8px;
+}
+:root
+  body
+  :is(
+    .menubar-dropdown,
+    .desktop-command-menu,
+    .transform-popover,
+    .active-layer-menu,
+    .library-popover,
+    .animation-context-menu,
+    .file-menu,
+    .keyframe-menu,
+    .track-options-menu,
+    .attachment-popover,
+    .curve-view-menu,
+    .touch-workspace-menu,
+    .timeline-more-portal,
+    .keyframe-settings,
+    .loop-panel,
+    .animation-mirror-panel,
+    .controller-ribbon-more-panel,
+    .viewport-bottom.view-options-open
+  ) {
+  background: var(--surface-menu);
+  border: 1px solid var(--menu-edge);
+  border-radius: var(--menu-radius);
+  box-shadow: var(--menu-shadow);
+  color: var(--text);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+:root
+  body
+  :is(
+    .menubar-dropdown,
+    .desktop-command-menu,
+    .animation-context-menu,
+    .keyframe-menu,
+    .track-options-menu,
+    .curve-view-menu,
+    .file-menu,
+    .transform-popover,
+    .active-layer-menu,
+    .touch-workspace-menu,
+    .attachment-popover
+  ) {
+  padding: var(--menu-pad);
+}
+:root
+  body
+  :is(
+    .desktop-command-menu,
+    .menubar-dropdown,
+    .animation-context-menu,
+    .file-menu,
+    .keyframe-menu,
+    .track-options-menu,
+    .attachment-options,
+    .curve-view-menu,
+    .touch-workspace-menu,
+    .transform-popover,
+    .active-layer-menu,
+    .command-results,
+    .viewport-bottom.view-options-open
+  )
+  button {
+  min-height: var(--menu-row);
+  gap: 9px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: var(--radius-shared);
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 480;
+  line-height: 1.35;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+:root
+  body
+  :is(
+    .menubar-dropdown,
+    .desktop-command-menu,
+    .animation-context-menu,
+    .file-menu,
+    .transform-popover,
+    .active-layer-menu,
+    .keyframe-menu,
+    .curve-view-menu,
+    .touch-workspace-menu,
+    .track-options-menu,
+    .attachment-options,
+    .command-results,
+    .viewport-bottom.view-options-open
+  )
+  button:is(
+    [aria-checked='true'],
+    [aria-selected='true'],
+    [aria-pressed='true'],
+    [aria-expanded='true'],
+    .highlighted
+  ) {
+  background: var(--selection);
+  color: var(--text);
+  box-shadow: none;
+}
+:root
+  body
+  :is(
+    [role='menu'],
+    .menubar,
+    .desktop-command-menu,
+    .active-layer-menu,
+    .file-menu,
+    .command-results,
+    .attachment-options,
+    .viewport-bottom.view-options-open
+  )
+  button:enabled:is(:hover, :focus-visible) {
+  background: var(--hover);
+  color: var(--text);
+}
+:root
+  body
+  :is(
+    [role='menu'],
+    .desktop-command-menu,
+    .file-menu,
+    .library-panel,
+    .library-heading,
+    .active-layer-menu,
+    .animation-library-tabs
+  )
+  button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+:root
+  body
+  :is(
+    [role='menu'],
+    .desktop-command-menu,
+    .file-menu,
+    .active-layer-menu,
+    .viewport-bottom.view-options-open
+  )
+  button
+  > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--secondary);
+}
+:root
+  body
+  :is([role='menu'], .desktop-command-menu, .file-menu, .active-layer-menu)
+  button:is([aria-pressed='true'], [aria-checked='true'], [aria-expanded='true'])
+  svg {
+  color: var(--accent);
+}
+:root body :is([role='menu'], .file-menu, .desktop-command-menu) :is(kbd, .shortcut) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  font: inherit;
+  font-size: 11px;
+  color: var(--secondary);
+  margin-left: auto;
+  padding: 0 2px;
+}
+:root body :is([role='menu'], .file-menu, .desktop-command-menu) hr {
+  height: 1px;
+  background: var(--menu-edge);
+  border: 0;
+  margin: 5px 8px;
+  flex: none;
+}
+:root body :is([role='menu'], .file-menu, .animation-context-menu) button.danger,
+:root body [role='menu'] .danger svg {
+  color: var(--red);
+}
+:root
+  body
+  :is(.desktop-command-menu, .file-menu, .attachment-popover)
+  :is(.command-field, .attachment-search) {
+  min-height: var(--menu-row);
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--canvas);
+  margin: 3px 3px 8px;
+  color: var(--secondary);
+}
+:root
+  body
+  :is(.desktop-command-menu, .file-menu, .attachment-popover)
+  :is(.command-field, .attachment-search)
+  input {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+:root
+  body
+  :is(.desktop-command-menu, .file-menu, .attachment-popover)
+  :is(.command-field, .attachment-search):focus-within {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+:root body .desktop-command-menu .menubar {
+  border: 0;
+  gap: 1px;
+  background: none;
+  padding: 0;
+}
+:root body .menubar-dropdown .menu-check {
+  width: 16px;
+  color: var(--secondary);
+}
+:root body .menubar-dropdown [aria-checked='true'] .menu-check {
+  color: var(--accent);
+}
+:root
+  body
+  :is(
+    .transform-popover > h4,
+    .active-layer-menu > header,
+    .touch-workspace-menu section > strong,
+    .file-menu > h4,
+    .attachment-option-group
+  ) {
+  position: static;
+  display: block;
+  inset: auto;
+  width: auto;
+  height: auto;
+  padding: 6px 10px;
+  margin: 0;
+  line-height: 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
+  text-transform: none;
+}
+:root body :is(.transform-popover, .active-layer-menu) > button {
+  padding: 8px 10px;
+  align-items: center;
+}
+:root body :is(.transform-popover, .active-layer-menu) > button small {
+  font-size: 11px;
+  line-height: 16px;
+  margin-top: 2px;
+  color: var(--secondary);
+}
+:root body .active-layer-menu footer {
+  display: flex;
+  gap: 4px;
+  border-top: 1px solid var(--menu-edge);
+  margin: 5px 0 0;
+  padding: 5px 0 0;
+}
+:root body .active-layer-menu footer button {
+  flex: 1;
+  white-space: nowrap;
+  padding-inline: 4px;
+  font-size: 12px;
+  gap: 5px;
+}
+:root.android .app .active-layer-control:not(.timeline *) .active-layer-menu {
+  width: min(302px, calc(100vw - 28px));
+  max-height: calc(var(--screen-h) - 90px);
+  overflow: auto;
+}
+:root.android .app .touch-workspace-menu-root .touch-workspace-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: min(288px, calc(100vw - 28px));
+  max-height: calc(var(--screen-h) - var(--studio-top) - var(--studio-bottom));
+  overflow: auto;
+  border: 1px solid var(--menu-edge);
+  border-radius: var(--menu-radius);
+  background: var(--surface-menu);
+  padding: 8px;
+}
+:root.android .app .touch-workspace-menu-root .touch-workspace-menu section {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  border: 0;
+  border-bottom: 1px solid var(--menu-edge);
+  gap: 1px;
+  padding: 3px 0 6px;
+  margin: 0;
+}
+:root.android .app .touch-workspace-menu-root .touch-workspace-menu section button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 12px;
+  color: var(--text);
+  font-size: 14px;
+}
+:root.android .app .touch-workspace-menu section button span {
+  flex: 1;
+}
+:root.android .app .touch-workspace-menu-root .touch-workspace-menu .touch-menu-history {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.touch-menu-history > strong {
+  grid-column: 1/-1;
+}
+:root.android .app .file-menu {
+  max-height: calc(var(--screen-h) - var(--studio-top) - var(--studio-bottom));
+  overflow: auto;
+  width: min(344px, calc(100vw - var(--studio-left) - var(--studio-right)));
+  background: var(--surface-menu);
+  border-radius: 14px;
+}
+:root.android .app .file-menu .project-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 10px;
+  font-size: 16px;
+}
+:root.android .app .file-menu .project-heading button {
+  width: 44px;
+  justify-content: center;
+}
+:root.android .app .file-menu > button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding-inline: 12px;
+  font-size: 14px;
+}
+:root.android .app .file-menu > button:not(:has(svg)) {
+  padding-left: 40px;
+}
+:root.android .app .file-menu .project-menu-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  color: var(--secondary);
+}
+:root.android .app .file-menu .project-menu-field input {
+  min-width: 0;
+  flex: 1;
+}
+:root body .asset-library .asset-imports button,
+:root body .asset-library .asset-row {
+  border-radius: 10px;
+  border-color: var(--menu-edge);
+  box-shadow: none;
+}
+:root body .asset-library .asset-scroll h4 {
+  font-size: 13px;
+  color: var(--secondary);
+  font-weight: 550;
+  text-transform: none;
+  letter-spacing: 0;
+}
+/* Preserve the native field, keyboard search, focus management and mobile fallback. */
+:root body select {
+  color-scheme: dark;
+  border-radius: var(--radius-shared);
+  border: 1px solid var(--menu-edge);
+  background-color: var(--inset);
+  color: var(--text);
+  min-width: 0;
+}
+:root body select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@supports (appearance: base-select) {
+  :root body select:not([multiple]):not([size]),
+  :root body select::picker(select) {
+    appearance: base-select;
+  }
+  :root body select:not([multiple]):not([size]) {
+    background-image: none;
+    padding-right: 12px;
+    gap: 8px;
+    align-items: center;
+  }
+  :root body select::picker-icon {
+    display: block;
+  }
+  :root body select {
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    background-image: none;
+  }
+  :root body select::picker-icon {
+    color: var(--secondary);
+    content: '';
+    flex: none;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    width: 6px;
+    height: 6px;
+    margin: -3px 4px 0 auto;
+    transform: rotate(45deg);
+  }
+  :root body select:open::picker-icon {
+    transform: rotate(225deg);
+    margin-block: 3px 0;
+    color: var(--accent);
+  }
+  :root body select::picker(select) {
+    color: var(--text);
+    background: var(--surface-dock);
+    border: 1px solid var(--menu-edge);
+    padding: 6px;
+    border-radius: var(--menu-radius);
+    box-shadow: var(--menu-shadow);
+    margin-block: 5px;
+    min-width: min(196px, 90vw);
+    max-width: min(412px, 94vw);
+    max-height: min(46dvh, 430px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  :root body select option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 450;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 6px 10px;
+    min-height: var(--menu-row);
+    border-radius: var(--radius-shared);
+    background: none;
+  }
+  :root body select option[hidden] {
+    display: none;
+  }
+  :root body select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--accent);
+  }
+  :root body select option:checked {
+    background: var(--selection);
+  }
+  :root body select option:disabled {
+    color: var(--muted);
+  }
+  :root body select option:enabled:is(:focus-visible, :hover) {
+    background: var(--hover);
+  }
+  :root.android select::picker(select) {
+    position: fixed;
+    inset: auto 0 0;
+    position-area: none;
+    position-try-fallbacks: none;
+    max-width: min(490px, 100vw);
+    width: 100%;
+    max-height: 65dvh;
+    margin: 0 auto;
+    padding: 14px 12px calc(10px + env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+  }
+  :root.android select::picker(select)::backdrop {
+    background: rgb(0 0 0 / 0.28);
+  }
+  :root.android select option {
+    font-size: 15px;
+    min-height: 46px;
+  }
+}

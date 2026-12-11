@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Check,
   ArrowLeft,
   Camera,
   ChevronRight,
@@ -31,7 +32,7 @@ export function AnimationFolderList({
     list = useRef<HTMLDivElement>(null),
     breadcrumbs = useRef<HTMLDivElement>(null);
   const rows = useMemo(() => animationFolderRows(clips, path, query), [clips, path, query]),
-    rowHeight = isTouch ? 48 : 44,
+    rowHeight = isTouch ? 56 : 50,
     start = Math.max(0, Math.floor(scroll / rowHeight) - 3),
     end = Math.min(rows.length, start + Math.ceil(height / rowHeight) + 7);
   useEffect(() => {
@@ -180,6 +181,9 @@ export function AnimationFolderList({
                     </small>
                   )}
                 </span>
+                {clip && activeId === clip.id && (
+                  <Check size={16} className="current-clip-check" aria-hidden />
+                )}
                 {row.kind === 'folder' && (
                   <>
                     <small className="folder-count">{row.count}</small>
@@ -190,6 +194,8 @@ export function AnimationFolderList({
               {clip && context && (
                 <button
                   className="animation-actions"
+                  aria-haspopup="menu"
+                  data-actions-for={clip.id}
                   aria-label={'Actions for ' + clip.name}
                   title={'Actions for ' + clip.name}
                   onClick={(e) => {

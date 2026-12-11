@@ -89,7 +89,7 @@ export function DesktopWorkspace({
   inspector: ReactNode;
   /** Fine-pointer pose actions docked beside the contextual properties panel. */
   controllerTools?: ReactNode;
-  animations: ReactNode;
+  animations: (close: () => void, visible: boolean) => ReactNode;
   sizes: { controls: number; inspector: number; timeline: number };
   resize: (panel: 'controls' | 'inspector' | 'timeline', size: number) => void;
   retarget: boolean;
@@ -124,15 +124,24 @@ export function DesktopWorkspace({
   const setLibrary = (open: boolean, trigger?: HTMLElement) => {
     if (!open || !trigger) return setLibraryOpen(null);
     const r = trigger.getBoundingClientRect(),
-      width = 360;
+      width = Math.min(368, innerWidth - 16);
+    // Leave the character in the center of the scene visible while browsing poses.
+    const view = document.querySelector('.area-viewport')?.getBoundingClientRect();
+    const rightEdge = view ? Math.min(r.right, view.left + view.width * 0.4) : r.right;
     setLibraryOpen({
-      top: r.bottom + 4,
-      left: Math.max(8, Math.min(r.right - width, innerWidth - width - 8)),
+      width,
+      top: r.bottom + 8,
+      left: Math.max(8, Math.min(rightEdge - width, innerWidth - width - 8)),
     });
   };
-  const libraryRoot = useRef<HTMLDivElement>(null);
+  const libraryButton = useRef<HTMLButtonElement>(null),
+    libraryRoot = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!library) return;
+    const resize = () => {
+      if (libraryButton.current) setLibrary(true, libraryButton.current);
+    };
+    window.addEventListener('resize', resize);
     const outside = (e: PointerEvent) => {
       const t = e.target instanceof Element ? e.target : null;
       if (
@@ -145,11 +154,19 @@ export function DesktopWorkspace({
       }
     };
     const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setLibrary(false);
+      if (
+        e.key === 'Escape' &&
+        !e.defaultPrevented &&
+        !document.querySelector('dialog[open],.animation-context-menu')
+      ) {
+        setLibrary(false);
+        libraryButton.current?.focus({ preventScroll: true });
+      }
     };
     document.addEventListener('pointerdown', outside, true);
     window.addEventListener('keydown', escape);
     return () => {
+      window.removeEventListener('resize', resize);
       document.removeEventListener('pointerdown', outside, true);
       window.removeEventListener('keydown', escape);
     };
@@ -160,6 +177,8 @@ export function DesktopWorkspace({
       <div className="desktop-context-cluster">
         <nav className="desktop-panel-nav" aria-label="Animation">
           <button
+            ref={libraryButton}
+            aria-haspopup="dialog"
             className="desktop-header-trigger desktop-clip-trigger"
             title="Animation library"
             aria-label="Animation library"
@@ -229,7 +248,10 @@ export function DesktopWorkspace({
         inert={libraryPresence.exiting || !libraryPresence.value || undefined}
         hidden={!libraryPresence.value}
       >
-        {animations}
+        {animations(() => {
+          setLibrary(false);
+          libraryButton.current?.focus({ preventScroll: true });
+        }, !!libraryPresence.value)}
       </div>
       {retarget && (
         <>

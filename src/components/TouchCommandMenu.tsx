@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { CommandSearch } from './CommandSearch';
 import type { Menu, MenuItem } from './MenuBar';
@@ -36,12 +37,18 @@ export function TouchCommandMenu({
     return (
       <button key={item.label} disabled={item.disabled} onClick={() => run(item)}>
         {Icon && <Icon size={16} aria-hidden />}
-        {item.label}
+        {item.label.replace(/\.$/, '…')}
       </button>
     );
   };
   return (
     <div className="file-menu" data-editor-overlay>
+      <div className="project-heading">
+        <strong>Project</strong>
+        <button aria-label="Close project menu" onClick={close}>
+          <X size={17} />
+        </button>
+      </div>
       <CommandSearch
         menus={available.map((menu) => (menu === help ? { ...help, items: helpItems } : menu))}
         disabled={false}
@@ -56,6 +63,7 @@ export function TouchCommandMenu({
           {recent}
           <hr />
           {commands.filter((item) => !item.icon).map(render)}
+          <h4>Help</h4>
           {helpItems.map(render)}
         </>
       )}

@@ -330,9 +330,9 @@ function renderItems(items: MenuItem[], done: () => void) {
         }}
       >
         <span className="menu-check" aria-hidden="true">
-          {item.checked && <Check size={13} />}
+          {item.checked ? <Check size={15} /> : item.icon && <item.icon size={15} />}
         </span>
-        <span className="menu-label">{item.label}</span>
+        <span className="menu-label">{item.label.replace(/\.$/, '…')}</span>
         {item.shortcut && <kbd>{item.shortcut}</kbd>}
       </button>
     ),

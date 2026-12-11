@@ -1,3 +1,4 @@
+import { buildSequence, type Step, type Path } from '../poseSequence';
 import { liveMirrorLinks, makeMirrorLinks } from '../liveMirror';
 import type { MirrorLink } from '../liveMirror';
 import type { MirrorRest } from '../mirrorTimeline';
@@ -113,6 +114,16 @@ export class PosingStore extends LayerStore {
       this.commit(next, 'Pasted and keyed pose at frame ' + keyingFrame(next, s.frame));
       this.patch({ drafts: {}, ...this.poseEditPlayback() });
     }
+  }
+  insertSequence(steps: Step[], path: Path) {
+    const { project, selected, frame, drafts, revision, playing } = this.state;
+    if (!project || playing) throw Error('Pause playback to insert poses.');
+    const next = buildSequence(project, selected, frame, steps, path, drafts);
+    if (project.end !== next.end || path !== 'once') this.syncModifierLoops(next);
+    this.commit(next, 'Inserted ' + steps.length + ' poses at frame ' + frame);
+    if (revision === this.state.revision)
+      throw Error(this.state.message || 'Could not insert poses.');
+    this.patch({ drafts: {} });
   }
   savePose(name: string, scope: 'control' | 'rig' = 'rig') {
     const workspace = this.workspaceSnapshot(),

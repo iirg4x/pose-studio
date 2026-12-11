@@ -22,18 +22,21 @@ export function useStudioChrome({
   const snapshot = useCallback(() => {
     const next = studio.state,
       old = cached.current;
-    const transient =
-      next.interacting && edits === 'deferred'
-        ? new Set(['project', 'drafts', 'revision', 'message'])
-        : new Set<string>();
-    if (next.playing || frame === 'none') transient.add('frame');
-    if (
-      next !== old &&
-      Object.keys(next).some(
-        (k) => !transient.has(k) && next[k as keyof StudioState] !== old[k as keyof StudioState],
+    if (next === old) return old;
+    const deferEdit = next.interacting && edits === 'deferred';
+    // Avoid allocating keys and sets for every subscriber on every animation frame.
+    for (const key in next) {
+      if (key === 'frame' && (next.playing || frame === 'none')) continue;
+      if (
+        deferEdit &&
+        (key === 'project' || key === 'drafts' || key === 'revision' || key === 'message')
       )
-    )
-      cached.current = next;
+        continue;
+      if (next[key as keyof StudioState] !== old[key as keyof StudioState]) {
+        cached.current = next;
+        break;
+      }
+    }
     return cached.current;
   }, [frame, edits]);
   return useSyncExternalStore(studio.subscribe, snapshot);

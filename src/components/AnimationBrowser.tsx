@@ -21,7 +21,7 @@ export function AnimationBrowser({
   create: () => void;
   context: (id: string, x: number, y: number) => void;
 }) {
-  const s = useStudioChrome({ frame: 'none', edits: 'live' }),
+  const s = useStudioChrome({ frame: 'none' }),
     w = s.workspace!,
     [pairingOpen, setPairingOpen] = useState(false),
     pairingContent = useRef<HTMLDivElement>(null);

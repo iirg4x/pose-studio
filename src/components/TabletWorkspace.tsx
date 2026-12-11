@@ -5,6 +5,8 @@ import { PreviewModel } from './PreviewModel';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import {
+  ChevronRight,
+  Check,
   ListChecks,
   BoxSelect,
   Undo2,
@@ -168,8 +170,9 @@ export function TabletWorkspace({
                   tabIndex={-1}
                   onClick={() => run(() => toggle(id))}
                 >
-                  <Icon size={20} />
+                  <Icon size={17} />
                   <span>{label}</span>
+                  {panel === id ? <Check size={15} /> : <ChevronRight size={15} />}
                 </button>
               ))}
             </section>
@@ -184,6 +187,7 @@ export function TabletWorkspace({
               >
                 <BoxSelect size={20} />
                 <span>Box select</span>
+                {s.boxSelection && <Check size={15} />}
               </button>
               <button
                 role="menuitemcheckbox"
@@ -194,6 +198,7 @@ export function TabletWorkspace({
               >
                 <ListChecks size={20} />
                 <span>Multi select</span>
+                {s.multiSelect && <Check size={15} />}
               </button>
             </section>
             <section>
@@ -209,10 +214,12 @@ export function TabletWorkspace({
               >
                 <Eye size={20} />
                 <span>View</span>
+                <ChevronRight size={15} />
               </button>
               <button role="menuitem" tabIndex={-1} onClick={() => run(() => toggle('tools'))}>
                 <Settings2 size={20} />
                 <span>Settings</span>
+                <ChevronRight size={15} />
               </button>
             </section>
             <section className="touch-menu-history">
@@ -395,7 +402,7 @@ export function TabletDrawer({
   const titles = {
     rig: 'Rig controls',
     properties: 'Control properties',
-    animations: 'Animations & poses',
+    animations: 'Library',
     tools: 'Workspace tools',
   };
   return (

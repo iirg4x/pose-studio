@@ -6,18 +6,13 @@ import { reportFailure } from './platform/feedback';
 import { RecoveryNotice } from './components/RecoveryNotice';
 import { UpdateProgress } from './components/UpdateProgress';
 import { useModalFocus } from './hooks/modalFocus';
-import {
-  configurePwaUpdate,
-  initializePwa,
-  notifyPwaIdle,
-  appInstallSnapshot,
-} from './platform/pwa';
+import { configurePwaUpdate, initializePwa, notifyPwaIdle } from './platform/pwa';
 import { getRecoveryState, readRecovery, subscribeRecoveryState } from './platform/storage';
 import { useSurfaceOcclusion } from './hooks/surfaceOcclusion';
 import { DesktopWorkspace, useDesktopLayout } from './components/DesktopWorkspace';
 import { TouchCommandMenu } from './components/TouchCommandMenu';
 import { MenuBar, ContextMenu } from './components/MenuBar';
-import type { Menu, MenuItem } from './components/MenuBar';
+import { editorMenus } from './components/editorMenus';
 import { PreviewModel } from './components/PreviewModel';
 import { InstallStudio } from './components/InstallStudio';
 import { PwaUpdateIndicator } from './components/PwaUpdateIndicator';
@@ -29,9 +24,7 @@ import { TabletWorkspace, TabletDrawer, TabletSettings } from './components/Tabl
 import type { TabletPanel } from './components/TabletWorkspace';
 import { isTouch as isAndroid, writeRecovery } from './platform/storage';
 import { Updates } from './components/Updates';
-import { AndroidExportDialog } from './components/AndroidExportDialog';
 import { CharacterPanel, RetargetInspector, RetargetExport } from './components/RetargetPanel';
-import { RecordingDialog } from './components/RecordingDialog';
 import { ProjectLoading } from './components/ProjectLoading';
 import { useProjectFile } from './components/useProjectFile';
 import { WindowControls } from './components/WindowControls';
@@ -41,9 +34,8 @@ import { RecentProjects } from './components/RecentProjects';
 import { NewActionDialog } from './components/NewActionDialog';
 import type { RigLayer } from './core/model';
 import { ControlList } from './components/ControlList';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Box,
   Waypoints,
   ChevronDown,
   Clapperboard,
@@ -52,27 +44,63 @@ import {
   Upload,
   Check,
   LoaderCircle,
-  Save,
-  FolderOpen,
-  FilePlus,
   X,
 } from 'lucide-react';
 import { studio } from './core/store';
 import { useStudioChrome, usePresence } from './hooks';
 import { claimTransientPopover, useTransientPopover } from './hooks/transientPopover';
-import { SHORTCUTS, isTypingTarget, isInteractiveShortcutTarget } from './core/shortcuts';
-import { AssetLibrary } from './components/AssetLibrary';
-import { AnimationImport } from './components/AnimationImport';
+import { SHORTCUTS, isTypingTarget } from './core/shortcuts';
 import { blankProject } from './core/assets';
 import { library } from './core/library';
 import { Viewport } from './components/Viewport';
 import { Inspector } from './components/Inspector';
 import { Timeline } from './components/Timeline';
+import { SequenceSession } from './components/PoseSequence';
 import { AnimationBar } from './components/AnimationBar';
-import { ExportDialog } from './components/ExportDialog';
-import { interpolationChoicesFor } from './components/interpolationOptions';
+import { useEditorShortcuts } from './hooks/useEditorShortcuts';
 import type { StudioScene } from './scene/StudioScene';
+const AnimationImport = lazy(() =>
+  import('./components/AnimationImport').then((module) => ({ default: module.AnimationImport })),
+);
+const AssetLibrary = lazy(() =>
+  import('./components/AssetLibrary').then((module) => ({ default: module.AssetLibrary })),
+);
+const RecordingDialog = lazy(() =>
+  import('./components/RecordingDialog').then((module) => ({ default: module.RecordingDialog })),
+);
+const AndroidExportDialog = lazy(() =>
+  import('./components/AndroidExportDialog').then((module) => ({
+    default: module.AndroidExportDialog,
+  })),
+);
+const ExportDialog = lazy(() =>
+  import('./components/ExportDialog').then((module) => ({ default: module.ExportDialog })),
+);
+
+function ToolOverlay({ show, children }: { show: boolean; children: ReactNode }) {
+  return (
+    <MotionOverlay show={show}>
+      <Suspense
+        fallback={
+          <div className="modal-backdrop" role="status">
+            Loading tools...
+          </div>
+        }
+      >
+        {children}
+      </Suspense>
+    </MotionOverlay>
+  );
+}
+
 export default function App() {
+  return (
+    <SequenceSession>
+      <Editor />
+    </SequenceSession>
+  );
+}
+function Editor() {
   useSurfaceOcclusion();
   const compactViewport = useCompactViewport();
   const [installOpen, setInstallOpen] = useState(false);
@@ -531,274 +559,27 @@ export default function App() {
       document.removeEventListener('focusout', retry);
     };
   }, []);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (appInstallSnapshot().updateApplying) return;
-      const resetKey = e.key.toLowerCase();
-      if (
-        e.altKey &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        (resetKey === 'g' || resetKey === 'r') &&
-        !studio.state.keyframeMenu &&
-        !exporting &&
-        !recording &&
-        !characterExport &&
-        !retarget &&
-        !help &&
-        !newAction &&
-        !file.pending &&
-        !importing &&
-        !assets
-      ) {
-        const target = e.target as HTMLElement;
-        if (
-          !target.closest('[role=dialog],[data-editor-overlay],.curve-editor,.timeline') &&
-          (!isTypingTarget(target) || target.matches('input[type=number]'))
-        ) {
-          e.preventDefault();
-          if (target.matches('input[type=number]')) target.blur();
-          runtime.current?.handleTransformKey(new KeyboardEvent('keydown', { key: 'Escape' }));
-          studio.resetSelected(resetKey === 'g' ? 'location' : 'rotation');
-          return;
-        }
-      }
-      if (
-        studio.state.keyframeMenu ||
-        e.defaultPrevented ||
-        isTypingTarget(e.target) ||
-        exporting ||
-        recording ||
-        characterExport ||
-        help ||
-        newAction ||
-        file.pending ||
-        importing ||
-        assets ||
-        settingsOpen ||
-        (!e.ctrlKey && !e.metaKey && isInteractiveShortcutTarget(e.target)) ||
-        !!document.querySelector('dialog[open]') ||
-        (e.target as HTMLElement).closest('[role=dialog],[data-editor-overlay]')
-      )
-        return;
-      if (!isAndroid && e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        e.preventDefault();
-        setMenu(true);
-        requestAnimationFrame(() => projectMenu.current?.querySelector('input')?.focus());
-        return;
-      }
-      if (retarget) {
-        const k = e.key.toLowerCase();
-        if ((e.ctrlKey || e.metaKey) && k === 's') {
-          e.preventDefault();
-          save();
-        } else if (k === ' ') {
-          e.preventDefault();
-          studio.patch({ playing: !studio.state.playing, retargetRest: false });
-        } else if (k === 'arrowleft' || k === 'arrowright') {
-          e.preventDefault();
-          studio.setFrame(studio.state.frame + (k === 'arrowleft' ? -1 : 1));
-        } else if (k === 'home' || k === 'end') {
-          e.preventDefault();
-          studio.setFrame(k === 'home' ? 0 : (studio.state.project?.end ?? 0));
-        }
-        return;
-      }
-      if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'g') {
-        e.preventDefault();
-        runtime.current?.toggleGameView();
-        return;
-      }
-      if (runtime.current?.handleTransformKey(e)) return;
-      if (e.code === 'Numpad0') {
-        e.preventDefault();
-        studio.patch({
-          playerView: !studio.state.playerView,
-          message: studio.state.playerView ? 'Orbit view' : 'Player camera · Numpad 0 to return',
-        });
-        return;
-      }
-      // Like Blender, timeline shortcuts follow the editor under the pointer,
-      // including after switching actions using the tabs above the viewport.
-      const target = e.target as HTMLElement,
-        hovered = document
-          .elementFromPoint(pointer.current.x, pointer.current.y)
-          ?.closest('.dope-sheet');
-      if (hovered && !target.closest('.dope-sheet,.curve-editor')) {
-        const forwarded = new KeyboardEvent('keydown', {
-          key: e.key,
-          code: e.code,
-          ctrlKey: e.ctrlKey,
-          metaKey: e.metaKey,
-          altKey: e.altKey,
-          shiftKey: e.shiftKey,
-          bubbles: true,
-          cancelable: true,
-        });
-        if (!hovered.dispatchEvent(forwarded)) {
-          e.preventDefault();
-          return;
-        }
-      }
-      const k = e.key.toLowerCase(),
-        graph = !!(e.target as HTMLElement).closest('.curve-editor');
-      if (!graph) {
-        if (e.altKey && k === 'r') {
-          e.preventDefault();
-          studio.resetSelected('rotation');
-          return;
-        }
-        if (e.altKey && k === 'g') {
-          e.preventDefault();
-          studio.resetSelected('location');
-          return;
-        }
-        if (e.altKey && k === 'h') {
-          e.preventDefault();
-          studio.showControls(true);
-          return;
-        }
-        if (k === 'a' && !e.ctrlKey && !e.metaKey) {
-          e.preventDefault();
-          e.altKey ? studio.deselectAll() : studio.selectAll();
-          return;
-        }
-        if ((e.ctrlKey || e.metaKey) && k === 'i') {
-          e.preventDefault();
-          studio.invertSelection();
-          return;
-        }
-        if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-          if (k === ',' || k === '.') {
-            e.preventDefault();
-            window.dispatchEvent(
-              new CustomEvent('transform-options', { detail: k === ',' ? 'orientation' : 'pivot' }),
-            );
-            return;
-          }
-          if (k === 'b') {
-            e.preventDefault();
-            openBoxSelection();
-            return;
-          }
-          if (k === 't' && !isAndroid) {
-            e.preventDefault();
-            if (!e.repeat) window.dispatchEvent(new Event('pose-toggle-properties'));
-            return;
-          }
-          if (k === 'g' || k === 'r') {
-            e.preventDefault();
-            runtime.current?.beginTransform(k === 'g' ? 'translate' : 'rotate');
-            return;
-          }
-          if (k === 'h') {
-            e.preventDefault();
-            studio.hideSelected(e.shiftKey);
-            return;
-          }
-          if (k === 'i' || k === 'k') {
-            e.preventDefault();
-            studio.showKeyframeMenu(pointer.current.x, pointer.current.y);
-            return;
-          }
-          if (e.code === 'NumpadDecimal' || k === 'f') {
-            e.preventDefault();
-            runtime.current?.frameSelected();
-            return;
-          }
-          if (k === 'home') {
-            e.preventDefault();
-            runtime.current?.resetView();
-            return;
-          }
-        }
-      }
-      if (e.ctrlKey || e.metaKey) {
-        const key = e.key.toLowerCase();
-        if (key === 'c') {
-          e.preventDefault();
-          e.shiftKey ? studio.copyPose('rig') : studio.copySelectedPose();
-          return;
-        }
-        if (key === 'v') {
-          e.preventDefault();
-          e.shiftKey ? runtime.current?.pasteMirroredPose() : studio.pastePose();
-          return;
-        }
-        if (key === 'n') {
-          e.preventDefault();
-          if (runtime.current) setNewAction('firstPerson');
-          return;
-        }
-        if (key === 'tab') {
-          e.preventDefault();
-          const w = studio.state.workspace;
-          if (w) {
-            const i = w.openIds.indexOf(w.activeId);
-            studio.activate(
-              w.openIds[(i + (e.shiftKey ? -1 : 1) + w.openIds.length) % w.openIds.length],
-            );
-          }
-          return;
-        }
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-        e.preventDefault();
-        save();
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        e.shiftKey ? studio.redo() : studio.undo();
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
-        e.preventDefault();
-        studio.redo();
-        return;
-      }
-      const key = e.key.toLowerCase();
-      if (key === ' ') {
-        e.preventDefault();
-        if (!e.repeat) studio.patch({ playing: !studio.state.playing });
-      } else if (key === 'k') {
-        e.preventDefault();
-        studio.addKey();
-      } else if (key === 'delete') {
-        e.preventDefault();
-        studio.removeKey();
-      } else if (key === 'arrowleft') {
-        e.preventDefault();
-        studio.setFrame(e.shiftKey ? 0 : studio.state.frame - 1);
-      } else if (key === 'arrowright') {
-        e.preventDefault();
-        studio.setFrame(e.shiftKey ? (studio.state.project?.end ?? 96) : studio.state.frame + 1);
-      } else if (key === 'home') {
-        e.preventDefault();
-        studio.setFrame(0);
-      } else if (key === 'end') {
-        e.preventDefault();
-        studio.setFrame(studio.state.project?.end ?? 96);
-      } else if (key === 'w') studio.patch({ mode: 'translate' });
-      else if (key === 'e') studio.patch({ mode: 'rotate' });
-      else if (key === 'q') studio.patch({ mode: 'select' });
-      else if (key === 'f') runtime.current?.frameSelected();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [
-    save,
-    exporting,
-    recording,
-    characterExport,
+  useEditorShortcuts({
+    runtime,
+    pointer,
     retarget,
+    pending: !!file.pending,
+    recording,
+    exporting,
+    characterExport,
     help,
-    file.pending,
-    newAction,
+    newAction: !!newAction,
     importing,
     assets,
     settingsOpen,
-  ]);
+    openCommands: () => {
+      setMenu(true);
+      requestAnimationFrame(() => projectMenu.current?.querySelector('input')?.focus());
+    },
+    openBoxSelection,
+    save,
+    newActionDialog: () => setNewAction('firstPerson'),
+  });
   const controls = retarget ? <CharacterPanel runtime={runtime.current} /> : <ControlList />;
   const inspector = retarget ? (
     <RetargetInspector runtime={runtime.current} />
@@ -829,288 +610,38 @@ export default function App() {
       studio.patch({ message: (e as Error).message });
     }
   };
-  const busy = !s.ready || recording || exporting,
-    selected = s.selection.length > 0,
-    keyLocked = selected && !!s.project && s.selection.every((id) => s.project!.tracks[id].keyLock);
-  const activeInterpolation = s.project?.tracks[s.selected]?.interpolation,
-    interpolationChoices = interpolationChoicesFor(
-      activeInterpolation === undefined || activeInterpolation === 'smooth'
-        ? 'bezier'
-        : activeInterpolation,
-    );
   const closePoseMenu = useCallback(() => setPoseMenu(null), []);
-  // Scene presentation lives in the viewport's own View menu, as in Blender.
-  const frameSelection = () => runtime.current?.frameSelected();
-  const resetCamera = () => runtime.current?.resetView();
-  const viewItems: MenuItem[] = [
-    { label: 'Frame selected', shortcut: 'F', run: frameSelection },
-    { label: 'Reset view', shortcut: 'Home', run: resetCamera },
-    {
-      label: 'Player camera',
-      shortcut: 'Numpad 0',
-      checked: s.playerView,
-      disabled: retarget,
-      run: () => studio.patch({ playerView: !s.playerView }),
+  const { menus, poseItems, viewItems, frameSelection, resetCamera } = editorMenus({
+    s,
+    processing: recording || exporting,
+    characterPreview,
+    retarget,
+    runtime,
+    trail,
+    setTrail,
+    desktopLayout,
+    setDesktopLayout,
+    newProject,
+    newClip: () => newClip(false),
+    open,
+    save,
+    openExample,
+    receive: (value) => receive(value, false),
+    openBoxSelection,
+    show: (panel) => {
+      setMenu(false);
+      const dialogs = {
+        Importing: setImporting,
+        Assets: setAssets,
+        CharacterExport: setCharacterExport,
+        Exporting: setExporting,
+        Recording: setRecording,
+        InstallOpen: setInstallOpen,
+        Help: setHelp,
+      };
+      dialogs[panel](true);
     },
-    {
-      label: 'Game view',
-      shortcut: 'Shift G',
-      checked: s.gameView,
-      run: () => runtime.current?.toggleGameView(),
-    },
-    {
-      label: 'Cinematic lighting',
-      checked: s.cinematic,
-      run: () => studio.setCinematic(!s.cinematic),
-    },
-    {
-      label: 'Camera preview',
-      checked: s.cameraPreview,
-      run: () => studio.patch({ cameraPreview: !s.cameraPreview }),
-    },
-    {
-      label: 'Motion trail',
-      checked: trail,
-      disabled: retarget,
-      run: () => {
-        runtime.current?.toggleTrail();
-        setTrail(!trail);
-      },
-    },
-  ];
-  const menus: Menu[] = [
-    {
-      label: 'File',
-      items: [
-        { icon: FilePlus, label: 'New project', run: newProject, disabled: !s.ready },
-        {
-          icon: FilePlus,
-          label: 'New animation…',
-          shortcut: 'Ctrl N',
-          run: () => newClip(false),
-          disabled: !s.ready,
-        },
-        { icon: FolderOpen, label: 'Open project…', run: () => void open(), disabled: !s.ready },
-        { icon: Save, label: 'Save project', shortcut: 'Ctrl S', run: save, disabled: !s.ready },
-        'separator',
-        {
-          icon: FolderOpen,
-          label: 'Import animation…',
-          run: () => {
-            setMenu(false);
-            setImporting(true);
-          },
-          disabled: !s.ready,
-        },
-        {
-          icon: Box,
-          label: isAndroid ? 'Project assets…' : 'Models, props and animations…',
-          run: () => {
-            setMenu(false);
-            setAssets(true);
-          },
-          disabled: !s.ready,
-        },
-        'separator',
-        {
-          // The browser build saves .pose (Unreal packaging needs the desktop app).
-          icon: Upload,
-          label: isAndroid
-            ? 'Export animation…'
-            : characterPreview
-              ? 'Export character animation…'
-              : portablePlatform
-                ? 'Export…'
-                : 'Export to Unreal…',
-          run: () => {
-            setMenu(false);
-            if (!isAndroid && characterPreview) setCharacterExport(true);
-            else setExporting(true);
-          },
-          disabled: busy,
-        },
-        {
-          icon: Video,
-          label: 'Record video…',
-          run: () => {
-            setMenu(false);
-            setRecording(true);
-          },
-          disabled: busy,
-        },
-        'separator',
-        isPwaBuild
-          ? {
-              label: 'Install app and offline status…',
-              run: () => {
-                setMenu(false);
-                setInstallOpen(true);
-              },
-            }
-          : { label: 'Open Axe studio example…', run: () => void openExample() },
-      ],
-      footer: (
-        <>
-          <label className="menu-field">
-            Project name
-            <input
-              aria-label="Project name"
-              disabled={!s.ready}
-              maxLength={100}
-              value={s.workspace?.name ?? ''}
-              onChange={(e) => studio.renameWorkspace(e.target.value)}
-            />
-          </label>
-          <RecentProjects open={(p) => receive(p, false)} />
-        </>
-      ),
-    },
-    {
-      label: 'Edit',
-      items: [
-        { label: 'Select controls', shortcut: 'Q', run: () => studio.patch({ mode: 'select' }) },
-        { label: 'Undo', shortcut: 'Ctrl Z', run: () => studio.undo() },
-        { label: 'Redo', shortcut: 'Ctrl Y', run: () => studio.redo() },
-        'separator',
-        { label: 'Select all controls', shortcut: 'A', run: () => studio.selectAll() },
-        { label: 'Deselect all', shortcut: 'Alt A', run: () => studio.deselectAll() },
-        { label: 'Invert selection', shortcut: 'Ctrl I', run: () => studio.invertSelection() },
-        {
-          label: 'Box select',
-          shortcut: 'B',
-          run: openBoxSelection,
-          disabled: retarget,
-        },
-        'separator',
-        {
-          label: 'Hide selected',
-          shortcut: 'H',
-          run: () => studio.hideSelected(false),
-          disabled: !selected,
-        },
-        {
-          label: 'Hide others',
-          shortcut: 'Shift H',
-          run: () => studio.hideSelected(true),
-          disabled: !selected,
-        },
-        { label: 'Show all controls', shortcut: 'Alt H', run: () => studio.showControls(true) },
-      ],
-    },
-    {
-      label: 'Pose',
-      items: [
-        {
-          label: 'Copy pose',
-          shortcut: 'Ctrl C',
-          run: () => studio.copySelectedPose(),
-          disabled: !selected,
-        },
-        {
-          label: 'Copy whole-rig pose',
-          shortcut: 'Ctrl Shift C',
-          run: () => studio.copyPose('rig'),
-        },
-        {
-          label: 'Paste pose',
-          shortcut: 'Ctrl V',
-          run: () => studio.pastePose(),
-          disabled: !s.clipboard,
-        },
-        {
-          label: 'Paste mirrored',
-          shortcut: 'Ctrl Shift V',
-          run: () => runtime.current?.pasteMirroredPose(),
-          disabled: !s.clipboard,
-        },
-        {
-          label: 'Mirror to other side',
-          run: () => runtime.current?.mirrorSelectedPose(),
-          disabled: !selected,
-        },
-        'separator',
-        {
-          label: 'Reset location',
-          shortcut: 'Alt G',
-          run: () => studio.resetSelected('location'),
-          disabled: !selected,
-        },
-        {
-          label: 'Reset rotation',
-          shortcut: 'Alt R',
-          run: () => studio.resetSelected('rotation'),
-          disabled: !selected,
-        },
-        {
-          label: 'Ground and key',
-          run: () => window.dispatchEvent(new Event('pose-ground-selection')),
-          disabled: !selected,
-        },
-      ],
-    },
-    {
-      label: 'Key',
-      items: [
-        {
-          label: 'Insert keyframe…',
-          shortcut: 'I',
-          run: () => studio.showKeyframeMenu(innerWidth * 0.5, innerHeight * 0.35),
-          disabled: !selected,
-        },
-        {
-          label: 'Delete key at frame',
-          shortcut: 'Delete',
-          run: () => studio.removeKey(),
-          disabled: !selected,
-        },
-        'separator',
-        { label: 'Auto key', checked: s.autoKey, run: () => studio.patch({ autoKey: !s.autoKey }) },
-        {
-          label: 'Lock new keys on selection',
-          checked: keyLocked,
-          disabled: !selected,
-          run: () => studio.setControlKeyLock(s.selection, !keyLocked),
-        },
-        'separator',
-        ...interpolationChoices.map(({ value, label }) => ({
-          label: 'Interpolation: ' + label,
-          run: () => studio.setInterpolation(value === 'bezier' ? 'smooth' : value),
-          disabled: !s.project,
-        })),
-      ],
-    },
-    { label: 'View', items: viewItems },
-    {
-      label: 'Window',
-      items: [
-        {
-          label: 'Dope sheet and graph editor',
-          checked: desktopLayout.editors,
-          disabled: retarget,
-          run: () => setDesktopLayout({ editors: !desktopLayout.editors }),
-        },
-        {
-          label: 'Properties',
-          shortcut: 'T',
-          checked: desktopLayout.properties,
-          disabled: retarget,
-          run: () => setDesktopLayout({ properties: !desktopLayout.properties }),
-        },
-      ],
-    },
-    {
-      label: 'Help',
-      items: [
-        {
-          label: 'Keyboard shortcuts',
-          run: () => {
-            setMenu(false);
-            setHelp(true);
-          },
-        },
-      ],
-    },
-  ];
+  });
   return (
     <div
       className={
@@ -1164,7 +695,6 @@ export default function App() {
                 updates={nativeAndroid}
                 project={
                   <label className="project-menu-field">
-                    Project
                     <input
                       aria-label="Library project name"
                       disabled={!s.ready}
@@ -1291,13 +821,15 @@ export default function App() {
               pasteMirrored={() => runtime.current?.pasteMirroredPose()}
             />
           }
-          animations={
+          animations={(closeLibrary, visible) => (
             <AnimationBar
+              visible={visible}
+              onClose={closeLibrary}
               embedded
               create={() => newClip(false)}
               importClips={() => setImporting(true)}
             />
-          }
+          )}
           sizes={panels.sizes}
           resize={panels.change}
           retarget={retarget}
@@ -1360,7 +892,7 @@ export default function App() {
           {shownPanel && (
             <TabletDrawer
               panel={shownPanel}
-              hideHeader={shownPanel === 'properties' && !retarget}
+              hideHeader={shownPanel === 'animations' || (shownPanel === 'properties' && !retarget)}
               exiting={panelPresence.exiting}
               close={() => {
                 setTabletPanel(null);
@@ -1372,6 +904,7 @@ export default function App() {
                 inspector
               ) : shownPanel === 'animations' ? (
                 <AnimationBar
+                  onClose={() => setTabletPanel(null)}
                   embedded
                   create={() => newClip(false)}
                   importClips={() => setImporting(true)}
@@ -1405,7 +938,7 @@ export default function App() {
           x={poseMenuPresence.value.x}
           y={poseMenuPresence.value.y}
           label="Pose"
-          items={[...menus[2].items, 'separator', ...menus[3].items.slice(0, 2)]}
+          items={poseItems}
           close={closePoseMenu}
           exiting={poseMenuPresence.exiting}
         />
@@ -1461,21 +994,21 @@ export default function App() {
         }}
       />
       <ProjectLoading />
-      <MotionOverlay show={assets}>
+      <ToolOverlay show={assets}>
         <AssetLibrary
           runtime={runtime.current}
           close={() => setAssets(false)}
           characterSetup={() => setRetarget(true)}
           animationImport={() => setImporting(true)}
         />
-      </MotionOverlay>
-      <MotionOverlay show={importing}>
+      </ToolOverlay>
+      <ToolOverlay show={importing}>
         <AnimationImport
           runtime={runtime.current}
           close={() => setImporting(false)}
           nativeImport={() => void open(true)}
         />
-      </MotionOverlay>
+      </ToolOverlay>
       <MotionOverlay show={settingsOpen}>
         <div className="modal-backdrop">
           <section
@@ -1517,13 +1050,13 @@ export default function App() {
           close={() => setNewAction(null)}
         />
       </MotionOverlay>
-      <MotionOverlay show={recording}>
+      <ToolOverlay show={recording}>
         <RecordingDialog runtime={runtime.current} close={() => setRecording(false)} />
-      </MotionOverlay>
+      </ToolOverlay>
       <MotionOverlay show={characterExport}>
         <RetargetExport runtime={runtime.current} close={() => setCharacterExport(false)} />
       </MotionOverlay>
-      <MotionOverlay show={exporting}>
+      <ToolOverlay show={exporting}>
         {portablePlatform ? (
           <AndroidExportDialog
             runtime={runtime.current}
@@ -1533,7 +1066,7 @@ export default function App() {
         ) : (
           <ExportDialog runtime={runtime.current} close={() => setExporting(false)} />
         )}
-      </MotionOverlay>
+      </ToolOverlay>
       <MotionPresence show={help} kind="overlay">
         <div className="modal-backdrop">
           <section ref={helpDialog} className="modal compact-modal" role="dialog" aria-modal="true">

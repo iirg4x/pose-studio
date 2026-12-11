@@ -17,3 +17,7 @@ The fine-pointer Properties dock uses the matching horizontal slide from its too
 Approved visual references: `../../work/ui-layout-concepts/a-portrait-tablet.png` and `../../work/ui-layout-concepts/dynamic-a-properties.png`. They define the Control properties panel treatment and colors; they do not verify the current implementation or physical-device/browser behavior.
 
 Keep the rule book and visual reference synchronized. These are target requirements; do not describe the existing app as compliant or claim physical iPhone/browser verification from this documentation.
+
+## Editor menus and Library
+
+Share menu surfaces and 34px rows across the editor. Use 44px rows on touch. Keep native keyboard and system picker support. Use Clips, Poses and Sequence tabs in a floating desktop panel or touch drawer. Keep sequence timing and reordering available without dragging.

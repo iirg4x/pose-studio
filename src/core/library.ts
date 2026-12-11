@@ -167,7 +167,31 @@ export function applyPose(
   drafts: Poses = {},
   skipMatching = false,
 ): Project {
+  return applyPoses(project, [{ frame, pose: stamp }], selected, drafts, skipMatching);
+}
+
+// Own one working copy for the entire edit. Later poses see earlier parent and mode keys.
+export function applyPoses(
+  project: Project,
+  keys: readonly { frame: number; pose: PoseStamp }[],
+  selected: ControlId,
+  drafts: Poses = {},
+  skipMatching = false,
+) {
   const next = clone(project);
+  keys.forEach(({ frame, pose }, index) =>
+    writePose(next, frame, pose, selected, index === 0 ? drafts : {}, skipMatching),
+  );
+  return next;
+}
+function writePose(
+  next: Project,
+  frame: number,
+  stamp: PoseStamp,
+  selected: ControlId,
+  drafts: Poses,
+  skipMatching: boolean,
+) {
   if (stamp.scope === 'rig' && stamp.modes) {
     next.limbModes ??= {};
     next.limbModes[next.editing] ??= {};
@@ -211,7 +235,6 @@ export function applyPose(
     done.add(id);
   };
   for (const id of IDS) solve(id);
-  return next;
 }
 function validatePoses(input: unknown, gripLimit = 1): Poses {
   if (!input || typeof input !== 'object' || Array.isArray(input))

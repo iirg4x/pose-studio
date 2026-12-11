@@ -357,6 +357,19 @@ Pose exposes Move, Rotate and More. Adjust offers axis selection, a horizontal j
 
 Keep the canvas interactive while the inspector is open. Phone sheets reserve space below the scene. Swipe the grip down to close a drawer, or up on the timeline to expand. Always provide button alternatives. Wide tablets can show the timeline and inspector together. Short landscape layouts move navigation to the left and the editor to the right.
 
+### 10.2 Menus and Library
+
+Use the shared menu surface, focus treatment and row sizing. Keep the command catalog in
+`editorMenus` shared between search, touch and desktop. Keep native select semantics and provide
+the system picker on browsers without customizable selects.
+
+The Library has Clips, Poses and Sequence tabs. Keep the character visible beside the desktop
+panel. On touch, use the existing drawer with scrollable content. A sequence starts at the
+playhead. Add current or saved poses, use the arrows to reorder and enter frames between poses.
+Loop adds a final interval back to the first pose. Ping-pong retraces the same intervals.
+Insert writes ordinary keys on the editable layer in one undo step, replacing matching keys
+at the step frames. Keep the draft temporary and scoped to the active clip.
+
 ## 11. Motion, performance and continuity
 
 | Token/behavior     | Requirement                                             |
