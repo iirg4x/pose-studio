@@ -765,6 +765,15 @@ export function useSurfaceOcclusion() {
           restore(base);
           continue;
         }
+        // The opaque touch transport is persistent chrome, not a transparent
+        // panel behind a popover. Let normal paint and hit order handle it.
+        if (
+          base.matches('.touch-transport') &&
+          parseCssColorAlpha(getComputedStyle(base).backgroundColor) === 1
+        ) {
+          restore(base);
+          continue;
+        }
         const baseBounds = bounds(base);
         const dockBackground = opaqueDesktopDockBackground(base);
         const occluders = floating

@@ -60,6 +60,8 @@ html.android body {
     --phone-project-width: 92px;
     --phone-row-2: calc(var(--phone-top) + var(--touch-target) + var(--phone-gap));
     --phone-tray-height: 96px;
+    --phone-project-menu-offset: 52px;
+    --phone-menu-floor: calc(var(--screen-h) - var(--phone-transport) - 12px);
     --phone-surface-radius: 18px;
     --phone-sheet-max: calc(var(--screen-h) - var(--phone-transport) - 120px);
     --timeline-bottom: var(--phone-transport);
@@ -233,62 +235,122 @@ html.android body {
     gap: 2px;
   }
 
-  /* One inset tray: ruler first, playback and key actions below it. */
+  /* One inset tray: measured frame ruler above an aligned command row. */
   :root.android .app .touch-transport {
+    --ruler-thumb: 12px;
+    --ruler-line: 31px;
+    --tray-command-inset: clamp(4px, calc((100vw - 320px) * 0.18 + 4px), 16px);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(44px, 1fr)) minmax(24px, 1.18fr) repeat(
+        3,
+        minmax(44px, 1fr)
+      );
     right: var(--phone-right);
     bottom: var(--phone-bottom);
     left: var(--phone-left);
     height: var(--phone-tray-height);
     align-items: end;
-    justify-content: space-between;
-    padding: 0 clamp(4px, 2vw, 12px) 6px;
+    padding: 0 var(--tray-command-inset) 6px;
     border: 0;
     border-radius: var(--phone-surface-radius);
     background: var(--panel);
     box-shadow: none;
     transform: none;
   }
-  :root.android .app .touch-playback > button + button {
-    border-inline-start: 0;
+  :root.android .app .touch-transport .touch-playback {
+    display: grid;
+    grid-column: span 3;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  :root.android .app .touch-playback > button:nth-child(2) {
-    border-radius: 50%;
-    background: var(--raised);
-  }
-  :root.android .app .touch-playback > button:nth-child(2):hover:not(:disabled) {
-    background: var(--hover);
-  }
+  :root.android .app .touch-transport .touch-playback > button,
   :root.android .app .touch-transport > button {
+    justify-self: center;
     padding: 0;
     border: 0;
     border-radius: var(--radius-control);
   }
+  :root.android .app .touch-playback > button + button {
+    border-inline-start: 0;
+  }
+  :root.android .app .touch-playback > button:nth-child(2) {
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+  }
+  :root.android .app .touch-playback > button:nth-child(2)::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    z-index: -1;
+    border-radius: 50%;
+    background: var(--raised);
+  }
+  :root.android .app .touch-playback > button:nth-child(2):hover:not(:disabled)::before {
+    background: var(--hover);
+  }
+  :root.android .app .touch-transport .touch-playback > button svg {
+    width: 20px;
+    height: 20px;
+  }
   :root.android .app .touch-transport > button span {
     display: none;
+  }
+  :root.android .app .touch-transport .touch-frame {
+    position: relative;
+    justify-self: stretch;
+    min-width: 24px;
+    width: auto;
+    padding-inline: 2px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  :root.android .app .touch-transport .touch-frame::before,
+  :root.android .app .touch-transport .touch-frame::after {
+    content: '';
+    position: absolute;
+    top: 11px;
+    bottom: 11px;
+    width: 1px;
+    background: var(--border-subtle);
+    pointer-events: none;
+  }
+  :root.android .app .touch-transport .touch-frame::before {
+    inset-inline-start: 0;
+  }
+  :root.android .app .touch-transport .touch-frame::after {
+    inset-inline-end: 0;
   }
   :root.android .app .touch-transport .touch-scrubber {
     max-width: none;
     top: 0;
     bottom: auto;
-    left: 12px;
-    right: 12px;
+    left: clamp(12px, 4.7vw, 20px);
+    right: clamp(12px, 4.7vw, 20px);
     height: 44px;
   }
   :root.android .app .touch-transport .touch-scrubber input {
     top: 0;
     bottom: auto;
     width: 100%;
+    /* Lower the native track without shrinking or overlapping its hit area. */
+    padding-block-start: calc(2 * (var(--ruler-line) - 22px));
+  }
+  :root.android .app .touch-transport .touch-scrubber input:focus-visible {
+    outline-offset: -2px;
   }
   :root.android .app .touch-scrubber input::-webkit-slider-runnable-track {
     height: 1px;
+    background: transparent;
   }
-  :root.android .app .touch-scrubber input::-moz-range-track {
+  :root.android .app .touch-scrubber input::-moz-range-track,
+  :root.android .app .touch-scrubber input::-moz-range-progress {
     height: 1px;
+    background: transparent;
   }
   :root.android .app .touch-scrubber input::-webkit-slider-thumb {
-    margin-top: -7px;
-    width: 15px;
-    height: 15px;
+    margin-top: calc((1px - var(--ruler-thumb)) / 2);
+    width: var(--ruler-thumb);
+    height: var(--ruler-thumb);
     min-width: 0;
     min-height: 0;
     border: 0;
@@ -296,43 +358,63 @@ html.android body {
     box-shadow: none;
   }
   :root.android .app .touch-scrubber input::-moz-range-thumb {
-    width: 15px;
-    height: 15px;
+    width: var(--ruler-thumb);
+    height: var(--ruler-thumb);
     min-width: 0;
     min-height: 0;
     border: 0;
     background: var(--accent);
   }
-  :root.android .app .touch-ruler {
-    display: flex;
-    justify-content: space-between;
+  :root.android .app .touch-transport .touch-ruler {
+    display: block;
     position: absolute;
-    top: 3px;
-    left: 8px;
-    right: 8px;
+    inset: 0 calc(var(--ruler-thumb) / 2);
     color: var(--secondary);
-    font-size: 10px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
     pointer-events: none;
   }
-  :root.android .app .touch-ruler::after {
+  :root.android .app .touch-ruler::before,
+  :root.android .app .touch-ruler-tick {
+    position: absolute;
+    top: var(--ruler-line);
+    background: color-mix(in srgb, var(--secondary) 52%, transparent);
+  }
+  :root.android .app .touch-ruler::before {
+    content: '';
+    inset-inline: 0;
+    height: 1px;
+  }
+  :root.android .app .touch-ruler-tick {
+    width: 1px;
+    height: 6px;
+    transform: translate(-50%, -100%);
+  }
+  :root.android .app .touch-ruler-tick[data-major='true'] {
+    height: 11px;
+  }
+  :root.android .app .touch-ruler-label {
+    position: absolute;
+    top: 4px;
+    transform: translateX(-50%);
+    line-height: 15px;
+    white-space: nowrap;
+  }
+  :root.android .app .touch-ruler-current {
+    color: var(--text);
+    font-weight: 600;
+  }
+  :root.android .app .touch-ruler-current::after {
     content: '';
     position: absolute;
-    top: 15px;
-    left: 0;
-    right: 0;
-    height: 5px;
-    background: repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 5%);
-  }
-  :root.android .app .touch-transport .touch-frame {
-    min-width: 24px;
-    width: auto;
-    flex: 1 1 auto;
-    padding-inline: 3px;
-    font-size: 14px;
+    top: 16px;
+    left: 50%;
+    width: 1px;
+    height: 11px;
+    background: var(--accent);
   }
   :root.android .app.timeline-open .touch-transport {
-    display: flex;
+    display: grid;
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
@@ -411,9 +493,14 @@ html.android body {
     display: none;
   }
   :root.android .app .file-menu {
-    width: min(320px, calc(100vw - 16px));
-    max-height: calc(var(--screen-h) - 72px - env(safe-area-inset-top));
+    top: var(--phone-project-menu-offset);
+    width: min(320px, calc(var(--screen-w) - var(--phone-left) - var(--phone-right)));
+    max-height: max(
+      0px,
+      calc(var(--phone-menu-floor) - var(--phone-row-2) - var(--phone-project-menu-offset))
+    );
     overflow: auto;
+    overscroll-behavior: contain;
   }
   :root.android .app .touch-clip-context {
     top: var(--phone-top);
