@@ -969,24 +969,6 @@
   }
 }
 
-/* At phone widths, put the key command beside the vector label so signed
- * values retain the full field width without reducing their 16px text. */
-@media (max-width: 360px) {
-  .properties-editor .property-vector {
-    position: relative;
-  }
-  :root .app .properties-editor .property-vector-label {
-    min-height: 44px;
-    padding-right: 52px;
-    margin-bottom: 4px;
-  }
-  :root .app .properties-editor .property-vector-editor .key-row {
-    position: absolute;
-    top: 0;
-    right: 0;
-  }
-}
-
 :root .app .properties-editor .properties-heading {
   border-color: transparent;
   padding-block: 16px 10px;
