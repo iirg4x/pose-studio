@@ -9,6 +9,7 @@ import type { BlendChannel, TransformAxis } from '../core/blendChannels';
 import { PropertySection } from './PropertySection';
 import { ScrubNumber } from './ScrubNumber';
 import { Collapse } from './Motion';
+import './inspector-groups.css';
 export function ControlLayerSettings() {
   const s = useStudioChrome({ edits: 'live' }),
     p = s.project,
@@ -110,41 +111,44 @@ export function ControlLayerSettings() {
           title={'Key ' + label + ' blend at frame ' + Math.round(f)}
           onClick={() => key([mode, weight])}
         >
-          <Diamond size={13} />
+          <Diamond size={16} />
         </button>
       </div>
     );
   };
   return (
-    <PropertySection id="control-layer-blend" title="Layer blending" defaultOpen={false}>
+    <PropertySection
+      id="control-layer-blend"
+      title="Layer blending"
+      summary={mixed('blendWeight') ? 'Mixed' : Number(value('blendWeight').toFixed(1)) + '%'}
+      defaultOpen={false}
+    >
       <div className="blend-context">
         <Layers size={13} />
         <strong>{layer.name}</strong>
         <small>{ids.length > 1 ? ids.length + ' controls' : 'This control'}</small>
       </div>
       <div className="blend-overall">
-        <span>Weight</span>
+        <span>Control weight</span>
         {number('blendWeight', 'Control layer weight')}
         <button
           className={'blend-key' + (keyed('blendWeight') ? ' keyed' : '')}
           aria-label="Key control layer weight"
           onClick={() => key(['blendWeight'])}
         >
-          <Diamond size={13} />
+          <Diamond size={16} />
         </button>
       </div>
-      <div className="blend-channel-group">
+      <div className="blend-channel-group" role="group" aria-label="Location blending">
         <div className="blend-column-head">
           <strong>Location</strong>
-          <span>Mode</span>
           <span>Weight</span>
         </div>
         {(['px', 'py', 'pz'] as const).map(row)}
       </div>
-      <div className="blend-channel-group">
+      <div className="blend-channel-group" role="group" aria-label="Rotation blending">
         <div className="blend-column-head">
           <strong>Rotation</strong>
-          <span>Mode</span>
           <span>Weight</span>
         </div>
         {(['rx', 'ry', 'rz'] as const).map(row)}
@@ -159,29 +163,26 @@ export function ControlLayerSettings() {
           title="Key all blend settings at the playhead"
           onClick={() => studio.keyControlLayerSettings()}
         >
-          <Diamond size={13} />
+          <Diamond size={16} />
           Key all
         </button>
       </div>
       <Collapse open={animate}>
         <div className="blend-transition">
           <label>
-            Transition
-            <div>
-              <ScrubNumber
-                type="number"
-                min={0}
-                max={Math.max(0, p.end - Math.round(f))}
-                step={1}
-                aria-label="Layer transition frames"
-                value={duration}
-                onChange={(e) => {
-                  if (e.target.value !== '')
-                    setDuration(Math.max(0, Math.round(Number(e.target.value))));
-                }}
-              />
-              <span>frames</span>
-            </div>
+            Transition frames
+            <ScrubNumber
+              type="number"
+              min={0}
+              max={Math.max(0, p.end - Math.round(f))}
+              step={1}
+              aria-label="Layer transition frames"
+              value={duration}
+              onChange={(e) => {
+                if (e.target.value !== '')
+                  setDuration(Math.max(0, Math.round(Number(e.target.value))));
+              }}
+            />
           </label>
           <label>
             Easing
@@ -196,8 +197,8 @@ export function ControlLayerSettings() {
             </select>
           </label>
           <small>
-            From frame {Math.round(f)} to {Math.min(p.end, Math.round(f) + duration)}. Edit keys and
-            tangents in Curves.
+            Frames {Math.round(f)}–{Math.min(p.end, Math.round(f) + duration)}. Refine the
+            transition in Curves.
           </small>
         </div>
       </Collapse>
@@ -210,15 +211,13 @@ export function ControlLayerSettings() {
           title="Use the pose beneath this layer at the current frame"
           onClick={() => studio.recaptureLayerReference()}
         >
-          <RefreshCw size={12} />
+          <RefreshCw size={15} />
           Capture
         </button>
       </div>
       <p className="property-note">
-        Additive offsets the motion below. Replace holds the captured pose plus this layer’s edits.{' '}
-        {animate
-          ? 'Changes create a keyed transition.'
-          : 'Changes apply throughout the clip; enable Animate changes to key them.'}
+        Additive offsets the motion below. Replace starts from the captured pose.{' '}
+        {animate ? 'Changes create a keyed transition.' : 'Changes apply throughout the clip.'}
       </p>
     </PropertySection>
   );

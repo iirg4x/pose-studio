@@ -104,20 +104,8 @@
 }
 .install-details {
   margin: 0 0 20px;
-  border-top: 1px solid #2f3d47;
-  border-bottom: 1px solid #2f3d47;
-  color: #aebfc9;
-}
-.install-details summary {
-  padding: 12px 0;
-  color: #c4d3dc;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  list-style-position: inside;
-}
-.install-details summary::marker {
-  color: #70d6e8;
+  border-block: 1px solid var(--border-subtle);
+  color: var(--secondary);
 }
 .install-diagnostics {
   max-height: 160px;

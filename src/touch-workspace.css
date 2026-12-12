@@ -801,25 +801,42 @@
   gap: 6px;
   align-items: center;
 }
-:root.android .app .touch-adjust :is(.adjust-mode, .adjust-axes) button {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  background: var(--inset, var(--canvas));
-  height: 44px;
-  font-variant-numeric: tabular-nums;
+:root.android .app :is(.adjust-mode, .adjust-axes, .coordinate-spaces) {
+  gap: 0;
+  padding: 0;
+  background: var(--canvas);
+  border-radius: var(--radius-shared);
+  overflow: hidden;
 }
-:root.android .app .touch-adjust .adjust-mode button[aria-pressed='true'] {
+:root.android .app :is(.adjust-mode, .adjust-axes, .coordinate-spaces) > button {
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--motion-quick) var(--motion-ease),
+    color var(--motion-quick) var(--motion-ease);
+}
+:root.android
+  .app
+  :is(.adjust-mode, .adjust-axes, .coordinate-spaces)
+  > button[aria-pressed='true'] {
   background: var(--selection);
   color: var(--accent);
+  font-weight: 550;
 }
-:root.android .app .touch-adjust .adjust-axes button {
-  gap: 6px;
-  font-size: 13px;
-}
-:root.android .app .touch-adjust .adjust-axes button[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 2px var(--accent);
-  background: var(--selection);
+:root.android .app .adjust-axes button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
 }
 .adjust-axes button:nth-child(1) b {
   color: var(--axis-x, #ef9189);
@@ -831,19 +848,21 @@
   color: var(--axis-z, #84bded);
 }
 .adjust-wheel {
-  background: var(--canvas);
-  border-radius: 16px;
-  padding: 4px;
+  background: var(--inset);
+  border-radius: var(--radius-shared);
+  padding: 0;
 }
 :root.android .app .adjust-wheel button {
   height: 44px;
   width: 44px;
-  background: var(--surface-dock);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 .adjust-wheel [role='slider'] {
   position: relative;
   flex: 1;
-  height: 46px;
+  height: 44px;
   touch-action: none;
   user-select: none;
   cursor: ew-resize;
@@ -858,7 +877,7 @@
   position: absolute;
   left: 50%;
   inset-block: 5px;
-  width: 4px;
+  width: 2px;
   border-radius: 3px;
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--canvas);
@@ -874,10 +893,12 @@
 :root.android .app .adjust-sensitivity button {
   padding-inline: 14px;
 }
-.adjust-exact summary {
-  line-height: 46px;
-  font-weight: 600;
-  font-size: 14px;
+:root.android .app .adjust-sensitivity button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--selection);
+}
+.touch-adjust + .property-section {
+  border-top: 1px solid var(--border-subtle);
 }
 .sheet-grip {
   display: none;

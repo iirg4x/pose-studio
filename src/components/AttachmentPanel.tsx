@@ -52,6 +52,8 @@ export function AttachmentPanel({
   }, [s.selected]);
   useEffect(() => {
     if (!open) return;
+    // Keep keyboard navigation inside the popup without summoning the touch keyboard.
+    if (isAndroid) popup.current?.focus({ preventScroll: true });
     const close = () => setOpen(false);
     const scroll = (e: Event) => {
       if (!popup.current?.contains(e.target as Node)) close();
@@ -120,7 +122,7 @@ export function AttachmentPanel({
     setOpen(true);
   };
   return (
-    <PropertySection id="attachment" title="Attachment" defaultOpen={false}>
+    <PropertySection id="attachment" title="Attachment" summary={label} defaultOpen={false}>
       <div className="attachment-editor">
         <div className="attachment-target" ref={host}>
           <button
@@ -142,7 +144,7 @@ export function AttachmentPanel({
           >
             <Icon size={14} />
             <span>{label}</span>
-            <ChevronDown size={13} />
+            <ChevronDown size={16} />
           </button>
           <button
             className="attachment-pick"
@@ -153,7 +155,7 @@ export function AttachmentPanel({
               pick();
             }}
           >
-            <Pipette size={15} />
+            <Pipette size={16} />
           </button>
         </div>
         <div className="attachment-inherit">
@@ -165,7 +167,7 @@ export function AttachmentPanel({
               title="Inherit parent movement; changing this keeps the current pose"
               onClick={() => attach(target, !position, rotation)}
             >
-              <Move size={13} />
+              <Move size={16} />
               Position
             </button>
             <button
@@ -174,7 +176,7 @@ export function AttachmentPanel({
               title="Inherit parent rotation; changing this keeps the current pose"
               onClick={() => attach(target, position, !rotation)}
             >
-              <RotateCw size={13} />
+              <RotateCw size={16} />
               Rotation
             </button>
           </div>
@@ -183,7 +185,7 @@ export function AttachmentPanel({
           className="attachment-key-status"
           title="Parent and inheritance changes are keyed at this frame without changing the current pose."
         >
-          <Diamond size={10} />
+          <Diamond size={13} />
           <span>
             Keys at frame <b>{s.frame}</b>
           </span>
@@ -193,6 +195,7 @@ export function AttachmentPanel({
         <MotionPresence show={open}>
           <div
             ref={popup}
+            tabIndex={-1}
             className="attachment-popover"
             role="dialog"
             aria-label="Attachment parent"
@@ -208,7 +211,7 @@ export function AttachmentPanel({
                 e.preventDefault();
                 e.stopPropagation();
                 setOpen(false);
-                trigger.current?.focus();
+                trigger.current?.focus({ preventScroll: true });
               } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
                 e.preventDefault();
                 const next =
@@ -264,7 +267,7 @@ export function AttachmentPanel({
                     onClick={() => choose(o.value)}
                   >
                     <span>{o.label}</span>
-                    {target === o.value && <Check size={13} />}
+                    {target === o.value && <Check size={16} />}
                   </button>
                 </div>
               ))}

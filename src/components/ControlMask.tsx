@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { useId, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { Collapse } from './Motion';
+import './inspector-groups.css';
 import { CONTROLS } from '../core/controls';
 import type { ControlId } from '../core/controls';
 
@@ -16,6 +18,7 @@ export function ControlMask({
   mode: 'exclude' | 'include';
   change: (ids: ControlId[]) => void;
 }) {
+  const treeId = useId();
   const [open, setOpen] = useState(() => new Set(['Left arm', 'Right arm']));
   const groups = [...new Set(ids.map((id) => CONTROLS[id].group))],
     prefix = mode === 'exclude' ? 'Exclude ' : 'Layer includes ';
@@ -40,27 +43,16 @@ export function ControlMask({
   );
   return (
     <div className="control-mask-tree">
-      {groups.map((group) => {
+      {groups.map((group, index) => {
         const members = ids.filter((id) => CONTROLS[id].group === group);
         if (members.length === 1) return item(members[0]);
         const count = members.filter(checked).length,
-          expanded = open.has(group);
+          expanded = open.has(group),
+          groupId = treeId + '-' + index;
         return (
           <div className="control-mask-group" key={group}>
             <div className="control-mask-header">
-              <button
-                type="button"
-                aria-label={(expanded ? 'Collapse ' : 'Expand ') + group + ' mask'}
-                aria-expanded={expanded}
-                onClick={() => {
-                  const next = new Set(open);
-                  expanded ? next.delete(group) : next.add(group);
-                  setOpen(next);
-                }}
-              >
-                {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-              </button>
-              <label>
+              <label title={prefix + group + ' group'}>
                 <input
                   type="checkbox"
                   aria-label={prefix + group + ' group'}
@@ -70,13 +62,30 @@ export function ControlMask({
                   }}
                   onChange={(e) => set(members, e.target.checked)}
                 />
+              </label>
+              <button
+                type="button"
+                aria-label={(expanded ? 'Collapse ' : 'Expand ') + group + ' mask'}
+                aria-expanded={expanded}
+                aria-controls={expanded ? groupId : undefined}
+                onClick={() => {
+                  const next = new Set(open);
+                  expanded ? next.delete(group) : next.add(group);
+                  setOpen(next);
+                }}
+              >
                 <span>{group}</span>
                 <small>
                   {count}/{members.length}
                 </small>
-              </label>
+                <ChevronDown size={15} aria-hidden />
+              </button>
             </div>
-            {expanded && <div className="control-mask-children">{members.map(item)}</div>}
+            <Collapse open={expanded}>
+              <div id={groupId} className="control-mask-children">
+                {members.map(item)}
+              </div>
+            </Collapse>
           </div>
         );
       })}

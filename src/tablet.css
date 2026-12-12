@@ -1407,47 +1407,20 @@ html.android {
   border-radius: 5px;
 }
 .android .attachment-editor {
-  padding: 0;
   gap: 12px;
 }
 .android .attachment-target {
   gap: 8px;
 }
 .android .attachment-target-button,
-.android .attachment-pick {
-  height: 48px;
-  min-height: 48px;
-  border-radius: 6px;
-  padding: 0 10px;
-  font-size: 12px;
-}
-.android .attachment-pick {
-  width: 48px;
-  min-width: 48px;
-  padding: 0;
-}
-.android .attachment-inherit {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
-  gap: 8px;
-  font-size: 12px;
-}
-.android .attachment-inherit > div {
-  gap: 8px;
-  min-width: 0;
-}
 .android .attachment-inherit button {
-  height: 44px;
-  min-height: 44px;
-  min-width: 0;
-  font-size: 11px;
-  padding: 0 6px;
-  gap: 6px;
-  border-radius: 6px;
+  font-size: 14px;
 }
-.android .attachment-key-status {
-  font-size: 11px;
-  min-height: 20px;
+@media (max-width: 374px) {
+  .android .attachment-inherit {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
 }
 .android .attachment-popover {
   padding: 8px;
@@ -1549,26 +1522,6 @@ html.android {
 }
 .android .property-edit-target small {
   font-size: 10px;
-}
-.android .property-add-layer {
-  padding: 4px;
-  border-radius: 6px;
-}
-.android .property-add-layer button {
-  min-height: 56px;
-  font-size: 13px;
-}
-.android .property-add-layer small {
-  font-size: 11px;
-}
-.android .property-mask-actions {
-  gap: 8px;
-}
-.android .property-mask-actions button {
-  min-height: 44px;
-  font-size: 12px;
-  padding: 8px;
-  white-space: normal;
 }
 .android .property-chevron {
   rotate: -90deg;

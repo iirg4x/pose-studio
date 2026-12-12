@@ -22,6 +22,8 @@ Keep the rule book and visual reference synchronized. These are target requireme
 
 Share menu surfaces and 34px rows across the editor. Use 44px rows on touch. Keep native keyboard and system picker support. Use Clips, Poses and Sequence tabs in a floating desktop panel or touch drawer. Keep sequence timing and reordering available without dragging.
 
+Use the same leading icon, label, optional value and trailing chevron for disclosures at every depth. Keep child rows on the parent surface. Separate selecting a bone group from expanding it. Compact Numeric values offers World, Root, Parent and Local directly. Escape closes one level at a time.
+
 ## Direct animation editing
 
 Keep selection and timing actions next to the key lanes. Keep curve constraints and numeric edits in one responsive strip. Anchor pinch gestures to the fingers. Frame, Orbit, Fine and Follow share one touch tool group in the viewport. Body follow lets a single hand, foot or hip drag pose Manny in one undo step.

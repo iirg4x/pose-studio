@@ -29,10 +29,16 @@ export function LayerPanel() {
     p = s.project;
   if (!p) return null;
   const active = activeAnimationLayer(p),
-    editable = active && active.kind !== 'base';
+    editable = active && active.kind !== 'base',
+    maskIds = editable ? visibleControls(p.editing, p) : [],
+    stackSize = p.layers?.length ?? 1;
   return (
     <>
-      <PropertySection id="layers" title="Layer stack">
+      <PropertySection
+        id="layers"
+        title="Layer stack"
+        summary={stackSize === 1 ? '1 layer' : stackSize + ' layers'}
+      >
         <div className="property-layer-editor">
           <div className="layer-stack" role="list" aria-label="Animation layers">
             {p.layers ? (
@@ -147,14 +153,19 @@ export function LayerPanel() {
           </div>
         </div>
         <Collapse open={add}>
-          <div className="property-add-layer" data-editor-overlay>
+          <div
+            className="property-add-layer"
+            role="group"
+            aria-label="Layer type"
+            data-editor-overlay
+          >
             <button
               onClick={() => {
                 studio.addLayer('pose');
                 setAdd(false);
               }}
             >
-              <Pin size={13} />
+              <Pin size={16} />
               <span>
                 Pose layer<small>One pose for the whole action</small>
               </span>
@@ -165,7 +176,7 @@ export function LayerPanel() {
                 setAdd(false);
               }}
             >
-              <Diamond size={13} />
+              <Diamond size={16} />
               <span>
                 Adjustment layer<small>Animated corrections</small>
               </span>
@@ -209,7 +220,7 @@ export function LayerPanel() {
           </button>
         )}
       </PropertySection>
-      <PropertySection id="active-layer" title="Active layer">
+      <PropertySection id="active-layer" title="Active layer" summary={active?.name}>
         {active ? (
           <label className="property-row">
             <span>Name</span>
@@ -324,16 +335,23 @@ export function LayerPanel() {
         )}
       </PropertySection>
       {editable && (
-        <PropertySection id="layer-mask" title="Layer bone mask" defaultOpen={false}>
+        <PropertySection
+          id="layer-mask"
+          title="Layer bone mask"
+          summary={
+            maskIds.filter((id) => !active.excluded.includes(id)).length + ' / ' + maskIds.length
+          }
+          defaultOpen={false}
+        >
           <p className="property-note">Checked bones receive this layer.</p>
           <ControlMask
-            ids={visibleControls(p.editing, p)}
+            ids={maskIds}
             labels={controlLabels(p)}
             excluded={active.excluded}
             mode="include"
             change={(excluded) => studio.configureLayer(active.id, { excluded })}
           />
-          <div className="property-mask-actions">
+          <div className="property-mask-actions" role="group" aria-label="Layer mask selection">
             <button
               disabled={!s.selection.length}
               title={

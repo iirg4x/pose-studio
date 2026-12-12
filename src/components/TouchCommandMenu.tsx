@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState, type HTMLAttributes, type ReactNode } from 'react';
 import { CommandSearch } from './CommandSearch';
 import type { Menu, MenuItem } from './MenuBar';
 
@@ -9,18 +9,18 @@ export function TouchCommandMenu({
   recent,
   close,
   updates,
+  ...presence
 }: {
   menus: Menu[];
   project: ReactNode;
   recent: ReactNode;
   close: () => void;
   updates: boolean;
-}) {
+} & HTMLAttributes<HTMLDivElement>) {
   const [query, setQuery] = useState('');
   const available = menus.filter((menu) => menu.label !== 'Window');
   const file = available.find((menu) => menu.label === 'File')!;
   const help = available.find((menu) => menu.label === 'Help')!;
-  const commands = file.items.filter((item) => item !== 'separator');
   const helpItems: MenuItem[] = [...help.items];
   if (updates)
     helpItems.push({
@@ -31,8 +31,8 @@ export function TouchCommandMenu({
     close();
     command.run();
   };
-  const render = (item: MenuItem) => {
-    if (item === 'separator') return null;
+  const render = (item: MenuItem, index: number) => {
+    if (item === 'separator') return <hr key={'group-' + index} />;
     const Icon = item.icon;
     return (
       <button key={item.label} disabled={item.disabled} onClick={() => run(item)}>
@@ -42,7 +42,7 @@ export function TouchCommandMenu({
     );
   };
   return (
-    <div className="file-menu" data-editor-overlay>
+    <div className="file-menu" data-editor-overlay {...presence}>
       <div className="project-heading">
         <strong>Project</strong>
         <button aria-label="Close project menu" onClick={close}>
@@ -59,12 +59,14 @@ export function TouchCommandMenu({
       {!query.trim() && (
         <>
           {project}
-          {commands.filter((item) => item.icon).map(render)}
+          {file.items.map(render)}
           {recent}
-          <hr />
-          {commands.filter((item) => !item.icon).map(render)}
-          <h4>Help</h4>
-          {helpItems.map(render)}
+          {helpItems.length > 0 && (
+            <>
+              <h4>Help</h4>
+              {helpItems.map(render)}
+            </>
+          )}
         </>
       )}
     </div>

@@ -49,11 +49,11 @@ export function TouchAdjust({ position, angles, locked, pivot, rotation, edit }:
           disabled={pivot}
           onClick={() => studio.patch({ mode: 'translate' })}
         >
-          <Move size={20} />
+          <Move size={16} />
           Move
         </button>
         <button aria-pressed={rotate} onClick={() => studio.patch({ mode: 'rotate' })}>
-          <RotateCw size={20} />
+          <RotateCw size={16} />
           Rotate
         </button>
       </div>
@@ -72,7 +72,7 @@ export function TouchAdjust({ position, angles, locked, pivot, rotation, edit }:
       </div>
       <div className="adjust-wheel">
         <button disabled={locked} aria-label={'Decrease ' + name} onClick={() => nudge(-1)}>
-          <Minus />
+          <Minus size={18} />
         </button>
         <div
           role="slider"
@@ -112,7 +112,7 @@ export function TouchAdjust({ position, angles, locked, pivot, rotation, edit }:
           style={{ backgroundPositionX: (((values[axis] / step) * 5) % 40) + 'px' }}
         />
         <button disabled={locked} aria-label={'Increase ' + name} onClick={() => nudge(1)}>
-          <Plus />
+          <Plus size={18} />
         </button>
       </div>
       <div className="adjust-sensitivity">

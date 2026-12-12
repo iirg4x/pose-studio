@@ -1,3 +1,5 @@
+import { DisclosureLabel } from './DisclosureLabel';
+import { Network as DetailIcon } from 'lucide-react';
 import { inspectAnimation, sampleAnimation } from '../platform/imports';
 import { useEffect, useRef, useState } from 'react';
 import { FolderOpen, X, Clapperboard, LoaderCircle } from 'lucide-react';
@@ -367,8 +369,12 @@ export function AnimationImport({
                 </p>
               )}
               <details className="import-mapping" open={!!query}>
-                <summary>
-                  Bone mapping <small>{Object.keys(mapping).length} matched</small>
+                <summary className="disclosure-summary">
+                  <DisclosureLabel
+                    title="Bone mapping"
+                    icon={DetailIcon}
+                    summary={Object.keys(mapping).length + ' matched'}
+                  />
                 </summary>
                 <input
                   aria-label="Search import bones"

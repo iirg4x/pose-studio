@@ -1,5 +1,5 @@
 import { Collapse } from './Motion';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   Plus,
   Trash2,
@@ -7,6 +7,8 @@ import {
   ClipboardPaste,
   ChevronUp,
   ChevronDown,
+  Check,
+  Diamond,
   Files,
   Repeat2,
   Eye,
@@ -28,6 +30,7 @@ export function ModifierPanel({ channel, curve }: { channel: Channel; curve: Cur
   const s = useStudioChrome({ frame: 'none' }),
     [addType, setAddType] = useState<Modifier['type']>('noise'),
     [advanced, setAdvanced] = useState(false),
+    bakeId = useId(),
     clip = s.modifierClipboard;
   return (
     <div className="modifier-panel" aria-label="Channel modifiers">
@@ -81,13 +84,15 @@ export function ModifierPanel({ channel, curve }: { channel: Channel; curve: Cur
           <button
             className="modifier-advanced"
             aria-expanded={advanced}
+            aria-controls={advanced ? bakeId : undefined}
             onClick={() => setAdvanced(!advanced)}
           >
-            <ChevronDown size={14} />
-            Bake to keys
+            <Diamond size={16} aria-hidden />
+            <strong>Bake to keys</strong>
+            <ChevronDown className="property-chevron" data-open={advanced} size={14} aria-hidden />
           </button>
           <Collapse open={advanced}>
-            <div className="modifier-bake">
+            <div className="modifier-bake" id={bakeId}>
               <p className="curve-note">
                 Replace this stack with a key on every frame. Undo restores the modifiers.
               </p>
@@ -142,6 +147,7 @@ function ModifierCard({
   curve: Curve;
 }) {
   const [open, setOpen] = useState(true);
+  const bodyId = useId();
   const update = (value: Partial<Modifier>) => studio.updateModifier(channel, m.id, value);
   const param = (key: string, label: string, step = 0.1) => (
     <Numeric
@@ -158,12 +164,13 @@ function ModifierCard({
         <button
           className="modifier-disclosure"
           aria-expanded={open}
+          aria-controls={open ? bodyId : undefined}
           aria-label={(open ? 'Collapse ' : 'Expand ') + names[m.type] + ' modifier'}
           onClick={() => setOpen(!open)}
         >
-          <ChevronDown size={15} data-open={open} />
-          <strong>{names[m.type]}</strong>
           <small>{index + 1}</small>
+          <strong>{names[m.type]}</strong>
+          <ChevronDown className="property-chevron" data-open={open} size={14} aria-hidden />
         </button>
         <button
           className="modifier-copy"
@@ -183,7 +190,7 @@ function ModifierCard({
         </button>
       </header>
       <Collapse open={open}>
-        <div className="modifier-body">
+        <div className="modifier-body" id={bodyId}>
           {(m.type === 'noise' || m.type === 'sine') && (
             <div className="modifier-loop">
               <button
@@ -193,7 +200,7 @@ function ModifierCard({
               >
                 <Repeat2 size={17} />
                 <span>Seamless loop</span>
-                <i />
+                {m.loop && <Check size={16} aria-hidden />}
               </button>
               {m.loop && (
                 <small>

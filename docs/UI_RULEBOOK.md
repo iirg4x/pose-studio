@@ -369,7 +369,7 @@ Do not stretch a portrait layout to fit landscape or shrink desktop controls to 
 
 Start in Pose on touch devices, including tablets with trackpads. Keep the desktop inspector preference independent. One header holds the project, clip, layer, history and tools. Put history in the tools menu on very narrow screens. Keep the native time slider and key commands above the four thumb controls. Reveal frame stepping in Timeline on narrow phones. Use a compact rounded square for Play and Pause, with a 34px face inside a 44px target. Indicate the current workspace with accent text and icons. Keep the tappable area at least 44px even when the visual is smaller.
 
-Pose exposes Move, Rotate and More. Adjust offers axis selection, a horizontal jog wheel, Fine and step controls. One continuous drag is one undo action. Keep precise number entry under Numeric values. Explain an inactive limb mode and require an explicit switch before keying it. When nothing is selected, offer Rig in place of Adjust. Library opens animations and saved poses.
+Pose exposes Move, Rotate and More. Adjust offers axis selection, a horizontal jog wheel, Fine and step controls. One continuous drag is one undo action. Keep precise number entry under Numeric values. In compact Adjust, show the current space on the closed row. When open, offer World, Root, Parent and Local in a single row with one pressed choice. Use the same preference and coordinate conversions as the desktop picker. Explain an inactive limb mode and require an explicit switch before keying it. When nothing is selected, offer Rig in place of Adjust. Library opens animations and saved poses.
 
 Keep the canvas interactive while the inspector is open. Phone sheets reserve space below the scene. Swipe the grip down to close a drawer, or up on the timeline to expand. Always provide button alternatives. Wide tablets can show the timeline and inspector together. Short landscape layouts move navigation to the left and the editor to the right.
 
@@ -378,6 +378,16 @@ Keep the canvas interactive while the inspector is open. Phone sheets reserve sp
 Use the shared menu surface, focus treatment and row sizing. Keep the command catalog in
 `editorMenus` shared between search, touch and desktop. Keep native select semantics and provide
 the system picker on browsers without customizable selects.
+
+Use the same disclosure pattern at every depth. Place the section icon and label first, then a
+short current value when useful, with a rotating chevron at the trailing edge. Keep the title
+stable for keyboard and screen reader users. Opening a group should reveal its contents in the
+owning scroller while keeping the section heading visible. Respect reduced motion. Escape
+dismisses the innermost menu and returns focus to its trigger.
+
+Keep bone groups and their children on a single surface. Indent child rows and distinguish
+the selection target from the expansion target. Give touch rows at least 44px of hit area.
+Use subtle filled fields and a tinted selection for secondary choices.
 
 The Library has Clips, Poses and Sequence tabs. Keep the character visible beside the desktop
 panel. On touch, use the existing drawer with scrollable content. A sequence starts at the

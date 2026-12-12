@@ -663,17 +663,6 @@ select:focus-visible {
   }
 }
 
-/* Keep the dropdown chevron inset just like numeric values. */
-:root select:not([multiple]):not([size]) {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 34px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23aebed0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 11px center;
-  background-size: 12px 12px;
-}
-
 .reference-key {
   position: absolute;
   top: 6px;
@@ -694,66 +683,4 @@ select:focus-visible {
 }
 .key-edit-tools .reference-enabled {
   color: var(--violet);
-}
-
-.control-mask-tree {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 10px;
-}
-.control-mask-header {
-  display: flex;
-  align-items: center;
-  min-height: 27px;
-}
-.control-mask-header > button {
-  width: 20px;
-  min-width: 20px;
-  height: 25px;
-  min-height: 25px;
-  padding: 0;
-  color: var(--muted);
-}
-.control-mask-header > label,
-.layer-mask .control-mask-header > label {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  flex: 1;
-  min-width: 0;
-  font-size: 11px;
-  padding: 0;
-  margin: 0;
-}
-.control-mask-header small {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-.control-mask-children {
-  padding-left: 20px;
-  margin-left: 9px;
-  border-left: 1px solid var(--line);
-}
-.control-mask-item,
-.layer-mask .control-mask-item {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 26px;
-  font-size: 11px;
-  margin: 0;
-  padding: 0 0 0 3px;
-}
-.control-mask-tree input[type='checkbox'] {
-  margin: 0;
-  width: 13px;
-  height: 13px;
-  min-width: 13px;
-  flex-shrink: 0;
-}
-.control-mask-tree > .control-mask-item {
-  padding-left: 23px;
 }

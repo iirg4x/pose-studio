@@ -176,16 +176,8 @@
   height: 30px;
 }
 .import-mapping {
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 10px 12px;
-}
-.import-mapping summary {
-  cursor: pointer;
-}
-.import-mapping summary small {
-  color: var(--cyan);
-  margin-left: 12px;
+  border-top: 1px solid var(--border-subtle);
+  padding-block: 4px;
 }
 .import-mapping input {
   width: 100%;

@@ -93,6 +93,10 @@ export function Inspector({
     enabled = controlEnabled(s.project, id, s.frame),
     limb = definition.limb,
     activeLayer = activeAnimationLayer(s.project);
+  const layerSpace =
+    activeLayer && activeLayer.kind !== 'base'
+      ? (activeLayer.spaces?.[id] ?? activeLayer.space ?? 'local')
+      : 'base';
   const trackMode = s.project.tracks[id].interpolation as unknown as InterpolationMode | 'smooth',
     displayedTrackMode: InterpolationMode = trackMode === 'smooth' ? 'bezier' : trackMode,
     trackMotionMode = isMotionInterpolation(displayedTrackMode)
@@ -313,7 +317,12 @@ export function Inspector({
             )}
             {showControlTab('layer') && (
               <>
-                <PropertySection id="layer-space" title="Layer space" defaultOpen={false}>
+                <PropertySection
+                  id="layer-space"
+                  title="Layer space"
+                  summary={layerSpace[0].toUpperCase() + layerSpace.slice(1)}
+                  defaultOpen={false}
+                >
                   {activeLayer?.nativeSpace && isBoneControl(id) && (
                     <div className="property-row">
                       <span>Motion space</span>
@@ -356,6 +365,7 @@ export function Inspector({
                 {limb && (
                   <PropertySection
                     id="limb-posing"
+                    summary={limbMode(s.project, limb, s.frame).toUpperCase()}
                     title={limb.startsWith('arm') ? 'Arm posing' : 'Leg posing'}
                     defaultOpen={false}
                   >
@@ -413,7 +423,16 @@ export function Inspector({
               </>
             )}
             {showControlTab('transform') && (
-              <PropertySection id="interpolation" title="Interpolation" defaultOpen={false}>
+              <PropertySection
+                id="interpolation"
+                title="Interpolation"
+                summary={
+                  hasLoop
+                    ? 'Loop'
+                    : interpolationOptions.find((o) => o.value === displayedTrackMode)?.label
+                }
+                defaultOpen={false}
+              >
                 <label className="property-row">
                   <span>Between keys</span>
                   <select
@@ -473,6 +492,8 @@ function Slider({
       </label>
       <input
         id={'slider-' + label}
+        className="studio-range"
+        style={{ '--progress': (100 * (value - min)) / (max - min) + '%' } as CSSProperties}
         type="range"
         aria-label={label}
         min={min}

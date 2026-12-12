@@ -1002,20 +1002,13 @@
 .tangent-numbers {
   margin: 4px 0 10px;
   border-top: 1px solid var(--track-rule);
-  padding-top: 8px;
-  font-size: 11px;
-  color: var(--track-muted);
-}
-.tangent-numbers summary {
-  cursor: pointer;
-  padding: 4px 0 10px;
-  color: var(--track-text);
+  font-size: 12px;
+  color: var(--secondary);
 }
 .tangent-numbers > div > span {
   display: block;
-  font-size: 11px;
-  margin-bottom: 6px;
-  color: var(--track-text);
+  margin: 8px 0 6px;
+  color: var(--text);
 }
 .timeline .curve-property-scroll {
   padding: 12px;

@@ -367,20 +367,6 @@ hr {
 .slider-row input[type='range'] {
   width: 100%;
   min-width: 20px;
-  padding: 0;
-  border: 0;
-  accent-color: var(--muted);
-  height: 4px;
-  background: var(--border);
-  cursor: ew-resize;
-}
-.slider-row input[type='range']::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 3px;
-  background: var(--selection);
-}
-.slider-row input[type='range']::-webkit-slider-thumb {
-  margin-top: -5px;
 }
 .inspector h4 {
   margin-bottom: 12px;

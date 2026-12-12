@@ -160,10 +160,11 @@
 }
 :root .graph-overflow button {
   white-space: normal;
+  overflow-wrap: anywhere;
   text-align: left;
 }
-:root .graph-overflow button[aria-pressed='true']::after {
-  content: '\2713';
+:root .graph-overflow .graph-option-check {
+  flex: none;
   margin-inline-start: auto;
   color: var(--accent);
 }

@@ -176,9 +176,7 @@ body {
     .segmented,
     .rig-mode-switch,
     .export-modes,
-    .shared-export-range > .segmented,
-    .constraint-reach,
-    .attachment-inherit > div
+    .shared-export-range > .segmented
   ) {
   display: inline-flex;
   gap: 0;
@@ -199,9 +197,7 @@ body {
     .segmented,
     .rig-mode-switch,
     .export-modes,
-    .shared-export-range > .segmented,
-    .constraint-reach,
-    .attachment-inherit > div
+    .shared-export-range > .segmented
   )
   > button {
   margin: 0;
@@ -220,9 +216,7 @@ body {
     .segmented,
     .rig-mode-switch,
     .export-modes,
-    .shared-export-range > .segmented,
-    .constraint-reach,
-    .attachment-inherit > div
+    .shared-export-range > .segmented
   )
   > button
   + button {
@@ -237,9 +231,7 @@ body {
     .segmented,
     .rig-mode-switch,
     .export-modes,
-    .shared-export-range > .segmented,
-    .constraint-reach,
-    .attachment-inherit > div
+    .shared-export-range > .segmented
   )
   > button:hover:not(:disabled) {
   background: var(--hover);
@@ -254,9 +246,7 @@ body {
     .segmented,
     .rig-mode-switch,
     .export-modes,
-    .shared-export-range > .segmented,
-    .constraint-reach,
-    .attachment-inherit > div
+    .shared-export-range > .segmented
   )
   > button:is([aria-pressed='true'], [aria-selected='true'], .active, :checked) {
   background: var(--accent);
@@ -271,9 +261,7 @@ body {
     .segmented,
     .rig-mode-switch,
     .export-modes,
-    .shared-export-range > .segmented,
-    .constraint-reach,
-    .attachment-inherit > div
+    .shared-export-range > .segmented
   )
   > button:is([aria-pressed='true'], [aria-selected='true'], .active, :checked):hover:not(
     :disabled
@@ -290,9 +278,7 @@ body {
     .segmented,
     .rig-mode-switch,
     .export-modes,
-    .shared-export-range > .segmented,
-    .constraint-reach,
-    .attachment-inherit > div
+    .shared-export-range > .segmented
   )
   > button:focus-visible {
   outline: 2px solid var(--accent);
@@ -307,14 +293,58 @@ body {
     .segmented,
     .rig-mode-switch,
     .export-modes,
-    .shared-export-range > .segmented,
-    .constraint-reach,
-    .attachment-inherit > div
+    .shared-export-range > .segmented
   )
   > button:is([aria-pressed='true'], [aria-selected='true'], .active):focus-visible {
   outline-color: var(--accent-ink);
 }
 
+:root body input:is([type='checkbox'], [type='radio'], [type='range']) {
+  accent-color: var(--accent);
+}
+
+/* Keep native semantics and a compact mark within the larger label target. */
+@media (forced-colors: none) {
+  :root .app :is(.properties-editor, .modifier-panel) input[type='checkbox'] {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex: none;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    min-height: 18px;
+    padding: 0;
+    border-radius: 5px;
+    background-color: var(--studio-field);
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  :root
+    .app
+    :is(.properties-editor, .modifier-panel)
+    input[type='checkbox']:is(:checked, :indeterminate) {
+    background-color: var(--selection);
+    border-color: color-mix(in srgb, var(--accent) 44%, transparent);
+  }
+  :root .app :is(.properties-editor, .modifier-panel) input[type='checkbox']:checked::after {
+    content: '';
+    width: 9px;
+    height: 5px;
+    border-left: 2px solid var(--accent);
+    border-bottom: 2px solid var(--accent);
+    transform: translateY(-1px) rotate(-45deg);
+  }
+  :root .app :is(.properties-editor, .modifier-panel) input[type='checkbox']:indeterminate::after {
+    content: '';
+    width: 9px;
+    height: 2px;
+    border: 0;
+    background: var(--accent);
+    transform: none;
+  }
+}
 /* Independent fields and buttons use the shared outer shape. */
 :root
   .app
@@ -326,10 +356,10 @@ body {
     .attachment-popover,
     .keyframe-settings
   )
-  :is(input:not([type='range'], [type='checkbox'], .library-search-input), select, textarea) {
-  border: 1px solid var(--border);
+  :is(input:not([type='range'], [type='checkbox'], .library-search-input), textarea) {
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: var(--inset);
+  background: var(--studio-field);
   color: var(--text);
 }
 :root .app :is(input:not(.library-search-input, .command-input), select, textarea):focus-visible {
@@ -399,13 +429,77 @@ body {
   border-radius: var(--radius-flush);
   background: transparent;
 }
+/* Disclosure rows share one rhythm across buttons and native details.
+ * Native summary keeps keyboard behavior, with one indicator at the trailing edge. */
+.disclosure-summary {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: var(--menu-row);
+  gap: 9px;
+  list-style: none;
+  padding: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--text);
+  border-radius: var(--radius-control);
+}
+.disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure-summary::marker {
+  content: '';
+}
+.disclosure-summary svg {
+  color: var(--secondary);
+  flex: none;
+}
+.disclosure-summary .property-chevron {
+  margin-inline-start: auto;
+}
+details[open] > .disclosure-summary .property-chevron {
+  rotate: 0deg;
+}
+details[open] > .disclosure-summary .property-icon {
+  color: var(--accent);
+}
+.disclosure-title {
+  min-width: 0;
+  text-align: start;
+}
+:root body :is(.property-header, .disclosure-summary) .disclosure-value {
+  margin-inline-start: auto;
+  min-width: 0;
+  max-width: 45%;
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+:root body .disclosure-value + .property-chevron {
+  margin-inline-start: 0;
+}
+:root.android .disclosure-summary {
+  font-size: 14px;
+}
+@media (hover: hover) {
+  .disclosure-summary:hover {
+    background: var(--hover);
+  }
+}
 :root .app .property-header {
   color: var(--text);
   font-weight: 500;
   border-radius: var(--radius-flush);
 }
-:root .app .property-header:hover {
-  background: var(--hover);
+@media (hover: hover) {
+  :root .app .property-header:hover {
+    background: var(--hover);
+  }
 }
 :root .app .property-row > span {
   color: var(--secondary);
@@ -778,6 +872,9 @@ body {
     var(--border) var(--progress)
   );
 }
+:root.android .app .slider-row input.studio-range {
+  min-height: var(--menu-row);
+}
 .studio-range::-webkit-slider-runnable-track {
   height: 4px;
   background: var(--range-fill);
@@ -1067,9 +1164,7 @@ body {
 }
 
 /* Touch property controls keep the same hierarchy as desktop while exposing
- * a real 44px hit target. The coordinate-space selector intentionally keeps a
- * 104px readable width; key buttons stay wide enough to hit without changing
- * the compact visual language of the inspector. */
+ * a real 44px hit target. */
 :root.android .app .properties-editor .property-row > :is(input, select, output),
 :root.android .app .properties-editor .property-row {
   min-height: 44px;
@@ -1077,15 +1172,6 @@ body {
 :root.android .app .properties-editor .property-row > :is(input, select) {
   height: 44px;
   min-height: 44px;
-  font-size: 16px;
-}
-:root.android .app .properties-editor .transform-edit-space .inline-space {
-  width: 104px;
-  min-width: 104px;
-  max-width: 104px;
-  height: 44px;
-  min-height: 44px;
-  padding-inline: 8px;
   font-size: 16px;
 }
 :root.android .app .properties-editor .property-vector-label {
@@ -1126,14 +1212,6 @@ body {
     min-height: 44px;
   }
   :root .app .properties-editor .property-row > :is(input, select) {
-    height: 44px;
-    min-height: 44px;
-    font-size: 16px;
-  }
-  :root .app .properties-editor .transform-edit-space .inline-space {
-    width: 104px;
-    min-width: 104px;
-    max-width: 104px;
     height: 44px;
     min-height: 44px;
     font-size: 16px;

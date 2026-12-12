@@ -122,6 +122,7 @@
   body
   :is(
     [role='menu'],
+    .curve-view-menu,
     .menubar,
     .desktop-command-menu,
     .active-layer-menu,
@@ -138,6 +139,7 @@
   body
   :is(
     [role='menu'],
+    .curve-view-menu,
     .desktop-command-menu,
     .file-menu,
     .library-panel,
@@ -153,6 +155,7 @@
   body
   :is(
     [role='menu'],
+    .curve-view-menu,
     .desktop-command-menu,
     .file-menu,
     .active-layer-menu,
@@ -172,7 +175,10 @@
   svg {
   color: var(--accent);
 }
-:root body :is([role='menu'], .file-menu, .desktop-command-menu) :is(kbd, .shortcut) {
+:root
+  body
+  :is([role='menu'], .curve-view-menu, .file-menu, .desktop-command-menu)
+  :is(kbd, .shortcut) {
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -240,6 +246,7 @@
     .active-layer-menu > header,
     .touch-workspace-menu section > strong,
     .file-menu > h4,
+    .recent-projects > h4,
     .attachment-option-group
   ) {
   position: static;
@@ -388,13 +395,43 @@
   letter-spacing: 0;
 }
 /* Preserve the native field, keyboard search, focus management and mobile fallback. */
+/* Keep native selection and keyboard behavior on every platform. */
+:root body select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23aebed0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 12px 12px;
+}
+
 :root body select {
   color-scheme: dark;
   border-radius: var(--radius-shared);
-  border: 1px solid var(--menu-edge);
-  background-color: var(--inset);
+  border: 1px solid transparent;
+  background-color: var(--studio-field);
   color: var(--text);
   min-width: 0;
+}
+:root
+  body
+  :is(
+    .properties-editor,
+    .rig-workspace,
+    .keyframe-settings,
+    .modal,
+    .animation-mirror-panel,
+    .library-panel
+  )
+  select:not([multiple]):not([size]) {
+  border-color: transparent;
+  box-shadow: none;
+  background-color: var(--studio-field);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  min-height: var(--menu-row);
+  padding-inline-start: 10px;
 }
 :root body select:focus-visible {
   outline: 2px solid var(--accent);

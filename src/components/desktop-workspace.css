@@ -1338,11 +1338,6 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-shared);
-  background: var(--surface-menu);
-  box-shadow: var(--shadow-popover, 0 4px 12px #05090f55, 0 16px 36px -6px #05090f80);
   overflow: visible;
 }
 .desktop-command-menu > .menubar {
@@ -1412,13 +1407,14 @@
   color: var(--text);
 }
 .command-results span {
+  min-width: 0;
+  overflow-wrap: anywhere;
   flex: 1;
 }
 .command-results small,
-.desktop-command-menu kbd,
 :is(.desktop-command-menu, .file-menu) [role='status'] {
   display: block;
-  color: var(--text);
+  color: var(--secondary);
   font-size: 12px;
 }
 .desktop-command-menu [role='status'] {
@@ -1440,116 +1436,94 @@
     font-size: 16px;
   }
 }
-.desktop-command-menu .menubar-menu {
+.desktop-command-menu .menubar-menu,
+.menubar-trigger {
   width: 100%;
+  flex: none;
 }
-.desktop-command-menu .menubar-trigger {
-  width: 100%;
+.menubar-trigger,
+.menubar-dropdown > button {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 10px;
-  height: 34px;
-  transition: background-color var(--motion-quick) var(--motion-ease);
   text-align: left;
-}
-.menubar-dropdown[data-submenu] {
-  position: fixed;
-  top: 0;
-  left: 0;
-  max-width: calc(100vw - 16px);
-  max-height: calc(100vh - 16px);
-  overflow: auto;
-}
-.menubar-menu {
-  position: relative;
-}
-.menubar-trigger {
-  height: 30px;
-  min-height: 30px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--radius-shared);
-  background: none;
-  color: var(--text);
-  font-size: 13px;
-}
-.menubar-trigger:hover,
-.menubar-trigger[aria-expanded='true'] {
-  background: var(--selection);
 }
 .menubar-submenu-indicator {
   margin-inline-start: auto;
   display: flex;
-  color: var(--muted);
-  font-size: 16px;
+  color: var(--secondary);
   line-height: 1;
 }
 .menubar-menu[data-submenu-side='left'] .menubar-submenu-indicator {
   transform: rotate(180deg);
 }
 .menubar-dropdown {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  z-index: 200;
-  min-width: 240px;
-  padding: 4px;
+  position: fixed;
+  z-index: 241;
+  width: max-content;
+  min-width: min(240px, calc(100vw - 16px));
+  max-width: min(360px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
   display: flex;
   flex-direction: column;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-shared);
-  box-shadow: 0 10px 30px #0008;
 }
-.menubar-dropdown > button {
-  display: grid;
-  grid-template-columns: 18px 1fr auto;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  min-height: 26px;
-  padding: 0 8px 0 4px;
-  border: 0;
-  border-radius: var(--radius-shared);
-  background: none;
-  color: var(--text);
-  font-size: 12px;
-  text-align: left;
+.menubar-dropdown > * {
+  flex: none;
 }
-.menubar-dropdown > button:hover:not(:disabled),
-.menubar-dropdown > button:focus-visible {
-  background: var(--selection);
-  outline: none;
+.menubar-dropdown .menu-label {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .menubar-dropdown > button:disabled {
-  color: var(--muted);
   opacity: 0.55;
 }
 .menubar-dropdown .menu-check {
   display: flex;
-  color: var(--cyan);
+  flex: none;
 }
-.menubar-dropdown kbd {
-  color: var(--muted);
-  font-size: 11px;
-  background: none;
-  border: 0;
-  padding: 0;
+.menu-field,
+:is(.file-menu, .menubar-dropdown) .recent-projects {
+  border-top: 1px solid var(--menu-edge);
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
 }
-.menubar-dropdown hr {
-  margin: 4px 6px;
-  border: 0;
-  border-top: 1px solid var(--border);
+:is(.file-menu, .menubar-dropdown) .recent-projects {
+  max-height: none;
+  overflow: visible;
+  min-width: 0;
+}
+:is(.file-menu, .menubar-dropdown) .recent-projects button {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+:is(.file-menu, .menubar-dropdown) .recent-projects .recent-project {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  height: auto;
 }
 .menu-field {
   display: grid;
-  gap: 4px;
-  margin-top: 4px;
-  padding: 6px 8px 4px;
-  border-top: 1px solid var(--border);
-  font-size: 11px;
-  color: var(--muted);
+  gap: var(--space-1);
+  padding: var(--space-2) 10px var(--space-1);
+  font-size: 12px;
+  color: var(--secondary);
+}
+.menu-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--menu-row);
+  padding-inline: 10px;
+  background: var(--inset);
+  border: 1px solid var(--menu-edge);
+  border-radius: var(--radius-shared);
+  font-size: 13px;
+  color: var(--text);
 }
 .workspace-tabs {
   display: flex;

@@ -1,0 +1,287 @@
+/* Nested layer controls use the same scale as their parent menu. */
+.properties-editor .property-add-layer,
+.properties-editor .control-mask-tree,
+.properties-editor [data-property-section='control-layer-blend'] {
+  --group-label: 13px;
+  --group-detail: 12px;
+}
+.android
+  .properties-editor
+  :is(.property-add-layer, .control-mask-tree, [data-property-section='control-layer-blend']) {
+  --group-label: 14px;
+  --group-detail: 13px;
+}
+
+.property-add-layer,
+.control-mask-tree {
+  margin-block-start: var(--space-2);
+  min-width: 0;
+}
+.property-add-layer {
+  display: grid;
+  gap: var(--space-1);
+}
+.properties-editor .property-add-layer button {
+  min-height: var(--menu-row);
+  min-width: 0;
+  justify-content: start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  background: var(--raised);
+  font-size: var(--group-label);
+  text-align: start;
+  white-space: normal;
+}
+.property-add-layer button > svg {
+  flex: none;
+  color: var(--accent);
+}
+.property-add-layer small {
+  display: block;
+  color: var(--secondary);
+  font-size: var(--group-detail);
+  margin-top: 2px;
+}
+
+/* The check edits all members. The adjoining row only opens the list. */
+.control-mask-header {
+  display: grid;
+  grid-template-columns: var(--menu-row) minmax(0, 1fr);
+  align-items: stretch;
+}
+.control-mask-tree label {
+  cursor: pointer;
+  margin: 0;
+}
+.control-mask-header label {
+  display: grid;
+  place-items: center;
+}
+.properties-editor .control-mask-header button,
+.properties-editor .control-mask-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--menu-row);
+  min-width: 0;
+  padding: 0 var(--space-2) 0 0;
+  text-align: start;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  font-size: var(--group-label);
+}
+.control-mask-header button span,
+.control-mask-item span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.control-mask-header button span {
+  font-weight: 500;
+}
+.control-mask-header button small {
+  flex: none;
+  color: var(--secondary);
+  font-size: var(--group-detail);
+  font-variant-numeric: tabular-nums;
+}
+.control-mask-header button svg {
+  flex: none;
+  color: var(--secondary);
+  rotate: -90deg;
+  transition: rotate var(--motion-quick) var(--motion-ease);
+}
+.control-mask-header button[aria-expanded='true'] svg {
+  rotate: 0deg;
+}
+.control-mask-children {
+  margin-inline-start: calc(var(--menu-row) / 2);
+  border-inline-start: 1px solid var(--studio-edge);
+}
+.properties-editor .control-mask-item {
+  padding-inline-start: calc((var(--menu-row) - 18px) / 2);
+  color: var(--secondary);
+  border-radius: var(--radius-shared);
+}
+.properties-editor .control-mask-item:has(:checked) {
+  color: var(--text);
+}
+.properties-editor .control-mask-tree input[type='checkbox'] {
+  margin: 0;
+}
+.property-mask-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.properties-editor .property-mask-actions button {
+  min-height: var(--menu-row);
+  padding: var(--space-1);
+  white-space: normal;
+  font-size: 13px;
+  background: var(--raised);
+}
+
+/* Shared mode, percentage and key columns stay in line across all six axes. */
+.properties-editor [data-property-section='control-layer-blend'] {
+  --blend-columns: minmax(0, 1fr) clamp(76px, 26%, 96px) var(--menu-row);
+}
+.blend-context,
+.blend-animation,
+.blend-reference {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--secondary);
+  font-size: var(--group-label);
+  min-width: 0;
+}
+.blend-context strong {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-weight: 500;
+}
+.blend-context small {
+  flex: none;
+  font-size: var(--group-detail);
+}
+.blend-overall,
+.blend-column-head,
+.blend-axis {
+  display: grid;
+  grid-template-columns: var(--blend-columns);
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin-top: var(--space-1);
+  font-size: var(--group-label);
+}
+.blend-axis {
+  grid-template-columns: 18px var(--blend-columns);
+}
+.blend-axis b {
+  font-size: var(--group-detail);
+  text-align: center;
+}
+.blend-axis[data-axis='x'] b {
+  color: var(--red);
+}
+.blend-axis[data-axis='y'] b {
+  color: var(--green);
+}
+.blend-axis[data-axis='z'] b {
+  color: var(--axis-z);
+}
+.blend-column-head {
+  color: var(--secondary);
+  margin-top: var(--space-3);
+}
+.blend-column-head strong {
+  font-weight: 500;
+}
+.blend-column-head span {
+  text-align: center;
+  font-size: var(--group-detail);
+}
+.blend-percent {
+  position: relative;
+  min-width: 0;
+}
+.properties-editor :is(.blend-percent, .blend-transition, .blend-axis) :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.properties-editor .blend-percent .scrub-number {
+  padding-inline: var(--space-1) 22px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.blend-percent > span {
+  pointer-events: none;
+  position: absolute;
+  right: var(--space-2);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--group-detail);
+  color: var(--secondary);
+}
+.properties-editor .blend-key {
+  display: grid;
+  place-items: center;
+  width: var(--menu-row);
+  min-height: var(--menu-row);
+  padding: 0;
+  border: none;
+  color: var(--secondary);
+  background: transparent;
+}
+.properties-editor .blend-key.keyed {
+  color: var(--amber);
+}
+.blend-key.keyed svg {
+  fill: currentColor;
+}
+.blend-animation,
+.blend-reference {
+  justify-content: space-between;
+  margin-block-start: var(--space-3);
+}
+.blend-animation {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--studio-edge);
+}
+.blend-animation label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--menu-row);
+  cursor: pointer;
+}
+.properties-editor :is(.blend-animation, .blend-reference) button {
+  min-height: var(--menu-row);
+  flex: none;
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+  background: var(--raised);
+  font-size: var(--group-label);
+}
+.blend-transition {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  color: var(--secondary);
+}
+.blend-transition label {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--group-detail);
+}
+.blend-transition small {
+  grid-column: 1/-1;
+  font-size: var(--group-detail);
+  line-height: 1.5;
+}
+@media (hover: hover) {
+  .properties-editor
+    :is(
+      .property-add-layer,
+      .property-mask-actions,
+      .blend-reference,
+      .blend-animation,
+      .control-mask-header
+    )
+    button:hover:not(:disabled),
+  .properties-editor .blend-key:hover,
+  .properties-editor .control-mask-item:hover {
+    background: var(--hover);
+  }
+}

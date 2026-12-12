@@ -19,14 +19,14 @@
   gap: 8px;
   margin: 0 0 8px;
   color: var(--timing-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.01em;
 }
 
 .interpolation-section-label small {
   color: var(--timing-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -54,15 +54,14 @@
   justify-content: space-between;
   gap: 5px;
   padding: 8px;
-  border: 1px solid var(--timing-border);
+  border: 0;
   border-radius: var(--radius-control, 6px);
-  background: var(--timing-inset);
+  background: var(--studio-field);
   color: var(--timing-secondary);
-  font-size: 11px;
+  font-size: 12px;
   text-align: left;
   transition:
     background-color 130ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    border-color 130ms cubic-bezier(0.2, 0.8, 0.2, 1),
     color 130ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -79,17 +78,16 @@
   display: none;
 }
 
-.interpolation-choices .interpolation-choice:hover {
-  border-color: color-mix(in srgb, var(--timing-accent) 36%, var(--timing-border));
-  background: var(--hover, #293645);
-  color: var(--timing-text);
+@media (hover: hover) {
+  .interpolation-choices .interpolation-choice:hover {
+    background: var(--hover, #293645);
+    color: var(--timing-text);
+  }
 }
 
 .interpolation-choices .interpolation-choice[aria-pressed='true'] {
-  border-color: color-mix(in srgb, var(--timing-accent) 62%, var(--timing-border));
-  background: color-mix(in srgb, var(--timing-accent) 12%, var(--timing-inset));
+  background: var(--selection);
   color: var(--timing-text);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--timing-accent) 14%, transparent);
 }
 
 .interpolation-choice[aria-pressed='true'] .interpolation-choice-line {
@@ -117,15 +115,14 @@
   gap: 9px;
   margin-top: 10px;
   padding: 8px 9px;
-  border: 1px solid var(--timing-border);
+  border: 0;
   border-radius: var(--radius-control, 6px);
-  background: var(--timing-inset);
+  background: var(--studio-field);
   color: var(--timing-secondary);
   text-align: left;
   white-space: normal;
   transition:
     background-color 130ms ease,
-    border-color 130ms ease,
     color 130ms ease;
 }
 
@@ -144,13 +141,13 @@
 
 .interpolation-loop strong {
   color: var(--timing-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
 .interpolation-loop small {
   color: var(--timing-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.25;
 }
 
@@ -160,13 +157,12 @@
   align-items: center;
   gap: 4px;
   color: var(--timing-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
 .interpolation-loop[aria-pressed='true'] {
-  border-color: color-mix(in srgb, var(--timing-accent) 54%, var(--timing-border));
-  background: color-mix(in srgb, var(--timing-accent) 10%, var(--timing-inset));
+  background: var(--selection);
 }
 
 .interpolation-loop[aria-pressed='true'] > svg,
@@ -188,28 +184,28 @@
 
 .handle-choices button {
   min-width: 0;
-  min-height: 32px;
+  min-height: var(--menu-row);
   padding: 5px 3px;
-  border: 1px solid var(--timing-border);
+  border: 0;
   border-radius: var(--radius-control, 6px);
-  background: var(--timing-inset);
+  background: var(--studio-field);
   color: var(--timing-secondary);
-  font-size: 11px;
+  font-size: 12px;
   transition:
     background-color 130ms ease,
-    border-color 130ms ease,
     color 130ms ease;
 }
 
-.handle-choices button:hover {
-  background: var(--hover, #293645);
-  color: var(--timing-text);
+@media (hover: hover) {
+  .handle-choices button:hover {
+    background: var(--hover, #293645);
+    color: var(--timing-text);
+  }
 }
 
 .handle-choices button[aria-pressed='true'] {
-  border-color: color-mix(in srgb, var(--timing-accent) 56%, var(--timing-border));
-  background: var(--selection, #243e49);
-  color: var(--timing-text);
+  background: var(--selection);
+  color: var(--accent);
 }
 
 /* Key inspector: solid, scrollable, and visually separate from the graph. */
@@ -346,8 +342,18 @@
 
 .keyframe-settings .motion-direction button,
 .timeline .curve-property-scroll .motion-direction button {
-  border-radius: var(--radius-control, 6px);
-  font-size: 11px;
+  border-radius: var(--radius-control);
+  font-size: 12px;
+  min-height: var(--menu-row);
+  border: 0;
+  background: var(--studio-field);
+}
+:is(.keyframe-settings, .timeline .curve-property-scroll)
+  .motion-direction
+  button[aria-pressed='true'] {
+  background: var(--selection);
+  color: var(--accent);
+  box-shadow: none;
 }
 
 .dope-sheet.box-armed .track-content,
@@ -367,18 +373,20 @@
   transition: none;
 }
 
-@media (max-width: 700px), (max-height: 540px) {
-  .android .keyframe-settings header button,
-  .android .keyframe-settings .keyframe-context-actions button {
-    width: 40px;
-    height: 40px;
-    min-height: 40px;
-  }
-  .android .handle-choices button {
-    min-height: 40px;
-  }
+.android .keyframe-settings header button,
+.android .keyframe-settings .keyframe-context-actions button {
+  min-width: 0;
+  width: var(--menu-row);
+  height: var(--menu-row);
+  min-height: var(--menu-row);
 }
-
+.android .keyframe-settings .keyframe-context-actions {
+  flex-wrap: wrap;
+}
+.android .handle-choices button,
+.android .interpolation-choice {
+  font-size: 13px;
+}
 @media (prefers-reduced-motion: reduce) {
   .interpolation-settings *,
   .handle-settings *,

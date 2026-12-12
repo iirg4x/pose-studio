@@ -24,8 +24,17 @@ export function ControllerLimits({
     settings = controllerConstraints(project),
     ground = definition.kind !== 'pivot' && id !== 'camera';
   if (!ground && !tip) return null;
+  const clearance = Number((groundingClearance(project, id) * 100).toFixed(2));
+  const reach = tip ? (settings[tip]?.stretch ? 'Stretch' : 'Fixed') : undefined;
   return (
-    <PropertySection id="controller-limits" title="Grounding and reach" defaultOpen={false}>
+    <PropertySection
+      id="controller-limits"
+      title="Grounding and reach"
+      summary={[ground && clearance ? clearance + ' cm' : undefined, reach]
+        .filter(Boolean)
+        .join(' · ')}
+      defaultOpen={false}
+    >
       {ground && (
         <>
           <button
@@ -50,7 +59,7 @@ export function ControllerLimits({
               min={0}
               max={10000}
               step={1}
-              value={Number((groundingClearance(project, id) * 100).toFixed(2))}
+              value={clearance}
               onFocus={() => studio.beginGesture()}
               onBlur={() => studio.endGesture()}
               onChange={(e) =>
@@ -61,8 +70,7 @@ export function ControllerLimits({
             />
           </label>
           <p className="property-note">
-            Places {definition.bone ? 'the mesh' : 'this control'} on the floor and keys this frame.
-            Motion between keys interpolates normally.
+            Sets a floor contact at this frame. Motion between keys still interpolates.
           </p>
         </>
       )}
@@ -70,7 +78,7 @@ export function ControllerLimits({
         <>
           <div className="property-row">
             <span>IK reach</span>
-            <div className="segmented constraint-reach">
+            <div className="segmented constraint-reach" role="group" aria-label="IK reach">
               {(
                 [
                   ['Fixed', false],

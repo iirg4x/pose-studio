@@ -1,3 +1,5 @@
+import { DisclosureLabel } from './DisclosureLabel';
+import { Spline as DetailIcon } from 'lucide-react';
 import { CurveToolbar } from './CurveToolbar';
 import {
   bounds,
@@ -966,7 +968,9 @@ export const CurveEditor = memo(function CurveEditor({
                   )}
                   {['bezier', 'loop'].includes(active.interpolation) && (
                     <details className="tangent-numbers">
-                      <summary>Precise tangents</summary>
+                      <summary className="disclosure-summary">
+                        <DisclosureLabel title="Precise tangents" icon={DetailIcon} />
+                      </summary>
                       <p className="curve-note">
                         Offsets from the key. Time is in frames; values use the channel’s units.
                       </p>

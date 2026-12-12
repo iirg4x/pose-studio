@@ -1,3 +1,5 @@
+import { DisclosureLabel } from './DisclosureLabel';
+import { Info as DetailIcon } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { CheckCircle2, Download, Share, PlusSquare, X, RefreshCw } from 'lucide-react';
 import {
@@ -133,7 +135,9 @@ export function InstallStudio({
         Open your .pose files from Files or Drive. Use Save project to keep a separate copy.
       </p>
       <details className="install-details">
-        <summary>App details</summary>
+        <summary className="disclosure-summary">
+          <DisclosureLabel title="App details" icon={DetailIcon} />
+        </summary>
         <pre className="install-diagnostics">{getPwaDiagnostics()}</pre>
         <div className="install-diagnostics-actions">
           <button

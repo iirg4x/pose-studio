@@ -311,6 +311,7 @@
 /* The modifier stack is an editing tool: direct clipboard actions, collapsible bodies. */
 .modifier-panel {
   min-width: 0;
+  font-size: 13px;
 }
 .modifier-context {
   display: flex;
@@ -324,18 +325,22 @@
 }
 .modifier-clipboard {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
   margin-bottom: 8px;
 }
 .modifier-clipboard button {
-  gap: 6px;
+  gap: var(--space-1);
   min-width: 0;
-  min-height: 32px;
-  font-size: 11px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--raised);
+  min-height: var(--menu-row);
+  padding-inline: var(--space-1);
+  color: var(--secondary);
+  border: 0;
+  background: var(--studio-field);
+}
+.modifier-clipboard button:enabled:hover {
+  background: var(--hover);
+  color: var(--text);
 }
 .modifier-clipboard-source {
   font-size: 11px;
@@ -350,20 +355,25 @@
 .modifier-panel .add-modifier select {
   min-width: 0;
   width: 100%;
-  border-radius: var(--radius-control);
+  min-height: var(--menu-row);
 }
 .modifier-panel .add-modifier button {
-  width: 36px;
+  width: var(--menu-row);
+  min-height: var(--menu-row);
   flex: none;
-  border-radius: var(--radius-control);
-  color: var(--cyan);
+  border: 0;
+  color: var(--accent);
 }
 .modifier-panel .modifier-card {
-  border-radius: var(--radius-group);
-  padding: 0;
-  background: var(--panel);
-  margin-bottom: 8px;
-  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-flush);
+  padding: var(--space-1) 0;
+  background: none;
+  margin: 0;
+}
+.modifier-panel .modifier-card,
+.modifier-panel .modifier-advanced {
+  border-top: 1px solid var(--border-subtle);
 }
 .modifier-panel .modifier-card.muted {
   opacity: 1;
@@ -373,51 +383,56 @@
 }
 .modifier-panel .modifier-card header {
   margin: 0;
-  padding: 0 4px;
+  padding: 0;
   gap: 0;
-  min-height: 36px;
 }
 .modifier-panel .modifier-card header button {
-  height: 36px;
-  min-height: 36px;
+  min-height: var(--menu-row);
   width: auto;
-  padding: 4px 6px;
-  border-radius: var(--radius-control);
+  padding: var(--space-1);
+  border: 0;
 }
-.modifier-disclosure {
-  flex: 1;
-  gap: 6px;
+.modifier-panel .modifier-card header :is(.modifier-copy, .modifier-enabled) {
+  min-width: var(--menu-row);
+  flex: none;
+  color: var(--secondary);
+}
+.modifier-panel .modifier-card header .modifier-enabled[aria-pressed='true'] {
+  color: var(--accent);
+}
+.modifier-panel .modifier-disclosure,
+.modifier-panel .modifier-advanced {
+  gap: var(--space-2);
   text-align: left;
   justify-content: flex-start;
   min-width: 0;
+  color: var(--text);
 }
-.modifier-disclosure > svg {
-  rotate: -90deg;
+.modifier-disclosure {
+  flex: 1;
+}
+.modifier-panel .property-chevron {
   flex: none;
-  transition: rotate 140ms ease;
+  margin-inline-start: auto;
+  color: var(--secondary);
 }
-.modifier-disclosure > svg[data-open='true'] {
-  rotate: 0deg;
-}
-.modifier-disclosure strong {
-  font-size: 12px;
-  font-weight: 500;
+.modifier-disclosure strong,
+.modifier-advanced strong {
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.35;
+  white-space: normal;
 }
 .modifier-disclosure small {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 11px;
+  flex: none;
+  width: var(--icon-size);
+  text-align: center;
+  color: var(--secondary);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-.modifier-enabled {
-  flex: none;
-  color: var(--muted);
-}
-.modifier-enabled[aria-pressed='true'] {
-  color: var(--cyan);
-}
 .modifier-body {
-  padding: 0 8px 6px;
+  padding: var(--space-1);
 }
 .modifier-loop {
   margin-bottom: 10px;
@@ -425,26 +440,21 @@
 .modifier-loop > button {
   width: 100%;
   justify-content: flex-start;
-  gap: 6px;
-  min-height: 32px;
-  font-size: 11px;
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
+  gap: var(--space-2);
+  min-height: var(--menu-row);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  color: var(--secondary);
 }
-.modifier-loop > button > i {
-  margin-left: auto;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--muted);
+.modifier-loop > button > span {
+  margin-inline-end: auto;
 }
 .modifier-loop > button[aria-pressed='true'] {
-  color: var(--cyan);
+  color: var(--text);
   background: var(--selection);
 }
-.modifier-loop > button[aria-pressed='true'] > i {
-  background: var(--cyan);
+.modifier-loop > button[aria-pressed='true'] svg {
+  color: var(--accent);
 }
 .modifier-loop > small {
   display: block;
@@ -453,15 +463,15 @@
   line-height: 1.5;
   margin: 4px 0;
 }
-.modifier-panel .curve-field {
-  font-size: 11px;
-  margin-bottom: 8px;
-  gap: 5px;
+.modifier-panel .modifier-body .curve-field {
+  font-size: 12px;
+  margin-bottom: var(--space-2);
+  gap: var(--space-1);
+  color: var(--secondary);
 }
 .modifier-panel .curve-field input:not([type='checkbox']),
 .modifier-panel .curve-field select {
-  height: 32px;
-  border-radius: var(--radius-control);
+  min-height: var(--menu-row);
   font-variant-numeric: tabular-nums;
 }
 .modifier-panel input[type='checkbox'] {
@@ -474,45 +484,55 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
+  min-height: var(--menu-row);
 }
 .modifier-card-actions {
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr 1fr;
-  gap: 2px;
-  border-top: 1px solid var(--line);
-  padding-top: 4px;
+  grid-template-columns: minmax(0, 1fr) repeat(3, var(--menu-row));
+  gap: 0;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--space-1);
 }
 .modifier-card-actions button {
   min-width: 0;
-  min-height: 36px;
+  min-height: var(--menu-row);
   padding: 4px 2px;
-  border-radius: var(--radius-control);
-  flex-direction: column;
-  gap: 3px;
+  color: var(--secondary);
+  border: 0;
+  gap: var(--space-1);
+  flex-wrap: wrap;
 }
 .modifier-card-actions button > span {
-  font-size: 11px;
+  font-size: 12px;
 }
 .modifier-card-actions button:disabled {
   opacity: 0.3;
 }
-.modifier-advanced {
-  gap: 6px;
-  font-size: 11px;
-  color: var(--muted);
+.modifier-panel .modifier-advanced {
   width: 100%;
-  justify-content: flex-start;
+  min-height: var(--menu-row);
+  padding: var(--space-1);
+}
+.modifier-advanced > svg:first-child {
+  color: var(--secondary);
 }
 .modifier-bake {
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
+  padding-inline: var(--space-1);
+}
+.modifier-bake .bake-curve {
+  min-height: var(--menu-row);
+  border: 0;
+  background: var(--studio-field);
+  color: var(--accent);
+}
+.modifier-bake .bake-curve:hover {
+  background: var(--hover);
 }
 .modifier-panel .curve-note {
   padding: 6px 0;
   line-height: 1.5;
-  font-size: 11px;
+  font-size: 12px;
+  color: var(--secondary);
 }
 .android .curve-editor {
   grid-template-columns: 104px minmax(160px, 1fr) 304px;
@@ -537,50 +557,10 @@
   padding: 10px;
   overscroll-behavior: contain;
 }
-.android .modifier-clipboard button,
-.android .modifier-panel .add-modifier > button,
-.android .modifier-panel .modifier-card header button,
-.android .modifier-card-actions button {
-  min-height: 48px;
-  height: 48px;
-}
-.android .modifier-panel .add-modifier > button {
-  width: 48px;
-  min-width: 48px;
-}
-.android .modifier-panel .modifier-enabled {
-  min-width: 48px;
-}
-.android .modifier-loop > button {
-  min-height: 48px;
-  font-size: 12px;
-}
-.android .modifier-panel .curve-field {
-  font-size: 12px;
-}
-.android .modifier-panel .curve-field input:not([type='checkbox']),
-.android .modifier-panel .curve-field select {
-  height: 44px;
-  min-height: 44px;
-  font-size: 13px;
-  padding: 4px 8px;
-}
-.android .modifier-panel .curve-field select {
-  padding-right: 28px;
-}
 .android .modifier-panel .curve-field input[type='checkbox'] {
   width: 22px;
   height: 22px;
   min-width: 22px;
-}
-.android .modifier-panel .curve-field > span {
-  min-height: 44px;
-}
-.android .modifier-card-actions {
-  grid-template-columns: 1fr 1fr 1fr 1fr;
-}
-.android .modifier-card-actions button {
-  min-width: 0 !important;
 }
 .android .motion-settings {
   border-radius: var(--radius-group);
@@ -609,24 +589,36 @@
     width: 288px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .modifier-disclosure > svg {
-    transition: none;
-  }
-}
 
 /* Controller constraints share the compact property rhythm and touch targets. */
 .constraint-reach {
   display: flex;
-  min-width: 130px;
+  min-width: 0;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--canvas);
 }
-.constraint-reach button {
+.properties-editor .constraint-reach button {
   flex: 1;
-  min-height: 30px;
-  padding: 4px 12px;
+  min-height: var(--menu-row);
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 4px 6px;
+  background: transparent;
+  color: var(--secondary);
 }
-.android .constraint-reach button {
-  min-height: 48px;
+.properties-editor .constraint-reach button[aria-pressed='true'] {
+  background: var(--selection);
+  color: var(--accent);
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .properties-editor .constraint-reach button[aria-pressed='false']:hover {
+    background: var(--hover);
+  }
 }
 
 /* Keep the layer flair clear of the properties tabs on narrow tablets. */

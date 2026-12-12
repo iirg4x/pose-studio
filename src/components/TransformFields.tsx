@@ -17,6 +17,13 @@ import type { StudioScene } from '../scene/StudioScene';
 import { PropertySection } from './PropertySection';
 const subscribeEmpty = () => () => {},
   emptySnapshot = () => null;
+const SPACE_LABELS = {
+  world: 'World',
+  root: 'Root',
+  parent: 'Parent',
+  local: 'Local offsets',
+} as const;
+const SPACES = Object.keys(SPACE_LABELS) as CoordinateSpace[];
 const SPACE_NOTE: Record<CoordinateSpace, string> = {
   world: 'Scene coordinates',
   root: 'Relative to the character root',
@@ -93,26 +100,13 @@ export function TransformFields({
       keyState(s.project, track, s.frame, ['px', 'py', 'pz'], changed),
       keyState(s.project, track, s.frame, ['rx', 'ry', 'rz'], changed),
     ];
-  const selectSpace = (className: string) => (
-    <select
-      className={className}
-      aria-label="XYZ coordinate space"
-      title={SPACE_NOTE[space] + '. Changing space keeps the pose.'}
-      value={space}
-      onChange={(event) => {
-        studio.endGesture();
-        setSpace(event.target.value as CoordinateSpace);
-        try {
-          localStorage.setItem('pose-coordinate-space', event.target.value);
-        } catch {}
-      }}
-    >
-      <option value="world">World</option>
-      <option value="root">Root</option>
-      <option value="parent">Parent</option>
-      <option value="local">Local offsets</option>
-    </select>
-  );
+  const chooseSpace = (next: CoordinateSpace) => {
+    studio.endGesture();
+    setSpace(next);
+    try {
+      localStorage.setItem('pose-coordinate-space', next);
+    } catch {}
+  };
   const pivot = CONTROLS[s.selected].kind === 'pivot';
   const locked =
     !transform ||
@@ -120,20 +114,45 @@ export function TransformFields({
     !editLayerAllowed(s.project, s.selected);
   const fields = (
     <PropertySection
-      id="transform"
-      title="Transform"
-      collapsible={!compact}
+      id={compact ? 'numeric-values' : 'transform'}
+      title={compact ? 'Numeric values' : 'Transform'}
+      defaultOpen={!compact}
+      summary={compact ? SPACE_LABELS[space] : undefined}
       headerAction={
         !compact ? (
-          <div className="transform-edit-space-header">{selectSpace('inline-space')}</div>
+          <div className="transform-edit-space-header">
+            <select
+              className="inline-space"
+              aria-label="XYZ coordinate space"
+              title={SPACE_NOTE[space] + '. Changing space keeps the pose.'}
+              value={space}
+              onChange={(event) => chooseSpace(event.target.value as CoordinateSpace)}
+            >
+              {SPACES.map((value) => (
+                <option key={value} value={value}>
+                  {SPACE_LABELS[value]}
+                </option>
+              ))}
+            </select>
+          </div>
         ) : undefined
       }
     >
       {compact && (
-        <label className="property-row transform-edit-space">
-          <span>Edit space</span>
-          {selectSpace('inline-space')}
-        </label>
+        <div className="coordinate-spaces" role="group" aria-label="XYZ coordinate space">
+          {SPACES.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-label={SPACE_LABELS[value]}
+              title={SPACE_NOTE[value]}
+              aria-pressed={space === value}
+              onClick={() => chooseSpace(value)}
+            >
+              {value === 'local' ? 'Local' : SPACE_LABELS[value]}
+            </button>
+          ))}
+        </div>
       )}
       {(['Location', 'Rotation'] as const).map((kind, k) => (
         <div className="property-vector" key={kind} data-key-state={states[k]}>
@@ -217,13 +236,7 @@ export function TransformFields({
         rotation={s.mode === 'rotate'}
         edit={edit}
       />
-      <details className="adjust-exact">
-        <summary>
-          Numeric values ·{' '}
-          {space === 'local' ? 'Local offsets' : space[0].toUpperCase() + space.slice(1)}
-        </summary>
-        {fields}
-      </details>
+      {fields}
     </>
   );
 }

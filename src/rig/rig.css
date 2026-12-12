@@ -267,15 +267,11 @@
   min-width: 0;
   width: 100%;
   flex: 1;
-  background: var(--inset);
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
   text-overflow: ellipsis;
 }
-.rig-workspace select {
-  appearance: auto;
-  padding: 0 6px;
-}
+
 .rig-workspace input[type='number'] {
+  background: var(--studio-field);
   appearance: textfield;
   padding: 0 4px;
   font-size: 12px;
@@ -425,7 +421,6 @@
   flex: 0 1 190px;
   min-width: 0;
   text-overflow: ellipsis;
-  appearance: auto;
 }
 .app[data-custom-rig='true'] .rig-actions button.rig-primary {
   background: var(--accent);

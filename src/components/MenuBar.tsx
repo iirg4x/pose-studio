@@ -45,6 +45,22 @@ export interface Menu {
   footer?: ReactNode;
 }
 
+function navigateMenu(e: ReactKeyboardEvent) {
+  if (!['Home', 'End', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+  const list = [
+    ...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role^=menuitem]:not(:disabled)'),
+  ];
+  if (!list.length) return;
+  e.preventDefault();
+  const index = list.indexOf(document.activeElement as HTMLButtonElement);
+  if (e.key === 'Home' || e.key === 'End') list[e.key === 'Home' ? 0 : list.length - 1].focus();
+  else {
+    const down = e.key === 'ArrowDown';
+    const start = index < 0 ? (down ? -1 : 0) : index;
+    list[(start + (down ? 1 : -1) + list.length) % list.length].focus();
+  }
+}
+
 /** Desktop menu bar following the WAI-ARIA menubar pattern. */
 export function MenuBar({
   menus,
@@ -95,14 +111,19 @@ export function MenuBar({
   }, []);
   useLayoutEffect(() => {
     // The application popover owns a document-level Escape listener. Capture
-    // the first Escape while focus is in a portaled submenu so the category
-    // list remains available; the next Escape reaches the application menu.
+    // the first Escape even when hover opened the submenu and focus stayed
+    // on the search field. The next Escape reaches the application menu.
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       const active = openRef.current;
       if (active === null) return;
       const target = event.target as Node | null;
-      if (!target || !dropdowns.current[active]?.contains(target)) return;
+      if (
+        !target ||
+        (!dropdowns.current[active]?.contains(target) &&
+          !root.current?.closest('.desktop-command-menu')?.contains(target))
+      )
+        return;
       event.preventDefault();
       event.stopPropagation();
       pointerMenu.current = null;
@@ -151,20 +172,19 @@ export function MenuBar({
       );
     };
     positionSubmenu();
+    // Recent projects load asynchronously and can change both menu dimensions.
+    const resize = new ResizeObserver(positionSubmenu);
+    const dropdown = dropdowns.current[open];
+    if (dropdown) resize.observe(dropdown);
     window.addEventListener('resize', positionSubmenu);
     window.addEventListener('scroll', positionSubmenu, true);
     return () => {
+      resize.disconnect();
       window.removeEventListener('resize', positionSubmenu);
       window.removeEventListener('scroll', positionSubmenu, true);
     };
   }, [open, portalHost]);
   const onMenuKey = (e: ReactKeyboardEvent) => {
-    if (e.key === 'Escape' || e.key === 'ArrowLeft') {
-      e.preventDefault();
-      e.stopPropagation();
-      close(true);
-      return;
-    }
     if (e.key === 'Tab') {
       // Let normal tab order reach footer fields before leaving this menu.
       const menu = e.currentTarget;
@@ -178,18 +198,11 @@ export function MenuBar({
       e.target.closest('input, textarea, select, [contenteditable="true"]')
     )
       return;
-    const list = [
-        ...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role^=menuitem]:not(:disabled)'),
-      ],
-      i = list.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (e.key === 'Escape' || e.key === 'ArrowLeft') {
       e.preventDefault();
-      const step = e.key === 'ArrowDown' ? 1 : -1;
-      list[(i + step + list.length) % list.length]?.focus();
-    } else if (e.key === 'Home' || e.key === 'End') {
-      e.preventDefault();
-      list[e.key === 'Home' ? 0 : list.length - 1]?.focus();
-    }
+      e.stopPropagation();
+      close(true);
+    } else navigateMenu(e);
   };
   return (
     <>
@@ -248,10 +261,12 @@ export function MenuBar({
                   onKeyDown={(e) => {
                     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                       e.preventDefault();
+                      close();
                       const step = e.key === 'ArrowDown' ? 1 : -1;
                       triggers.current[(m + step + menus.length) % menus.length]?.focus();
                     } else if (e.key === 'Home' || e.key === 'End') {
                       e.preventDefault();
+                      close();
                       triggers.current[e.key === 'Home' ? 0 : menus.length - 1]?.focus();
                     } else if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
@@ -314,6 +329,9 @@ export function MenuBar({
 }
 
 function renderItems(items: MenuItem[], done: () => void) {
+  const icons = items.some(
+    (item) => item !== 'separator' && (item.icon || item.checked !== undefined),
+  );
   return items.map((item, i) =>
     item === 'separator' ? (
       <hr key={'sep' + i} />
@@ -329,9 +347,11 @@ function renderItems(items: MenuItem[], done: () => void) {
           item.run();
         }}
       >
-        <span className="menu-check" aria-hidden="true">
-          {item.checked ? <Check size={15} /> : item.icon && <item.icon size={15} />}
-        </span>
+        {icons && (
+          <span className="menu-check" aria-hidden="true">
+            {item.checked ? <Check size={16} /> : item.icon && <item.icon size={16} />}
+          </span>
+        )}
         <span className="menu-label">{item.label.replace(/\.$/, '…')}</span>
         {item.shortcut && <kbd>{item.shortcut}</kbd>}
       </button>
@@ -393,17 +413,10 @@ export function ContextMenu({
       inert={exiting || undefined}
       style={{ left: at.x, top: at.y }}
       onKeyDown={(e) => {
-        const list = [
-          ...root.current!.querySelectorAll<HTMLButtonElement>('[role^=menuitem]:not(:disabled)'),
-        ];
-        const i = list.indexOf(document.activeElement as HTMLButtonElement);
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          e.preventDefault();
-          list[(i + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length]?.focus();
-        } else if (e.key === 'Escape' || e.key === 'Tab') {
+        if (e.key === 'Escape' || e.key === 'Tab') {
           e.preventDefault();
           close();
-        }
+        } else navigateMenu(e);
       }}
     >
       {renderItems(items, close)}

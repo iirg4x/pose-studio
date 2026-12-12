@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   ArrowUpDown,
   BoxSelect,
+  Check,
   ClipboardPaste,
   Copy,
   Focus,
@@ -322,6 +323,7 @@ export function CurveToolbar(p: Props) {
     >
       <Icon size={16} />
       {inMenu && <span>{label}</span>}
+      {inMenu && pressed && <Check className="graph-option-check" size={16} aria-hidden />}
     </button>
   );
   const mode = active && (p.mixed ? 'mixed' : active.interpolation);

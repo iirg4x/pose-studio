@@ -136,9 +136,6 @@
 .property-header[aria-expanded='true'] .property-icon {
   color: var(--accent);
 }
-.property-header:hover {
-  background: var(--hover);
-}
 .property-header-with-action {
   align-items: center;
   justify-content: space-between;
@@ -161,10 +158,7 @@
   font: inherit;
   text-align: left;
 }
-.property-header-toggle:hover {
-  background: var(--hover);
-}
-.property-header-toggle > span {
+.property-header-toggle > .disclosure-title {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -238,9 +232,9 @@
   margin: 0;
 }
 .property-note {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--secondary);
   margin: 7px 0 0;
 }
 .property-note:first-child {
@@ -447,42 +441,6 @@
 .property-source-link svg:last-child {
   color: var(--muted);
 }
-.property-add-layer {
-  display: flex;
-  flex-direction: column;
-  background: var(--inset);
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-group);
-  margin-top: 5px;
-}
-.property-add-layer button {
-  justify-content: flex-start;
-  gap: 8px;
-  text-align: left;
-  font-size: 11px;
-  min-height: 37px;
-  padding: 5px;
-}
-.property-add-layer small {
-  display: block;
-  color: var(--muted);
-  font-size: 11px;
-  margin-top: 3px;
-}
-.property-mask-actions {
-  display: flex;
-  gap: 5px;
-  margin-top: 8px;
-}
-.property-mask-actions button {
-  flex: 1;
-  font-size: 11px;
-  padding: 4px;
-  min-height: 26px;
-  background: var(--raised);
-  border: 1px solid var(--line);
-}
 .property-attachment {
   display: flex;
   min-width: 0;
@@ -552,13 +510,6 @@
 .properties-editor .pose-preset > svg {
   height: 45px;
 }
-.properties-editor .control-mask-tree {
-  margin-top: 6px;
-}
-.properties-editor .control-mask-item,
-.properties-editor .control-mask-header > label {
-  font-size: 11px;
-}
 .save-error {
   color: var(--red);
   font-size: 12px;
@@ -595,97 +546,90 @@
 /* Attachment: one parent target, two independent inheritance channels. */
 .attachment-editor {
   display: grid;
-  gap: 10px;
-  padding: 2px;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
 }
 .attachment-target {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
 }
-.attachment-target-button {
+.attachment-target button,
+.attachment-inherit button {
+  min-width: 0;
+  min-height: var(--menu-row);
+  gap: 6px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--studio-field);
+  color: var(--secondary);
+  font-size: 13px;
+  padding: 0 6px;
+}
+.attachment-target .attachment-target-button {
   flex: 1;
-  min-width: 0;
-  display: flex;
-  justify-content: flex-start;
   gap: 8px;
-  height: 30px;
-  min-height: 30px;
-  padding: 0 9px;
-  background: var(--inset);
-  border: 1px solid var(--line);
-  font-size: 11px;
+  padding: 0 10px;
+  color: var(--text);
 }
-.attachment-target-button > span {
+.attachment-target-button span {
   flex: 1;
   text-align: left;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.attachment-target-button > svg {
-  color: var(--muted);
+.attachment-target-button svg {
   flex: none;
+  color: var(--secondary);
+}
+.attachment-target-button[aria-expanded='true'] svg:last-child {
+  rotate: 180deg;
+  color: var(--accent);
 }
 .attachment-pick {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  min-height: 30px;
-  padding: 6px;
-  background: var(--inset);
-  border: 1px solid var(--line);
-  color: var(--cyan);
+  width: var(--menu-row);
 }
 .attachment-inherit {
-  display: flex;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  font-size: 11px;
-  color: var(--muted);
+  gap: 8px;
+  font-size: 13px;
+  color: var(--secondary);
 }
 .attachment-inherit > div {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
-  flex: 1;
-}
-.attachment-inherit button {
-  flex: 1;
-  gap: 6px;
-  height: 27px;
-  min-height: 27px;
-  padding: 0 6px;
-  background: var(--inset);
-  border: 1px solid var(--line);
-  font-size: 11px;
-  color: var(--muted);
 }
 .attachment-inherit button[aria-pressed='true'] {
   background: var(--selection);
-  color: var(--text);
-  border-color: color-mix(in srgb, var(--cyan) 25%, var(--line));
+  color: var(--accent);
 }
-.attachment-inherit button[aria-pressed='true'] svg {
-  color: var(--cyan);
+.attachment-inherit button svg {
+  color: inherit;
+  flex: none;
 }
 .attachment-key-status {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  color: var(--muted);
+  font-size: 12px;
+  color: var(--secondary);
 }
 .attachment-key-status b {
   font-weight: 500;
-  color: var(--secondary);
   font-variant-numeric: tabular-nums;
 }
 .attachment-key-status svg {
   color: var(--amber);
 }
-.attachment-target button:hover,
-.attachment-inherit button:hover {
-  border-color: var(--muted);
+@media (hover: hover) {
+  .attachment-target button:hover,
+  .attachment-inherit button:hover {
+    background: var(--hover);
+  }
 }
 .attachment-popover {
   position: fixed;
@@ -855,20 +799,11 @@
   overflow-wrap: anywhere;
 }
 
-/* Coordinate space, keying and vectors share one quiet edit rhythm. On a fine
- * pointer the space selector sits in the Transform header; touch keeps it in
- * the document flow as a full-size labeled field. */
-.property-row .inline-space,
-.property-vector-label .inline-space {
-  width: 104px;
-  max-width: 104px;
-  height: 32px;
-  min-height: 32px;
-  padding: 4px 8px;
-  font-size: 11px;
-}
-.transform-edit-space .inline-space {
-  justify-self: start;
+/* Compact coordinate choices sit above the numeric axis rows. */
+.coordinate-spaces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-block-end: 10px;
 }
 .properties-editor .property-vector-editor {
   display: flex;
@@ -1031,14 +966,6 @@
     padding: 0;
     text-align: center;
     font-size: 14px;
-  }
-  :root .app .properties-editor .transform-edit-space {
-    position: static;
-    width: auto;
-    margin: 3px 0;
-  }
-  :root .app .properties-editor .transform-edit-space > span {
-    display: block;
   }
 }
 
