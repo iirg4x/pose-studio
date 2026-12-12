@@ -36,8 +36,7 @@ export abstract class ExportScene extends InputScene {
       this.height = plan.height;
       this.renderer.setPixelRatio(1);
       this.renderer.setSize(plan.width, plan.height, false);
-      this.camera.aspect = plan.width / plan.height;
-      this.camera.updateProjectionMatrix();
+      this.updateEditorProjection();
       for (let index = 0; index < plan.totalFrames; index++) {
         signal.throwIfAborted();
         if (this.disposed) throw Error('The scene was closed during recording.');

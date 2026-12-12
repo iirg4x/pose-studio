@@ -44,6 +44,8 @@ type Axis = 'x' | 'y';
 type Action = {
   icon: LucideIcon;
   label: string;
+  caption?: string;
+  pair?: 'zoom' | 'clipboard' | 'inspect';
   title?: string;
   pressed?: boolean;
   disabled?: boolean;
@@ -152,17 +154,32 @@ export function CurveToolbar(p: Props) {
       const node = menu.current,
         button = trigger.current;
       if (!node || !button) return;
-      const r = button.getBoundingClientRect(),
-        height = node.offsetHeight;
+      const r = button.getBoundingClientRect();
+      const edge = 8,
+        gap = 6;
+      const above = r.top - gap - edge;
+      const below = innerHeight - r.bottom - gap - edge;
+      // Constrain long lists before placing them so the toggle stays reachable.
+      node.style.setProperty('--graph-room', Math.max(44, above, below) + 'px');
+      const height = node.offsetHeight;
+      const timelineTop = button.closest('.timeline')?.getBoundingClientRect().top;
+      // Leave the curve and playback controls visible whenever the menu fits above the timeline.
+      const top =
+        timelineTop != null && timelineTop >= height + gap + edge
+          ? timelineTop - height - gap
+          : below >= height || below > above
+            ? r.bottom + gap
+            : r.top - height - gap;
       node.style.left =
-        Math.max(8, Math.min(innerWidth - node.offsetWidth - 8, r.right - node.offsetWidth)) + 'px';
-      node.style.top =
-        (r.bottom + height + 14 <= innerHeight ? r.bottom + 6 : Math.max(8, r.top - height - 6)) +
+        Math.max(edge, Math.min(innerWidth - node.offsetWidth - edge, r.right - node.offsetWidth)) +
         'px';
+      node.style.top = Math.max(edge, top) + 'px';
     }
     position();
     const observer = new ResizeObserver(position);
     if (menu.current) observer.observe(menu.current);
+    const timeline = trigger.current?.closest('.timeline');
+    if (timeline) observer.observe(timeline);
     window.addEventListener('resize', position);
     return () => {
       observer.disconnect();
@@ -176,6 +193,8 @@ export function CurveToolbar(p: Props) {
   const inspect: Action = {
     icon: SlidersHorizontal,
     label: 'Curve key and tangent properties',
+    caption: 'Edit key',
+    pair: 'inspect',
     title: 'Key and tangent properties',
     pressed: p.inspecting === 'key',
     run: () => p.inspect('key'),
@@ -183,6 +202,8 @@ export function CurveToolbar(p: Props) {
   const modifiers: Action = {
     icon: Waves,
     label: 'Curve modifiers',
+    caption: 'Modifiers',
+    pair: 'inspect',
     pressed: p.inspecting === 'modifiers',
     run: () => p.inspect('modifiers'),
   };
@@ -228,12 +249,14 @@ export function CurveToolbar(p: Props) {
   const lock: Action = {
     icon: p.locked ? LockKeyhole : UnlockKeyhole,
     label: 'Lock new keys on this curve',
+    caption: 'Lock new keys',
     pressed: p.locked,
     run: p.toggleLock,
   };
   const select: Action = {
     icon: ListChecks,
     label: 'Select all curve keys',
+    caption: 'Select all keys',
     title: 'Select all (A)',
     run: p.selectAll,
   };
@@ -245,14 +268,52 @@ export function CurveToolbar(p: Props) {
     run: p.remove,
   };
   const clipboard: Action[] = [
-    { icon: Copy, label: 'Copy curve keys', disabled: !active, run: p.copy },
-    { icon: ClipboardPaste, label: 'Paste curve keys', disabled: !p.canPaste, run: p.paste },
+    {
+      icon: Copy,
+      label: 'Copy curve keys',
+      caption: 'Copy',
+      pair: 'clipboard',
+      disabled: !active,
+      run: p.copy,
+    },
+    {
+      icon: ClipboardPaste,
+      label: 'Paste curve keys',
+      caption: 'Paste',
+      pair: 'clipboard',
+      disabled: !p.canPaste,
+      run: p.paste,
+    },
   ];
   const view: Action[] = [
-    { icon: Layers2, label: 'Compare sibling axes', pressed: p.compare, run: p.toggleCompare },
-    { icon: Grid3X3, label: 'Show curve guides', pressed: p.guides, run: p.toggleGuides },
-    { icon: ZoomIn, label: 'Zoom in curve', run: () => p.zoom(0.5) },
-    { icon: ZoomOut, label: 'Zoom out curve', run: () => p.zoom(2) },
+    {
+      icon: Layers2,
+      label: 'Compare sibling axes',
+      caption: 'Compare axes',
+      pressed: p.compare,
+      run: p.toggleCompare,
+    },
+    {
+      icon: Grid3X3,
+      label: 'Show curve guides',
+      caption: 'Show guides',
+      pressed: p.guides,
+      run: p.toggleGuides,
+    },
+    {
+      icon: ZoomIn,
+      label: 'Zoom in curve',
+      caption: 'Zoom in',
+      pair: 'zoom',
+      run: () => p.zoom(0.5),
+    },
+    {
+      icon: ZoomOut,
+      label: 'Zoom out curve',
+      caption: 'Zoom out',
+      pair: 'zoom',
+      run: () => p.zoom(2),
+    },
   ];
   const clear: Action = { icon: BoxSelect, label: 'Clear curve selection', run: p.clear };
   // Reserve a stable height while selecting and dragging. Each command has one
@@ -283,8 +344,8 @@ export function CurveToolbar(p: Props) {
         (width -
           (fields ? 207 : 0) -
           (showPicker ? 132 : 0) -
-          (width >= 458 ? 168 : fields ? 108 : 138)) /
-          46,
+          (width >= 458 ? 168 : fields ? 108 : 146)) /
+          48,
       ),
     ),
   );
@@ -307,7 +368,10 @@ export function CurveToolbar(p: Props) {
         ]
       : [];
   const overflow = [...(active ? [clear] : []), select, ...locks, ...always.slice(capacity)];
-  const action = ({ icon: Icon, label, title, pressed, disabled, run }: Action, inMenu = false) => (
+  const action = (
+    { icon: Icon, label, caption, title, pressed, disabled, run }: Action,
+    inMenu = false,
+  ) => (
     <button
       type="button"
       key={label}
@@ -322,7 +386,7 @@ export function CurveToolbar(p: Props) {
       }}
     >
       <Icon size={16} />
-      {inMenu && <span>{label}</span>}
+      {inMenu && <span>{caption ?? label}</span>}
       {inMenu && pressed && <Check className="graph-option-check" size={16} aria-hidden />}
     </button>
   );
@@ -344,7 +408,7 @@ export function CurveToolbar(p: Props) {
             ? label.replace('Position ', 'P ').replace('Rotation ', 'R ')
             : label}
         </span>
-        {!active && width >= 385 && <small>{unit}</small>}
+        {!active && width >= 422 && <small>{unit}</small>}
       </button>
       {fields && (
         <>
@@ -425,7 +489,18 @@ export function CurveToolbar(p: Props) {
                 {Number(active.value.toFixed(4))} {unit}
               </small>
             )}
-            {overflow.map((a) => action(a, true))}
+            {overflow.map((a, i) => {
+              if (!a.pair) return action(a, true);
+              if (overflow[i - 1]?.pair === a.pair) return null;
+              const next = overflow[i + 1];
+              if (next?.pair !== a.pair) return action(a, true);
+              return (
+                <div className="graph-option-pair" key={a.pair}>
+                  {action(a, true)}
+                  {action(next, true)}
+                </div>
+              );
+            })}
           </div>
         </MotionPresence>,
         document.body,

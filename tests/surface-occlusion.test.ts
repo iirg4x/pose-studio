@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   clipSurfaceRect,
   combinedOpacity,
-  inflateSurfaceRect,
+  surfaceShape,
   parseBorderRadii,
-  parseBoxShadowInsets,
   parseCssColorAlpha,
   paintsAbove,
   rectanglesToClipPath,
@@ -101,16 +100,24 @@ describe('surface occlusion', () => {
     expect(combinedOpacity([1, 1])).toBe(1);
   });
 
-  it('keeps rounded overlay corners while inflating for a directional shadow', () => {
-    const shadow = parseBoxShadowInsets('rgba(0, 0, 0, 0.2) 0px 8px 24px');
-    expect(shadow).toEqual({ left: 24, top: 16, right: 24, bottom: 32 });
-
-    const rect = inflateSurfaceRect({ left: 20, top: 10, right: 120, bottom: 70 }, shadow);
-    expect(rect).toEqual({ left: -4, top: -6, right: 144, bottom: 102 });
-    const path = roundedRectanglePath({ left: 0, top: 0, right: 100, bottom: 60 }, 12);
-    expect(path.startsWith('M12 0')).toBe(true);
-    expect(path).toContain('C');
-    expect(path).not.toContain('H');
+  it('keeps the curve menu shadow off the timeline mask and hit shield', () => {
+    const menu = { left: 142, top: 16, right: 414, bottom: 547 };
+    const timeline = { left: 13, top: 474, right: 417, bottom: 810 };
+    const style = {
+      borderRadius: '14px',
+      borderTopLeftRadius: '14px',
+      borderTopRightRadius: '14px',
+      borderBottomLeftRadius: '14px',
+      borderBottomRightRadius: '14px',
+      boxShadow: 'rgba(0,0,0,0.28) 0px 12px 36px, rgba(0,0,0,0.18) 0px 2px 8px',
+    };
+    const cut = surfaceShape({ offsetWidth: 272, offsetHeight: 531 }, menu, style, timeline);
+    expect(cut.rect).toEqual(menu);
+    expect(cut.path).toEqual(
+      roundedRectanglePath({ left: 129, top: -458, right: 401, bottom: 73 }, 14),
+    );
+    // The 6px gap and the row below it stay visible and interactive.
+    expect(clipSurfaceRect(cut.rect, [{ ...timeline, top: 553 }])).toBeNull();
   });
 
   it('resolves percentage and asymmetric border radii to the surface size', () => {

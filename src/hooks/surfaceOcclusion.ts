@@ -7,13 +7,6 @@ export type SurfaceRect = {
   bottom: number;
 };
 
-export type SurfaceInsets = {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-};
-
 export type SurfaceCorner = {
   x: number;
   y: number;
@@ -25,8 +18,6 @@ export type SurfaceRadii = {
   bottomRight: SurfaceCorner;
   bottomLeft: SurfaceCorner;
 };
-
-const zeroInsets = (): SurfaceInsets => ({ left: 0, top: 0, right: 0, bottom: 0 });
 
 const finite = (value: number) => (Number.isFinite(value) ? value : 0);
 
@@ -176,82 +167,6 @@ export function parseBorderRadii(
   };
   return scaleRadii(radii, Math.max(0, width), Math.max(0, height));
 }
-
-const splitShadowList = (value: string) => {
-  const shadows: string[] = [];
-  let start = 0;
-  let depth = 0;
-  for (let index = 0; index < value.length; index++) {
-    const character = value[index];
-    if (character === '(') depth++;
-    else if (character === ')') depth = Math.max(0, depth - 1);
-    else if (character === ',' && depth === 0) {
-      shadows.push(value.slice(start, index).trim());
-      start = index + 1;
-    }
-  }
-  const last = value.slice(start).trim();
-  if (last) shadows.push(last);
-  return shadows;
-};
-
-/**
- * Computes a conservative visual margin for outer box shadows. The result is
- * directional, so a one-sided shadow does not turn into a large rectangle
- * around the whole popover. Inset shadows do not occlude a lower surface.
- */
-export function parseBoxShadowInsets(value: string | undefined) {
-  const result = zeroInsets();
-  if (!value || value === 'none') return result;
-  for (const shadow of splitShadowList(value)) {
-    if (/\binset\b/i.test(shadow)) continue;
-    // Remove color functions before reading lengths; rgba() contains numbers
-    // that are not shadow geometry.
-    const geometry = shadow.replace(/(?:rgba?|hsla?)\([^)]*\)/gi, '').replace(/#[0-9a-f]+/gi, '');
-    const values = tokenNumbers(geometry).map((token) => Number.parseFloat(token));
-    if (values.length < 2 || values.some((item) => !Number.isFinite(item))) continue;
-    const [x, y, blur = 0, spread = 0] = values;
-    const extent = Math.max(0, blur + spread);
-    result.left = Math.max(result.left, extent - x);
-    result.right = Math.max(result.right, extent + x);
-    result.top = Math.max(result.top, extent - y);
-    result.bottom = Math.max(result.bottom, extent + y);
-  }
-  return {
-    left: number(result.left),
-    top: number(result.top),
-    right: number(result.right),
-    bottom: number(result.bottom),
-  };
-}
-
-export function inflateSurfaceRect(rect: SurfaceRect, insets: SurfaceInsets): SurfaceRect {
-  return {
-    left: rect.left - positive(insets.left),
-    top: rect.top - positive(insets.top),
-    right: rect.right + positive(insets.right),
-    bottom: rect.bottom + positive(insets.bottom),
-  };
-}
-
-const inflateRadii = (radii: SurfaceRadii, insets: SurfaceInsets): SurfaceRadii => ({
-  topLeft: {
-    x: radii.topLeft.x + positive(insets.left),
-    y: radii.topLeft.y + positive(insets.top),
-  },
-  topRight: {
-    x: radii.topRight.x + positive(insets.right),
-    y: radii.topRight.y + positive(insets.top),
-  },
-  bottomRight: {
-    x: radii.bottomRight.x + positive(insets.right),
-    y: radii.bottomRight.y + positive(insets.bottom),
-  },
-  bottomLeft: {
-    x: radii.bottomLeft.x + positive(insets.left),
-    y: radii.bottomLeft.y + positive(insets.bottom),
-  },
-});
 
 type Point = { x: number; y: number };
 type PointTransform = (point: Point) => Point;
@@ -468,11 +383,13 @@ const opaqueDesktopDockBackground = (element: HTMLElement) => {
 type OcclusionCut = { rect: SurfaceRect; opacity: number; path?: string };
 type QuadPoint = { x: number; y: number };
 type ClientQuad = { p1: QuadPoint; p2: QuadPoint; p3: QuadPoint; p4: QuadPoint };
-type QuadElement = HTMLElement & { getBoxQuads?: () => ClientQuad[] };
+type QuadElement = Pick<HTMLElement, 'offsetWidth' | 'offsetHeight'> & {
+  getBoxQuads?: () => ClientQuad[];
+};
 
-const firstClientQuad = (element: HTMLElement) => {
+const firstClientQuad = (element: QuadElement) => {
   try {
-    const quad = (element as QuadElement).getBoxQuads?.()[0];
+    const quad = element.getBoxQuads?.()[0];
     if (!quad) return undefined;
     const points = [quad.p1, quad.p2, quad.p3, quad.p4];
     return points.every((point) => Number.isFinite(point.x) && Number.isFinite(point.y))
@@ -498,53 +415,36 @@ const quadTransform = (quad: ClientQuad, width: number, height: number): PointTr
   });
 };
 
-const surfaceShape = (
-  element: HTMLElement,
+/** Mask and block input inside the border only. A shadow is painted over
+ * adjacent controls by the browser and must never erase them. */
+export function surfaceShape(
+  element: QuadElement,
   rect: SurfaceRect,
-  style: CSSStyleDeclaration,
+  style: Parameters<typeof parseBorderRadii>[0],
   origin: Pick<SurfaceRect, 'left' | 'top'>,
-  includeShadow = true,
-) => {
+) {
   const width = Math.max(0, element.offsetWidth || rect.right - rect.left);
   const height = Math.max(0, element.offsetHeight || rect.bottom - rect.top);
   const radii = parseBorderRadii(style, width, height);
-  const insets = includeShadow ? parseBoxShadowInsets(style.boxShadow) : zeroInsets();
   const quad = firstClientQuad(element);
   const hasRadius = Object.values(radii).some((corner) => corner.x > 0 || corner.y > 0);
-  const hasShadow = Object.values(insets).some((value) => value > 0);
   const transformed =
-    !!quad &&
+    quad &&
     (Math.abs(quad.p1.x - rect.left) > 0.01 ||
       Math.abs(quad.p1.y - rect.top) > 0.01 ||
       Math.abs(quad.p2.x - rect.right) > 0.01 ||
       Math.abs(quad.p2.y - rect.top) > 0.01 ||
       Math.abs(quad.p4.x - rect.left) > 0.01 ||
       Math.abs(quad.p4.y - rect.bottom) > 0.01);
-  const needsShape = hasRadius || hasShadow || transformed;
-  if (quad && width > 0 && height > 0) {
-    const localRect = {
-      left: -insets.left,
-      top: -insets.top,
-      right: width + insets.right,
-      bottom: height + insets.bottom,
-    };
-    const path = needsShape
-      ? roundedRectanglePath(localRect, inflateRadii(radii, insets), (point) => {
-          const viewport = quadTransform(quad, width, height)(point);
-          return { x: viewport.x - origin.left, y: viewport.y - origin.top };
-        })
-      : undefined;
-    return { rect: inflateSurfaceRect(rect, insets), path };
-  }
-  const inflated = inflateSurfaceRect(rect, insets);
-  const path = needsShape
-    ? roundedRectanglePath(inflated, inflateRadii(radii, insets), (point) => ({
-        x: point.x - origin.left,
-        y: point.y - origin.top,
-      }))
-    : undefined;
-  return { rect: inflated, path };
-};
+  if (!hasRadius && !transformed) return { rect, path: undefined };
+  const transform = quad && width && height ? quadTransform(quad, width, height) : undefined;
+  const box = transform ? { left: 0, top: 0, right: width, bottom: height } : rect;
+  const path = roundedRectanglePath(box, radii, (point) => {
+    const viewport = transform ? transform(point) : point;
+    return { x: viewport.x - origin.left, y: viewport.y - origin.top };
+  });
+  return { rect, path };
+}
 
 type InlineStyle = Pick<
   CSSStyleDeclaration,
@@ -784,18 +684,14 @@ export function useSurfaceOcclusion() {
             const surfaceBounds = bounds(surface);
             const visibility = visibleSurface(surface);
             if (!visibility) return [];
-            // A solid desktop dock needs an exact panel-shaped cover, so its
-            // background remains visible and a large shadow cannot become a
-            // black hole. Translucent touch surfaces retain shadow coverage.
+            const overlap = intersection(baseBounds, visibility.bounds);
+            if (!overlap) return [];
             const shape = surfaceShape(
               surface,
               surfaceBounds,
               getComputedStyle(surface),
-              { left: baseBounds.left, top: baseBounds.top },
-              !dockBackground,
+              baseBounds,
             );
-            const visibleShape = clipSurfaceRect(shape.rect, visibility.clips);
-            if (!visibleShape) return [];
             // A rounded/transformed path is safe only while every clip
             // ancestor contains its complete geometry. Once a scroll rail
             // trims it, use the clipped rectangle so no path pixels escape
@@ -803,23 +699,16 @@ export function useSurfaceOcclusion() {
             const shapeWithinClips = visibility.clips.every((clip) =>
               containsRect(clip, shape.rect),
             );
-            // Use the uninflated element for paint-order probing. Shadow
-            // expansion is included only for translucent lower surfaces.
-            const overlap = intersection(baseBounds, visibility.bounds);
-            const coverage = intersection(baseBounds, visibleShape);
             // The status bar is a passive scene underlay (`pointer-events: none`),
             // so elementsFromPoint cannot rank it. Floating editors always paint
             // semantically above it and erase only their intersecting rectangle.
             const semanticTop = surface.matches(
               '[data-motion], [role="menu"], [role="dialog"], dialog[open], .active-layer-menu, .studio-failure-notice, .desktop-command-menu, .touch-command-menu, .file-menu, .library-popover, .controller-ribbon',
             );
-            return coverage &&
-              (base.matches('.statusbar') ||
-                semanticTop ||
-                (overlap != null && paintedAbove(surface, base, overlap)))
+            return base.matches('.statusbar') || semanticTop || paintedAbove(surface, base, overlap)
               ? [
                   {
-                    rect: visibleShape,
+                    rect: visibility.bounds,
                     opacity: effectiveOpacity(surface),
                     path: shapeWithinClips ? shape.path : undefined,
                   },

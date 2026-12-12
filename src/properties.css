@@ -503,12 +503,37 @@
   height: 26px;
 }
 .properties-editor .pose-presets {
-  gap: 5px;
-  margin-top: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 .properties-editor .pose-preset > img,
 .properties-editor .pose-preset > svg {
-  height: 45px;
+  height: var(--touch-target);
+  border: 0;
+  border-radius: var(--radius-shared);
+}
+.properties-editor[data-layout='compact'] .pose-preset {
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--studio-field);
+}
+.properties-editor[data-layout='compact'] .pose-preset:active {
+  background: var(--pressed);
+}
+.properties-editor[data-layout='compact'] .pose-preset span {
+  font-size: 12px;
+  line-height: 18px;
+}
+.properties-editor[data-layout='compact'] .slider-row > label {
+  font-size: 13px;
+}
+.properties-editor[data-layout='compact'] .slider-row input[type='range'] {
+  min-height: var(--touch-target);
+}
+.properties-editor[data-layout='compact'] .slider-row .slider-number {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
 }
 .save-error {
   color: var(--red);
@@ -850,123 +875,117 @@
   color: var(--amber);
 }
 
-/* Desktop has one complete inspector; only the control-specific tabs are
- * disclosed on touch so Transform, Rig and Layer keep their full routes. */
-.property-control-tabs {
-  display: none;
+/* Follow the inspector's actual input mode. A tablet can expose a fine
+ * primary pointer after connecting a keyboard or trackpad. */
+:root .app .properties-editor[data-layout='compact'] .property-control-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 8px 4px;
+  overflow: hidden;
+  background: var(--canvas);
 }
-@media (min-width: 701px) and (min-height: 541px) and (pointer: fine) {
-  .properties-editor .transform-edit-space-header {
-    display: flex;
-    align-items: center;
-  }
+:root .app .properties-editor[data-layout='compact'] .property-control-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0 7px;
+  border: 0;
+  background: transparent;
+  color: var(--secondary);
+  font-size: 13px;
+  transition:
+    background-color var(--motion-quick) var(--motion-ease),
+    color var(--motion-quick) var(--motion-ease);
 }
-@media (pointer: coarse), (max-width: 700px), (max-height: 540px) {
-  :root .app .properties-editor .property-control-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-    margin: 0 8px 4px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-group);
-    overflow: hidden;
-    background: var(--inset);
-  }
-  :root .app .properties-editor .property-control-tabs button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-width: 0;
-    min-height: 44px;
-    height: 44px;
-    padding: 0 7px;
-    border: 0;
-    border-radius: 0;
-    color: var(--muted);
-    font-size: 13px;
-  }
-  :root .app .properties-editor .property-control-tabs button + button {
-    border-inline-start: 1px solid var(--line);
-  }
-  :root .app .properties-editor .property-control-tabs button[aria-selected='true'] {
-    background: var(--cyan);
-    color: var(--accent-ink);
-  }
-  :root .app .properties-editor .property-control-tabs button:focus-visible {
-    outline: 2px solid var(--cyan);
-    outline-offset: -2px;
-  }
-  :root .app .properties-editor .property-context-heading {
-    min-height: 16px;
-    height: 16px;
-    margin: 0;
-    padding: 0;
-  }
-  :root .app .properties-editor .properties-close {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-  }
-  :root .app .properties-editor .property-context-switch {
-    min-height: 44px;
-    height: 44px;
-    padding: 0 8px;
-    font-size: 12px;
-  }
-  :root .app .properties-editor .properties-content {
-    padding: 0 12px 12px;
-  }
-  :root .app .properties-editor .property-header {
-    min-height: 44px;
-    height: 44px;
-    font-size: 14px;
-  }
-  :root .app .properties-editor .property-content {
-    padding: 8px 4px 14px;
-  }
-  :root .app .properties-editor .property-vector-label {
-    min-height: 28px;
-    margin-bottom: 6px;
-    font-size: 14px;
-  }
-  :root .app .properties-editor .property-vector-editor .key-row {
-    flex-basis: 44px;
-    width: 44px;
-    min-width: 44px;
-    min-height: 44px;
-    height: 44px;
-  }
-  :root .app .properties-editor .property-vector-editor .key-row > svg {
-    width: 20px;
-    height: 20px;
-  }
-  :root .app .properties-editor .property-row,
-  :root .app .properties-editor .property-row > span {
-    font-size: 14px;
-  }
-  :root .app .properties-editor .property-row > :is(input, select, output) {
-    min-height: 44px;
-    height: 44px;
-    font-size: 16px;
-  }
-  :root .app .properties-editor .vector-inputs {
-    min-height: 44px;
-  }
-  :root .app .properties-editor .vector-inputs label,
-  :root .app .properties-editor .vector-inputs input {
-    min-height: 44px;
-    height: 44px;
-  }
-  :root .app .properties-editor .vector-inputs input {
-    font-size: 16px;
-  }
-  :root .app .properties-editor .vector-inputs label > span {
-    width: 24px;
-    padding: 0;
-    text-align: center;
-    font-size: 14px;
-  }
+:root
+  .app
+  .properties-editor[data-layout='compact']
+  .property-control-tabs
+  button[aria-selected='true'] {
+  background: var(--selection);
+  color: var(--accent);
+  font-weight: 550;
+}
+:root .app .properties-editor[data-layout='compact'] .property-control-tabs button:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+}
+:root .app .properties-editor[data-layout='compact'] .property-context-heading {
+  min-height: 20px;
+  height: auto;
+  margin: 0;
+  padding: 0;
+}
+:root .app .properties-editor[data-layout='compact'] .properties-close {
+  width: var(--touch-target);
+  height: var(--touch-target);
+  min-height: var(--touch-target);
+}
+:root .app .properties-editor[data-layout='compact'] .property-context-switch {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  justify-content: center;
+  padding: 0;
+}
+:root .app .properties-editor[data-layout='compact'] .properties-content {
+  padding: 0 12px 12px;
+}
+:root .app .properties-editor[data-layout='compact'] .property-header {
+  padding-inline: var(--space-1);
+  min-height: var(--touch-target);
+  height: auto;
+  font-size: 14px;
+}
+:root .app .properties-editor[data-layout='compact'] .property-content {
+  padding: 8px 4px 14px;
+}
+:root .app .properties-editor[data-layout='compact'] .property-vector-label {
+  min-height: 28px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+:root .app .properties-editor[data-layout='compact'] .property-vector-editor .key-row {
+  flex-basis: var(--touch-target);
+  width: var(--touch-target);
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  height: var(--touch-target);
+}
+:root .app .properties-editor[data-layout='compact'] .property-vector-editor .key-row > svg {
+  width: 20px;
+  height: 20px;
+}
+:root .app .properties-editor[data-layout='compact'] .property-row,
+:root .app .properties-editor[data-layout='compact'] .property-row > span {
+  font-size: 14px;
+  text-align: start;
+}
+:root .app .properties-editor[data-layout='compact'] .property-row > :is(input, select, output) {
+  min-height: var(--touch-target);
+  height: var(--touch-target);
+  font-size: 16px;
+}
+:root .app .properties-editor[data-layout='compact'] .vector-inputs {
+  min-height: var(--touch-target);
+}
+:root .app .properties-editor[data-layout='compact'] .vector-inputs label,
+:root .app .properties-editor[data-layout='compact'] .vector-inputs input {
+  min-height: var(--touch-target);
+  height: var(--touch-target);
+}
+:root .app .properties-editor[data-layout='compact'] .vector-inputs input {
+  font-size: 16px;
+}
+:root .app .properties-editor[data-layout='compact'] .vector-inputs label > span {
+  width: 24px;
+  padding: 0;
+  text-align: center;
+  font-size: 14px;
 }
 
 :root .app .properties-editor .properties-heading {
@@ -1028,15 +1047,17 @@
     padding: 20px 10px 14px 18px;
   }
 }
-@media (pointer: coarse) {
-  .property-symbol {
-    width: 32px;
-    height: 32px;
-    margin-inline-end: 4px;
-    border-radius: var(--radius-shared);
-  }
-  .property-context-heading strong {
-    font-size: 15px;
-    line-height: 18px;
-  }
+.properties-editor[data-layout='compact'] .property-symbol {
+  width: 32px;
+  height: 32px;
+  margin-inline-end: var(--space-1);
+  border-radius: var(--radius-shared);
+}
+.properties-editor[data-layout='compact'] .property-context-heading strong {
+  font-size: 16px;
+  line-height: 20px;
+}
+.properties-editor[data-layout='compact'] .property-context-heading small {
+  margin-left: 0;
+  font-size: 12px;
 }

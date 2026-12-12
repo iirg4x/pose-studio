@@ -216,20 +216,15 @@
     outline: 2px solid var(--accent);
   }
 }
-@media (pointer: coarse) {
-  .rig-playback {
-    --hit: var(--touch-target);
-  }
-  .rig-workspace .rig-playback svg {
-    width: 20px;
-    height: 20px;
-  }
-  .rig-play-toggle::before {
-    inset: 5px;
-  }
-  .rig-playback-row {
-    padding-block: var(--space-1);
-  }
+:root.android .rig-workspace .rig-playback svg {
+  width: 20px;
+  height: 20px;
+}
+:root.android .rig-play-toggle::before {
+  inset: 5px;
+}
+:where(:root.android) .rig-playback-row {
+  padding-block: var(--space-1);
 }
 @container rig-playback (max-width: 950px) {
   .rig-playback-row {

@@ -1,6 +1,10 @@
 import { useSyncExternalStore } from 'react';
+import { isTouch } from '../platform/storage';
 
-const query = '(max-width: 700px), (max-height: 540px), (pointer: fine) and (max-width: 740px)';
+// A paired trackpad must not move a tablet into desktop disclosure rules.
+const query = isTouch
+  ? '(max-width: 700px), (max-height: 540px)'
+  : '(max-width: 700px), (max-height: 540px), (pointer: fine) and (max-width: 740px)';
 const snapshot = () => window.matchMedia(query).matches;
 const subscribe = (change: () => void) => {
   const media = window.matchMedia(query);

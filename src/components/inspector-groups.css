@@ -197,6 +197,10 @@
   width: 100%;
   min-width: 0;
 }
+.properties-editor[data-layout='compact'] :is(.blend-percent, .blend-transition) .scrub-number {
+  min-height: var(--touch-target);
+  font-size: 16px;
+}
 .properties-editor .blend-percent .scrub-number {
   padding-inline: var(--space-1) 22px;
   text-align: right;

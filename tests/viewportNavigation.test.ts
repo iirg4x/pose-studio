@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { focusControls, pinchView } from '../src/scene/viewportNavigation';
+import { focusControls, pinchView, touchViewScale } from '../src/scene/viewportNavigation';
 
 function view() {
   const camera = new PerspectiveCamera(36, 0.5, 0.01, 100);
@@ -11,6 +11,15 @@ function view() {
   return { camera, orbit };
 }
 describe('Viewport camera navigation', () => {
+  it('keeps horizontal room for the hands when the tablet inspector opens', () => {
+    const narrow = touchViewScale(462, 996);
+    const taller = touchViewScale(510, 1100);
+    expect(462 / 996 / narrow.zoom).toBeCloseTo(0.58);
+    expect(510 / 1100 / taller.zoom).toBeCloseTo(0.58);
+    expect(narrow.gizmo).toBeLessThan(1.15);
+    expect(touchViewScale(772, 424)).toEqual({ zoom: 1, gizmo: 1.15 });
+    expect(touchViewScale(404, 694)).toEqual({ zoom: 1, gizmo: 1.15 });
+  });
   it('centers a wide selection on portrait displays without changing the orbit angle', () => {
     const { camera, orbit } = view();
     const before = camera.getWorldDirection(new Vector3());

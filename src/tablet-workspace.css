@@ -1,0 +1,179 @@
+/* Use the touch workspace for tablets with or without a paired pointer.
+   Phone controls keep their established placement below these breakpoints. */
+@media (min-width: 701px) and (min-height: 541px) {
+  :root.android .app {
+    --studio-layer: clamp(170px, 24vw, 232px);
+    --studio-head: calc(10px + env(safe-area-inset-top));
+    --studio-nav: 52px;
+    --studio-gap: 10px;
+    --studio-bottom: calc(12px + env(safe-area-inset-bottom));
+    --studio-corner: 16px;
+  }
+
+  /* The document name sits next to the application mark, with history on the right. */
+  :root.android .app > .titlebar .save-indicator svg {
+    width: 12px;
+    height: 12px;
+  }
+  :root.android .app > .titlebar .brand > svg {
+    width: 25px;
+    height: 25px;
+  }
+  :root.android .app > .touch-clip-context.touch-clip-context {
+    justify-content: flex-start;
+    gap: 10px;
+    padding-inline: 10px;
+    max-width: max-content;
+    border-radius: var(--radius-group);
+  }
+  :root.android .app > .touch-clip-context > svg:first-child {
+    display: none;
+  }
+  :root.android .app > .touch-clip-context > span {
+    font-size: 16px;
+    letter-spacing: -0.015em;
+    font-weight: 600;
+  }
+  :root.android .app > .touch-clip-context > svg:last-child {
+    flex: none;
+    color: var(--secondary);
+  }
+  :root.android .app > .active-layer-control:not(.timeline *) .active-layer-trigger {
+    max-width: none;
+    min-height: 44px;
+    height: 44px;
+    background: var(--surface-dock);
+    padding-inline: 12px;
+    gap: 9px;
+    border-radius: var(--radius-group);
+  }
+  :root.android .app > .active-layer-control:not(.timeline *) .active-layer-trigger strong {
+    display: block;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 500;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    min-width: 0;
+    flex: 1;
+  }
+  :root.android .app > .active-layer-control .active-layer-trigger svg:first-child {
+    color: var(--accent);
+  }
+  :root.android .app > .finger-history button svg {
+    width: 20px;
+    height: 20px;
+  }
+  :root.android .app > .touch-clip-context[aria-expanded='true'],
+  :root.android .app .touch-workspace-menu-trigger[aria-expanded='true'] {
+    background: var(--selection);
+    color: var(--accent);
+  }
+
+  /* Tablet labels sit beside their icons. The same nav button can stay
+     selected while the timeline is open alongside an inspector. */
+  :root.android .app > .finger-nav {
+    max-width: 520px;
+    padding: 4px;
+    gap: 2px;
+    border-radius: var(--studio-corner);
+  }
+  :root.android .app .finger-nav button {
+    flex-direction: row;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 12px;
+    transition:
+      background-color var(--motion-quick),
+      color var(--motion-quick);
+  }
+  :root.android .app .finger-nav button[aria-pressed='true'] {
+    background: var(--selection);
+  }
+  :root.android .app .finger-player > button {
+    font-size: 14px;
+    gap: 6px;
+  }
+  :root.android .app .finger-frame {
+    font-size: 15px;
+    margin-inline: 4px;
+  }
+  :root.android .app .finger-frame small {
+    font-size: 13px;
+  }
+  :root.android .app .finger-player .finger-auto[aria-pressed='true'] {
+    background: var(--selection);
+    border-radius: var(--radius-control);
+  }
+  :root.android .app .finger-scrub {
+    margin-inline: 4px;
+  }
+  :root.android .app .finger-ruler-label {
+    font-size: 12px;
+  }
+
+  :root.android
+    .app
+    > .controller-overlay-layer
+    > .controller-ribbon[data-ribbon-density='compact'] {
+    max-width: 470px;
+  }
+  :root.android
+    .app
+    .controller-ribbon[data-ribbon-density='compact']
+    .controller-ribbon-compact-row
+    > button {
+    flex-direction: row;
+    gap: 6px;
+  }
+  :root.android .app .controller-ribbon[data-ribbon-density='compact'] .pose-action-context strong {
+    font-size: 14px;
+  }
+  :root.android .app :is(.adjust-mode, .adjust-axes, .coordinate-spaces) > button,
+  :root.android .app .properties-editor .property-control-tabs button,
+  :root.android .app #touch-timeline .touch-timeline-bar .timeline-tab-group button {
+    font-size: 14px;
+  }
+
+  :root.android .app #touch-timeline .touch-timeline-bar .timeline-tab-group button {
+    min-width: 92px;
+    gap: 8px;
+    box-shadow: none;
+  }
+  :root.android .app #touch-timeline .touch-timeline-bar {
+    border-color: var(--border-subtle);
+    box-shadow: none;
+    background: var(--surface-dock);
+  }
+  :root.android .app #touch-timeline .graph-bar .graph-channel {
+    font-size: 14px;
+    font-weight: 500;
+    padding-inline: 10px;
+    gap: 7px;
+  }
+  :root.android .app #touch-timeline .graph-actions {
+    gap: 2px;
+  }
+}
+
+/* Landscape tablets can give the recovered row to the scene or timeline. */
+@media (min-width: 1000px) and (min-height: 541px) and (orientation: landscape) {
+  :root.android .app {
+    --studio-nav: 0px;
+    --studio-nav-width: clamp(408px, 36vw, 484px);
+    --studio-player: 54px;
+    --studio-track: clamp(244px, 32dvh, 380px);
+  }
+  :root.android .app > .finger-nav {
+    width: var(--studio-nav-width);
+    right: auto;
+    height: 52px;
+    margin: 0;
+  }
+  :root.android .app > .finger-player {
+    left: calc(var(--studio-left) + var(--studio-nav-width) + 16px);
+    max-width: none;
+  }
+}

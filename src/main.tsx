@@ -46,4 +46,5 @@ import './phone.css';
 import './standalone-panels.css';
 import './touch-popovers.css';
 import './touch-workspace.css';
+import './tablet-workspace.css';
 import './menus.css';

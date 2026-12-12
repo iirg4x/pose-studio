@@ -64,6 +64,12 @@ export function TransformFields({
       } catch {}
       return 'world';
     });
+  const [showNumbers] = useState(
+    () =>
+      !compact ||
+      window.matchMedia('(min-width:701px) and (orientation:portrait) and (min-height:960px)')
+        .matches,
+  );
   const resolved = useSyncExternalStore(
       runtime?.subscribeCoordinates ?? subscribeEmpty,
       runtime?.getCoordinates ?? emptySnapshot,
@@ -116,7 +122,7 @@ export function TransformFields({
     <PropertySection
       id={compact ? 'numeric-values' : 'transform'}
       title={compact ? 'Numeric values' : 'Transform'}
-      defaultOpen={!compact}
+      defaultOpen={showNumbers}
       summary={compact ? SPACE_LABELS[space] : undefined}
       headerAction={
         !compact ? (

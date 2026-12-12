@@ -1,6 +1,7 @@
 /* Popovers share their typography, rhythm and feedback. Placement belongs to the trigger. */
 :root {
   --menu-row: 34px;
+  --menu-label-size: 13px;
   --menu-radius: 14px;
   --menu-pad: 6px;
   --menu-edge: color-mix(in srgb, var(--secondary) 18%, transparent);
@@ -8,6 +9,7 @@
 }
 :root.android {
   --menu-row: 44px;
+  --menu-label-size: 14px;
   --menu-pad: 8px;
 }
 :root
@@ -83,7 +85,7 @@
   background: none;
   box-shadow: none;
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--menu-label-size);
   font-weight: 480;
   line-height: 1.35;
   transition:
@@ -345,7 +347,7 @@
   overflow: auto;
   width: min(344px, calc(100vw - var(--studio-left) - var(--studio-right)));
   background: var(--surface-menu);
-  border-radius: 14px;
+  border-radius: var(--menu-radius);
 }
 :root.android .app .file-menu .project-heading {
   display: flex;
@@ -355,8 +357,11 @@
   font-size: 16px;
 }
 :root.android .app .file-menu .project-heading button {
-  width: 44px;
+  width: var(--menu-row);
   justify-content: center;
+}
+:root.android .app .file-menu .project-heading strong {
+  font-weight: 600;
 }
 :root.android .app .file-menu > button {
   display: flex;
@@ -365,21 +370,38 @@
   justify-content: flex-start;
   gap: 12px;
   padding-inline: 12px;
-  font-size: 14px;
-}
-:root.android .app .file-menu > button:not(:has(svg)) {
-  padding-left: 40px;
+  font-size: var(--menu-label-size);
+  white-space: normal;
+  text-align: left;
 }
 :root.android .app .file-menu .project-menu-field {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  color: var(--secondary);
+  margin: 0 3px var(--space-2);
+}
+:root.android .app .file-menu :is(.project-menu-field, .command-field) input {
+  min-height: var(--menu-row);
+  font-size: 16px;
 }
 :root.android .app .file-menu .project-menu-field input {
   min-width: 0;
   flex: 1;
+  padding-inline: 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--studio-field);
+  color: var(--text);
+}
+:root.android .app .file-menu .project-menu-field input:focus {
+  border-color: var(--accent);
+}
+:root.android .app .file-menu .recent-projects :is(p, small) {
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+:root.android .app .file-menu .recent-projects strong {
+  font-size: var(--menu-label-size);
 }
 :root body .asset-library .asset-imports button,
 :root body .asset-library .asset-row {

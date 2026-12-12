@@ -35,9 +35,11 @@
 .timeline .graph-bar button svg {
   flex: none;
 }
-.timeline .graph-bar button:hover:enabled {
-  background: var(--hover);
-  color: var(--text);
+@media (hover: hover) {
+  .timeline .graph-bar button:hover:enabled {
+    background: var(--hover);
+    color: var(--text);
+  }
 }
 .timeline .graph-bar button:is([aria-pressed='true'], [aria-expanded='true']),
 .timeline .graph-field[data-moving] button {
@@ -141,9 +143,20 @@
 }
 :root .curve-view-menu.graph-overflow {
   width: min(272px, calc(100vw - 16px));
-  max-height: min(540px, calc(100dvh - 16px));
+  max-height: min(540px, calc(100dvh - 16px), var(--graph-room, 100dvh));
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+.graph-option-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--border-subtle);
+}
+:root .graph-overflow .graph-option-pair button {
+  min-width: 0;
+}
+:root .graph-overflow button:disabled {
+  opacity: 0.46;
 }
 :root .graph-overflow :is(strong, small) {
   display: block;

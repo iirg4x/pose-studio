@@ -1,8 +1,22 @@
-.rig-workspace {
-  --hit: var(--control-height);
+/* The toolbar is portaled beside the workspace. Both share the app's hit
+   size, including on tablets whose primary pointer is a trackpad. */
+.app[data-custom-rig='true'] {
+  --hit: var(--touch-target);
+  --rig-action-padding: 5px;
+  --rig-inset: calc(52px + env(safe-area-inset-top)) max(5px, env(safe-area-inset-right))
+    env(safe-area-inset-bottom) max(5px, env(safe-area-inset-left));
+}
+@media (width > 720px) and (not (pointer: coarse)) {
+  .app.desktop-workspace[data-custom-rig='true'] {
+    --hit: var(--control-height);
+    --rig-action-padding: 8px;
+    --rig-inset: var(--desktop-dock-top) 8px 4px;
+  }
+}
 
+.rig-workspace {
   position: absolute;
-  inset: var(--desktop-dock-top) 8px 4px;
+  inset: var(--rig-inset);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -407,10 +421,10 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: 32px;
+  min-width: var(--hit);
   flex: none;
-  padding: 0 8px;
-  height: 32px;
+  padding: 0 var(--rig-action-padding);
+  height: var(--hit);
   background: var(--raised);
   border: 0;
   border-radius: var(--radius-control);
@@ -455,55 +469,53 @@
 .rig-fields h3 {
   overflow-wrap: anywhere;
 }
+:root.android .app[data-custom-rig='true'] > .titlebar.titlebar {
+  max-width: none;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  inset: env(safe-area-inset-top) max(5px, env(safe-area-inset-right)) auto
+    max(5px, env(safe-area-inset-left));
+  height: 50px;
+  gap: 4px;
+  padding: 0;
+  width: auto;
+}
+:root.android .app[data-custom-rig='true'] > .titlebar .workspace-switch {
+  display: flex;
+  pointer-events: auto;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+:root.android .app[data-custom-rig='true'] > .titlebar .workspace-switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--hit);
+  gap: 6px;
+  padding: 0 8px;
+  height: var(--hit);
+  border: 0;
+  border-radius: var(--radius-control);
+  font-size: 12px;
+}
+:root.android
+  .app[data-custom-rig='true']
+  > .titlebar
+  .workspace-switch
+  button[aria-pressed='true'] {
+  background: var(--selection);
+  color: var(--accent);
+}
 @media (pointer: coarse), (max-width: 720px) {
-  .rig-workspace {
-    --hit: 44px;
-    inset: calc(52px + env(safe-area-inset-top)) max(5px, env(safe-area-inset-right))
-      env(safe-area-inset-bottom) max(5px, env(safe-area-inset-left));
-  }
-  :root.android .app[data-custom-rig='true'] > .titlebar.titlebar {
-    max-width: none;
-    position: absolute;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    inset: env(safe-area-inset-top) max(5px, env(safe-area-inset-right)) auto
-      max(5px, env(safe-area-inset-left));
-    height: 50px;
-    gap: 4px;
-    padding: 0;
-    width: auto;
-  }
   .app[data-custom-rig='true'] > .titlebar .workspace-switch {
-    display: flex;
     pointer-events: auto;
-    align-items: center;
-    gap: 2px;
-    flex: none;
   }
   .app[data-custom-rig='true'] > .titlebar .workspace-switch button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    gap: 6px;
-    padding: 0 8px;
-    height: 44px;
-    border: 0;
-    border-radius: var(--radius-control);
+    min-width: var(--hit);
     font-size: 12px;
-  }
-  .app[data-custom-rig='true'] > .titlebar .workspace-switch button[aria-pressed='true'] {
-    background: var(--selection);
-    color: var(--accent);
-  }
-  .app[data-custom-rig='true'] > .titlebar .rig-actions :is(button, select) {
-    min-width: 44px;
-    height: 44px;
-    padding: 0 5px;
-  }
-  .app[data-custom-rig='true'] > .titlebar .rig-actions select {
-    min-width: 0;
   }
 }
 @media (max-width: 980px) {

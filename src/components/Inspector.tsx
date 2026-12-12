@@ -30,7 +30,12 @@ import type { LimbId, LimbMode } from '../core/controls';
 import type { Pose, Interpolation, Project } from '../core/model';
 import type { MotionOptions } from '../core/interpolation';
 
-type ControlPropertiesTab = 'transform' | 'rig' | 'layer';
+const controlTabs = [
+  ['transform', Move3D, 'Transform'],
+  ['rig', SlidersHorizontal, 'Rig'],
+  ['layer', Layers, 'Layer'],
+] as const;
+type ControlPropertiesTab = (typeof controlTabs)[number][0];
 
 export function Inspector({
   runtime,
@@ -112,6 +117,7 @@ export function Inspector({
       localStorage.setItem('pose-control-properties-tab', value);
     } catch {}
   };
+  const curl = hand ? p.grip.slice(1).reduce((a, b) => a + b, 0) / 4 : 0;
   const grip = (index: number, value: number) => {
     const next = clone(p);
     if (index === -1) for (let i = 1; i < 5; i++) next.grip[i] = value;
@@ -188,13 +194,7 @@ export function Inspector({
       </header>
       {compact && displayedContext === 'control' && (
         <div className="property-control-tabs" role="tablist" aria-label="Control properties">
-          {(
-            [
-              ['transform', Move3D, 'Transform'],
-              ['rig', SlidersHorizontal, 'Rig'],
-              ['layer', Layers, 'Layer'],
-            ] as const
-          ).map(([key, Icon, label]) => (
+          {controlTabs.map(([key, Icon, label], index) => (
             <button
               key={key}
               type="button"
@@ -205,12 +205,21 @@ export function Inspector({
               tabIndex={controlTab === key ? 0 : -1}
               onClick={() => chooseControlTab(key)}
               onKeyDown={(e) => {
-                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                const count = controlTabs.length;
+                const next =
+                  e.key === 'Home'
+                    ? 0
+                    : e.key === 'End'
+                      ? count - 1
+                      : e.key === 'ArrowRight'
+                        ? (index + 1) % count
+                        : e.key === 'ArrowLeft'
+                          ? (index + count - 1) % count
+                          : undefined;
+                if (next === undefined) return;
                 e.preventDefault();
-                const index = ['transform', 'rig', 'layer'].indexOf(key),
-                  next = (index + (e.key === 'ArrowRight' ? 1 : 2)) % 3,
-                  value = ['transform', 'rig', 'layer'][next] as ControlPropertiesTab;
-                chooseControlTab(value);
+                e.stopPropagation();
+                chooseControlTab(controlTabs[next][0]);
                 e.currentTarget.parentElement
                   ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
                   .item(next)
@@ -369,10 +378,12 @@ export function Inspector({
                     title={limb.startsWith('arm') ? 'Arm posing' : 'Leg posing'}
                     defaultOpen={false}
                   >
-                    <div className="property-section-inline-action">
+                    <div className={compact ? 'property-row' : 'property-section-inline-action'}>
                       <span>Pose mode</span>
                       <div
-                        className="segmented rig-mode-switch"
+                        className={compact ? 'constraint-reach' : 'segmented rig-mode-switch'}
+                        role="group"
+                        aria-label="Pose mode"
                         title="Matches the current pose and keys the IK/FK mode"
                       >
                         {(['ik', 'fk'] as const).map((mode) => (
@@ -402,12 +413,13 @@ export function Inspector({
                 <PropSettings />
                 <AttachmentPanel attach={attach} pick={pick} />
                 {hand && (
-                  <PropertySection id="grip" title="Grip" defaultOpen={false}>
-                    <Slider
-                      label="Curl"
-                      value={p.grip.slice(1).reduce((a, b) => a + b, 0) / 4}
-                      change={(v) => grip(-1, v)}
-                    />
+                  <PropertySection
+                    id="grip"
+                    title="Grip"
+                    summary={compact ? 'Curl ' + Number(curl.toFixed(2)) : undefined}
+                    defaultOpen={false}
+                  >
+                    <Slider label="Curl" value={curl} change={(v) => grip(-1, v)} />
                     {['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].map((label, i) => (
                       <Slider
                         key={label}

@@ -405,21 +405,26 @@
   color: var(--secondary);
   background: transparent;
 }
-@media (pointer: coarse) {
-  .app .controller-overlay-layer > .controller-ribbon {
-    width: 360px;
+:root.android .app .controller-overlay-layer > .controller-ribbon {
+  width: 360px;
+}
+:root.android .app .controller-ribbon-properties,
+:root.android .app .controller-ribbon-foot-disclosure,
+:root.android .app .controller-ribbon .foot-pose-tools button {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  height: var(--touch-target);
+}
+@media (min-width: 701px) and (min-height: 541px) {
+  :root.android .controller-ribbon {
+    --ribbon-action-size: 14px;
   }
-  .app .controller-ribbon-properties,
-  .app .controller-ribbon-foot-disclosure,
-  .app .controller-ribbon .foot-pose-tools button,
-  .app .controller-ribbon .controller-ribbon-compact-row > button,
-  .app
-    .controller-ribbon
-    :is(.controller-ribbon-modes, .transform-options, .controller-ribbon-command-group)
-    > button {
-    min-width: 44px;
-    min-height: 44px;
-    height: 44px;
+  :root.android .app .controller-ribbon .controller-ribbon-commands {
+    grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  }
+  :root.android .app .controller-ribbon .controller-ribbon-command-group > button > span,
+  :root.android .app .controller-ribbon-foot-disclosure {
+    font-size: var(--ribbon-action-size);
   }
 }
 
@@ -559,9 +564,13 @@
   transform: translate(-50%, -50%) rotate(45deg);
   pointer-events: none;
 }
-@media (pointer: coarse) {
-  .app .controller-ribbon .controller-ribbon-modes > button,
-  .app .controller-ribbon .controller-ribbon-transform .transform-options > button > span {
-    font-size: 14px;
-  }
+:root.android .app .controller-ribbon .controller-ribbon-modes > button,
+:root.android
+  .app
+  .controller-ribbon
+  .controller-ribbon-transform
+  .transform-options
+  > button
+  > span {
+  font-size: 14px;
 }

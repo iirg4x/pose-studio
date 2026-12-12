@@ -22,7 +22,9 @@ Keep the rule book and visual reference synchronized. These are target requireme
 
 Share menu surfaces and 34px rows across the editor. Use 44px rows on touch. Keep native keyboard and system picker support. Use Clips, Poses and Sequence tabs in a floating desktop panel or touch drawer. Keep sequence timing and reordering available without dragging.
 
-Use the same leading icon, label, optional value and trailing chevron for disclosures at every depth. Keep child rows on the parent surface. Separate selecting a bone group from expanding it. Compact Numeric values offers World, Root, Parent and Local directly. Escape closes one level at a time.
+Use the same leading icon, label, optional value and trailing chevron for disclosures at every depth. Keep child rows on the parent surface. Separate selecting a bone group from expanding it. Compact Numeric values offers World, Root, Parent and Local directly. Escape closes one level at a time. Mask only the rounded popup face. Keep its shadow out of the input shield.
+
+Tablets keep touch sizing and inspector tabs with a trackpad. Use inline navigation labels and place transport beside navigation in wide landscape. Keep portrait framing usable when a side panel opens.
 
 ## Direct animation editing
 

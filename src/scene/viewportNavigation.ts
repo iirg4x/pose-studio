@@ -9,6 +9,16 @@ export interface Pinch {
   scale: number;
 }
 
+/** Keep the horizontal field of view usable when a side drawer narrows
+ * the touch canvas. The camera pose and the authored player view stay fixed. */
+export function touchViewScale(width: number, height: number) {
+  const zoom = Math.min(1, width / Math.max(1, height) / 0.58);
+  // TransformControls scales against viewport height. Bound the on-screen
+  // handle length on tall tablets, including when the drawer is animating.
+  const gizmo = 1.15 * zoom * Math.min(1, 700 / Math.max(1, height));
+  return { zoom, gizmo };
+}
+
 function unitsPerPixel(camera: PerspectiveCamera, distance: number, height: number) {
   return (
     (2 * distance * Math.tan(MathUtils.degToRad(camera.getEffectiveFOV()) / 2)) /

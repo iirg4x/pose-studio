@@ -137,15 +137,6 @@
   background: var(--selection);
   color: var(--accent);
 }
-@media (min-width: 760px) and (min-height: 541px) {
-  :root.android .app .titlebar .brand .touch-wordmark {
-    display: inline;
-    font-size: 15px;
-    letter-spacing: -0.03em;
-    color: var(--text);
-    white-space: nowrap;
-  }
-}
 @media (max-width: 700px) and (orientation: portrait) {
   :root.android .app {
     --studio-left: var(--phone-left);
@@ -265,7 +256,7 @@
   border-radius: 11px;
   gap: 2px;
   border: 0;
-  font-size: 11px;
+  font-size: var(--ribbon-action-size, 11px);
 }
 :root.android
   .app
@@ -530,22 +521,6 @@
   right: -136px;
   left: auto;
   max-width: calc(100vw - var(--studio-left) - var(--studio-right));
-}
-@media (min-width: 760px) and (min-height: 541px) {
-  :root.android .app {
-    --studio-logo: 145px;
-    --studio-layer: 170px;
-    --studio-head: calc(12px + env(safe-area-inset-top));
-  }
-  :root.android .app > .active-layer-control:not(.timeline *) .active-layer-trigger strong {
-    display: block;
-  }
-  :root.android .app > .titlebar .save-indicator {
-    display: none;
-  }
-  :root.android .app:has(> .titlebar .update-indicator) {
-    --studio-logo: 193px;
-  }
 }
 @media (max-width: 480px) {
   :root.android .app > .touch-clip-context > svg:first-child {

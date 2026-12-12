@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { CircleHelp, File, RefreshCw, X } from 'lucide-react';
 import { useState, type HTMLAttributes, type ReactNode } from 'react';
 import { CommandSearch } from './CommandSearch';
 import type { Menu, MenuItem } from './MenuBar';
@@ -24,6 +24,7 @@ export function TouchCommandMenu({
   const helpItems: MenuItem[] = [...help.items];
   if (updates)
     helpItems.push({
+      icon: RefreshCw,
       label: 'App and project updates…',
       run: () => window.dispatchEvent(new Event('pose-show-updates')),
     });
@@ -33,10 +34,10 @@ export function TouchCommandMenu({
   };
   const render = (item: MenuItem, index: number) => {
     if (item === 'separator') return <hr key={'group-' + index} />;
-    const Icon = item.icon;
+    const Icon = item.icon ?? (helpItems.includes(item) ? CircleHelp : File);
     return (
       <button key={item.label} disabled={item.disabled} onClick={() => run(item)}>
-        {Icon && <Icon size={16} aria-hidden />}
+        <Icon size={16} aria-hidden />
         {item.label.replace(/\.$/, '…')}
       </button>
     );

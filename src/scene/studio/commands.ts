@@ -356,7 +356,8 @@ export abstract class CommandScene extends TransformScene {
       fov =
         2 *
         Math.atan(
-          Math.tan(T.MathUtils.degToRad(this.camera.fov) / 2) * Math.min(1, this.camera.aspect),
+          Math.tan(T.MathUtils.degToRad(this.camera.getEffectiveFOV()) / 2) *
+            Math.min(1, this.camera.aspect),
         ),
       distance = T.MathUtils.clamp(
         (radius / Math.sin(fov / 2)) * 1.12,

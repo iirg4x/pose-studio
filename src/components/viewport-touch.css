@@ -60,3 +60,39 @@
     border-left: 1px solid var(--border-subtle);
   }
 }
+
+@media (min-width: 701px) and (min-height: 541px) {
+  .viewport-touch-tools {
+    top: 12px;
+    right: 12px;
+    border: 0;
+    border-radius: 14px;
+    padding: 4px;
+    gap: 2px;
+  }
+  :root.android .viewport-touch-tools > button {
+    font-size: 12px;
+    min-width: 52px;
+    border-radius: 10px;
+    gap: 3px;
+    color: var(--secondary);
+  }
+  :root.android .viewport-touch-tools > button + button {
+    border: 0;
+  }
+  :root.android .viewport-touch-tools > button[aria-pressed='true'] {
+    background: var(--selection);
+    color: var(--accent);
+  }
+  @container viewport-touch (width > 660px) and (height > 280px) {
+    .viewport-touch-tools {
+      flex-direction: row;
+    }
+    :root.android .viewport-touch-tools > button {
+      flex-direction: row;
+      font-size: 13px;
+      gap: 6px;
+      padding-inline: 10px;
+    }
+  }
+}

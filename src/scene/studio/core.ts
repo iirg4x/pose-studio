@@ -1,3 +1,4 @@
+import { touchViewScale } from '../viewportNavigation';
 import { DisplayCadence, RenderBudget, tabletPixelRatio } from '../renderBudget';
 import { isTouch as isAndroid } from '../../platform/storage';
 import { AttachmentSolver } from '../attachments';
@@ -129,6 +130,15 @@ export abstract class SceneCore {
   protected invalidate = () => {
     this.drawDirty = true;
   };
+  protected updateEditorProjection() {
+    this.camera.aspect = this.width / this.height;
+    if (isAndroid) {
+      const { zoom, gizmo } = touchViewScale(this.width, this.height);
+      this.camera.zoom = zoom;
+      if (this.gizmo.size !== gizmo) this.gizmo.setSize(gizmo);
+    }
+    this.camera.updateProjectionMatrix();
+  }
   protected resize() {
     this.resizePending = false;
     this.width = Math.max(1, this.host.clientWidth);
@@ -146,9 +156,7 @@ export abstract class SceneCore {
     // retargeting/IK on every animated layout pixel starves the UI compositor.
     this.drawDirty = true;
     this.renderer.setSize(this.width, this.height, false);
-    // The dock already reserves space. Center the projection in the actual canvas.
-    this.camera.aspect = this.width / this.height;
-    this.camera.updateProjectionMatrix();
+    this.updateEditorProjection();
     // Leave room for the pose shelf and the camera controls in short scenes.
     const x = isAndroid ? 8 : 76,
       y = isAndroid ? 8 : 60,
