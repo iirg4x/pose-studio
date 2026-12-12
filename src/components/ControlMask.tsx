@@ -1,3 +1,4 @@
+import { revealGroup } from './revealGroup';
 import { useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Collapse } from './Motion';
@@ -68,7 +69,8 @@ export function ControlMask({
                 aria-label={(expanded ? 'Collapse ' : 'Expand ') + group + ' mask'}
                 aria-expanded={expanded}
                 aria-controls={expanded ? groupId : undefined}
-                onClick={() => {
+                onClick={(event) => {
+                  if (!expanded) revealGroup(event.currentTarget.closest('.control-mask-group'));
                   const next = new Set(open);
                   expanded ? next.delete(group) : next.add(group);
                   setOpen(next);

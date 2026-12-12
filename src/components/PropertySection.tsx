@@ -1,5 +1,6 @@
+import { revealGroup } from './revealGroup';
 import { Collapse } from './Motion';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { DisclosureLabel } from './DisclosureLabel';
 import type { ReactNode } from 'react';
 import {
@@ -73,24 +74,6 @@ export function PropertySection({
     }
   });
   const Icon = sectionIcons[id] ?? SlidersHorizontal;
-  const section = useRef<HTMLElement>(null);
-  const reveal = useRef(false);
-  // Only a user-opened section should move the inspector. Don't scroll the
-  // whole page or the canvas, and keep the header visible for tall groups.
-  const revealSection = () => {
-    const node = section.current;
-    const list = node?.closest('.inspector-scroll');
-    if (!node || !list || !reveal.current) return;
-    reveal.current = false;
-    const area = list.getBoundingClientRect(),
-      rect = node.getBoundingClientRect();
-    const by = Math.min(rect.top - area.top, rect.bottom - area.bottom + 4);
-    if (by > 0)
-      list.scrollBy({
-        top: by,
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-      });
-  };
   const disclosure = (
     <button
       type="button"
@@ -98,14 +81,9 @@ export function PropertySection({
       aria-expanded={open}
       aria-description={!open ? summary : undefined}
       aria-controls={'property-' + id}
-      onClick={() => {
-        reveal.current = !open;
+      onClick={(event) => {
         setOpen(!open);
-        if (!open)
-          requestAnimationFrame(() => {
-            const animation = section.current?.querySelector(':scope > .motion-collapse');
-            if (!animation?.getAnimations?.().length) revealSection();
-          });
+        if (!open) revealGroup(event.currentTarget.closest('.property-section'));
         try {
           localStorage.setItem('pose-property-' + id, String(!open));
         } catch {}
@@ -115,18 +93,7 @@ export function PropertySection({
     </button>
   );
   return (
-    <section
-      ref={section}
-      className="property-section"
-      data-property-section={id}
-      onTransitionEnd={(event) => {
-        if (
-          event.propertyName === 'grid-template-rows' &&
-          (event.target as HTMLElement).parentElement === event.currentTarget
-        )
-          revealSection();
-      }}
-    >
+    <section className="property-section" data-property-section={id}>
       {collapsible &&
         (headerAction == null ? (
           disclosure

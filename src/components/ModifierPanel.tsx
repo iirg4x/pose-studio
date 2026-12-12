@@ -1,3 +1,4 @@
+import { revealGroup } from './revealGroup';
 import { Collapse } from './Motion';
 import { useId, useState } from 'react';
 import {
@@ -67,7 +68,16 @@ export function ModifierPanel({ channel, curve }: { channel: Channel; curve: Cur
             </option>
           ))}
         </select>
-        <button aria-label="Add modifier" onClick={() => studio.addModifier(channel, addType)}>
+        <button
+          aria-label="Add modifier"
+          onClick={(event) => {
+            const panel = event.currentTarget.closest('.modifier-panel');
+            studio.addModifier(channel, addType);
+            requestAnimationFrame(() =>
+              revealGroup(panel?.querySelector('.modifier-card:last-of-type') ?? null),
+            );
+          }}
+        >
           <Plus size={18} />
         </button>
       </div>
@@ -80,12 +90,15 @@ export function ModifierPanel({ channel, curve }: { channel: Channel; curve: Cur
         <ModifierCard key={m.id} m={m} channel={channel} index={i} curve={curve} />
       ))}
       {curve.modifiers.length > 0 && (
-        <>
+        <div>
           <button
             className="modifier-advanced"
             aria-expanded={advanced}
             aria-controls={advanced ? bakeId : undefined}
-            onClick={() => setAdvanced(!advanced)}
+            onClick={(event) => {
+              setAdvanced(!advanced);
+              if (!advanced) revealGroup(event.currentTarget.parentElement);
+            }}
           >
             <Diamond size={16} aria-hidden />
             <strong>Bake to keys</strong>
@@ -101,7 +114,7 @@ export function ModifierPanel({ channel, curve }: { channel: Channel; curve: Cur
               </button>
             </div>
           </Collapse>
-        </>
+        </div>
       )}
     </div>
   );
@@ -166,7 +179,10 @@ function ModifierCard({
           aria-expanded={open}
           aria-controls={open ? bodyId : undefined}
           aria-label={(open ? 'Collapse ' : 'Expand ') + names[m.type] + ' modifier'}
-          onClick={() => setOpen(!open)}
+          onClick={(event) => {
+            setOpen(!open);
+            if (!open) revealGroup(event.currentTarget.closest('.modifier-card'));
+          }}
         >
           <small>{index + 1}</small>
           <strong>{names[m.type]}</strong>
