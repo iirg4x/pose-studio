@@ -343,8 +343,15 @@ export function baseCurve(curve: Curve, frame: number): number {
   const ks = curve.keys;
   if (frame <= ks[0].frame) return ks[0].value;
   if (frame >= ks.at(-1)!.frame) return ks.at(-1)!.value;
-  let i = 0;
-  while (ks[i + 1].frame <= frame) i++;
+  // A generated motion track may carry hundreds of subframe keys.
+  // Find the same rightmost key at or before the requested time.
+  let i = 0,
+    stop = ks.length - 1;
+  while (stop - i > 1) {
+    const mid = Math.floor((i + stop) / 2);
+    if (ks[mid].frame <= frame) i = mid;
+    else stop = mid;
+  }
   const a = ks[i],
     b = ks[i + 1];
   if (a.interpolation === 'step') return a.value;
@@ -365,6 +372,10 @@ export function baseCurve(curve: Curve, frame: number): number {
       b.frame - a.frame,
       a,
     );
+  // At a key the curve value is exact. A Bezier time search would use
+  // the midpoint of its final interval, injecting a small pose error
+  // that a second difference can amplify on narrow heel contacts.
+  if (a.frame === frame) return a.value;
   const h1 = handles(curve, i).right,
     h2 = handles(curve, i + 1).left;
   // Blender shortens overlapping handles proportionally before evaluating Bezier time.

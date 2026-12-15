@@ -1,0 +1,56 @@
+{
+  "create": {
+    "name": "Turning the corner",
+    "fps": 30,
+    "end": 181
+  },
+  "operations": [
+    {
+      "op": "rules",
+      "physics": {
+        "massKg": 75
+      }
+    },
+    {
+      "op": "planWalk",
+      "distance": 5.87,
+      "turn": {
+        "yawDeg": -90,
+        "fromM": 0.8,
+        "toM": 5
+      },
+      "rhythm": {
+        "seed": 94,
+        "variation": 0.69,
+        "favor": "r",
+        "pace": [1, 1.07, 1.05, 0.96, 0.91, 0.92, 0.98, 1.05, 1.08, 0.98]
+      },
+      "lead": "r"
+    },
+    {
+      "op": "walk",
+      "drive": "overground",
+      "distance": 5.87,
+      "steps": "auto",
+      "turn": {
+        "yawDeg": -90,
+        "fromM": 0.8,
+        "toM": 5
+      },
+      "rhythm": {
+        "seed": 94,
+        "variation": 0.69,
+        "favor": "r",
+        "pace": [1, 1.07, 1.05, 0.96, 0.91, 0.92, 0.98, 1.05, 1.08, 0.98]
+      },
+      "lead": "r"
+    },
+    {
+      "op": "gait"
+    },
+    {
+      "op": "audit",
+      "trace": true
+    }
+  ]
+}

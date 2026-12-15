@@ -54,6 +54,7 @@ declare global {
       windowAction: (action: 'minimize' | 'maximize' | 'close') => void;
     };
     __studio?: StudioStore;
+    poseStudioAgent?: ReturnType<typeof import('./agent/live').liveAgent>;
     __scene?: StudioScene | null;
   }
 }

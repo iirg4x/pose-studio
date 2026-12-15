@@ -1,0 +1,50 @@
+{
+  "create": {
+    "name": "One-handed carry",
+    "fps": 30,
+    "end": 156
+  },
+  "operations": [
+    {
+      "op": "rules",
+      "physics": {
+        "massKg": 75
+      }
+    },
+    {
+      "op": "planWalk",
+      "distance": 4.5,
+      "rhythm": {
+        "seed": 58,
+        "variation": 0.72
+      },
+      "lead": "l",
+      "carry": {
+        "side": "r",
+        "massKg": 12
+      }
+    },
+    {
+      "op": "walk",
+      "drive": "overground",
+      "distance": 4.5,
+      "steps": "auto",
+      "rhythm": {
+        "seed": 58,
+        "variation": 0.72
+      },
+      "lead": "l",
+      "carry": {
+        "side": "r",
+        "massKg": 12
+      }
+    },
+    {
+      "op": "gait"
+    },
+    {
+      "op": "audit",
+      "trace": true
+    }
+  ]
+}

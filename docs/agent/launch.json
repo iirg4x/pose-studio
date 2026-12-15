@@ -1,0 +1,8 @@
+{
+  "create": { "name": "Force-driven takeoff", "fps": 30, "end": 84 },
+  "operations": [
+    { "op": "rules", "physics": { "massKg": 75 } },
+    { "op": "jump", "takeoff": 26, "impulseNs": 165, "loadSeconds": 0.58 },
+    { "op": "audit", "trace": true }
+  ]
+}

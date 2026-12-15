@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld(
   'studioDesktop',
   Object.freeze({
+    platform: 'desktop',
     beginExport: (name, shared) => ipcRenderer.invoke('studio:export-begin', name, shared),
     writeExport: (id, file, data) => ipcRenderer.invoke('studio:export-write', id, file, data),
     finishExport: (id) => ipcRenderer.invoke('studio:export-finish', id),

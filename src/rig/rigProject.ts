@@ -1,5 +1,5 @@
 import { MAX_SOURCE_BYTES, PROP_EXTENSIONS } from '../platform/sourceFiles';
-import type { Joint, MotionSettings, Obstacle, PoseKey, Vec3 } from './types';
+import type { Joint, LinkLimit, MotionSettings, Obstacle, PoseKey, Vec3 } from './types';
 import type { WeightPatch } from './weightPaint';
 
 export type RigDocument = {
@@ -54,6 +54,19 @@ function point(value: unknown): Vec3 {
   return [value[0], value[1], value[2]];
 }
 
+export function readLinkLimit(input: unknown, hasIncomingParent: boolean) {
+  const settings = record(input);
+  const result: Partial<LinkLimit> = {};
+  for (const [key, value] of Object.entries(settings)) {
+    if (key === 'enabled' && typeof value === 'boolean') result.enabled = value;
+    else if (key === 'maxSwingDeg' || (key === 'maxBendDeg' && hasIncomingParent))
+      result[key] = numberIn(value, 0, 180, key);
+    else if (key === 'maxLengthChangePct') result[key] = numberIn(value, 0, 1000, key);
+    else throw Error('Invalid link limit: ' + key);
+  }
+  return result;
+}
+
 // Validate both directions and project onto the known fields only. A project
 // should never be saved successfully and then rejected by the same editor.
 function readDocument(value: unknown): RigDocument {
@@ -75,6 +88,10 @@ function readDocument(value: unknown): RigDocument {
     if (id && position.every((v, i) => v === joints[parent].position[i]))
       throw Error('A joint overlaps its parent in the rest pose.');
     joints.push({ name, parent, position });
+    if (joint.motionLimit !== undefined) {
+      if (!id) throw Error('The root has no incoming link.');
+      joints[id].motionLimit = readLinkLimit(joint.motionLimit, parent > 0);
+    }
   }
   if (!Array.isArray(doc.keys) || doc.keys.length > end + 1) throw Error('Invalid rig keyframes.');
   const keys: PoseKey[] = [];

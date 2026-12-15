@@ -1,0 +1,23 @@
+{
+  "create": { "name": "Ribs over hips", "fps": 30, "end": 90 },
+  "operations": [
+    {
+      "op": "spine",
+      "points": [
+        { "frame": 0 },
+        { "frame": 24, "flexionDeg": 22, "twistDeg": -24, "sideBendDeg": 7 },
+        { "frame": 54, "flexionDeg": 12, "twistDeg": 26, "sideBendDeg": -5 },
+        { "frame": 82 },
+        { "frame": 90 }
+      ],
+      "responseHz": 5.4
+    },
+    {
+      "op": "sample",
+      "from": 20,
+      "to": 28,
+      "substeps": 2,
+      "bones": ["pelvis", "spine_01", "spine_02", "spine_03", "spine_04", "spine_05"]
+    }
+  ]
+}

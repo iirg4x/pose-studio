@@ -1,0 +1,70 @@
+{
+  "create": {
+    "name": "Arrival",
+    "fps": 30,
+    "end": 210
+  },
+  "operations": [
+    {
+      "op": "rules",
+      "physics": {
+        "massKg": 75,
+        "substeps": 4
+      }
+    },
+    {
+      "op": "planWalk",
+      "distance": 4.5,
+      "lead": "r",
+      "rhythm": {
+        "transfer": 1,
+        "stanceFit": 1,
+        "wristTravelM": 0.37,
+        "seed": 47,
+        "variation": 0.71
+      },
+      "rest": {
+        "beforeSeconds": 0.7,
+        "afterSeconds": 1.1,
+        "finishOn": "l",
+        "staggerM": 0.15
+      }
+    },
+    {
+      "op": "walk",
+      "drive": "overground",
+      "steps": "auto",
+      "distance": 4.5,
+      "lead": "r",
+      "rhythm": {
+        "transfer": 1,
+        "stanceFit": 1,
+        "wristTravelM": 0.37,
+        "seed": 47,
+        "variation": 0.71
+      },
+      "rest": {
+        "beforeSeconds": 0.7,
+        "afterSeconds": 1.1,
+        "finishOn": "l",
+        "staggerM": 0.15
+      }
+    },
+    {
+      "op": "glance",
+      "from": 129,
+      "arrive": 151,
+      "leave": 178,
+      "to": 205,
+      "target": [-1.85, 1.42, 5.87],
+      "attention": 0.9
+    },
+    {
+      "op": "gait"
+    },
+    {
+      "op": "audit",
+      "trace": true
+    }
+  ]
+}

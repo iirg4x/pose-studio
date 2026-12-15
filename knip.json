@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["src/agent/headless.ts", "src/agent/rigJob.ts"],
   "ignore": ["electron/preload.cjs", "shared/*.d.mts"],
   "ignoreDependencies": ["playwright"],
   "ignoreIssues": {

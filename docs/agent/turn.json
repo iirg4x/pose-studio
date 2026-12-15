@@ -1,0 +1,72 @@
+{
+  "create": {
+    "name": "A glance in stride",
+    "fps": 30,
+    "end": 120
+  },
+  "operations": [
+    {
+      "op": "rules",
+      "physics": {
+        "massKg": 75
+      }
+    },
+    {
+      "op": "walk",
+      "drive": "spring",
+      "steps": 6,
+      "distance": 2.38,
+      "clearance": 0.026
+    },
+    {
+      "op": "look",
+      "points": [
+        {
+          "frame": 0,
+          "p": [0, 1.56, 4.45]
+        },
+        {
+          "frame": 27,
+          "p": [0, 1.58, 4.45]
+        },
+        {
+          "frame": 38,
+          "p": [-1.272, 1.66, 3]
+        },
+        {
+          "frame": 51,
+          "p": [-2.65, 1.8, 1.23]
+        },
+        {
+          "frame": 66,
+          "p": [-2.65, 1.79, 1.23]
+        },
+        {
+          "frame": 77,
+          "p": [-2.65, 1.61, 1.23]
+        },
+        {
+          "frame": 90,
+          "p": [-1.537, 1.54, 3.19]
+        },
+        {
+          "frame": 104,
+          "p": [0, 1.6, 4.24]
+        },
+        {
+          "frame": 120,
+          "p": [0, 1.53, 4.98]
+        }
+      ],
+      "spineShare": 0.41,
+      "responseHz": 4.2,
+      "preserveSupport": true,
+      "lockGaze": true,
+      "requireDeg": 1
+    },
+    {
+      "op": "audit",
+      "trace": true
+    }
+  ]
+}

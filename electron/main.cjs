@@ -53,6 +53,27 @@ const recordings = createRecordingWriter(),
 let choosingRecording = false;
 const base = path.resolve(__dirname, '..'),
   entry = path.join(base, 'dist', 'index.html');
+function trusted(event) {
+  if (
+    event.sender !== win?.webContents ||
+    event.senderFrame !== win.webContents.mainFrame ||
+    event.senderFrame.url !== pathToFileURL(entry).href
+  )
+    throw Error('Untrusted request.');
+}
+function handle(name, fn) {
+  ipcMain.handle('studio:' + name, async (event, ...args) => {
+    trusted(event);
+    return fn(...args);
+  });
+}
+function safeName(name) {
+  return (
+    String(name || 'animation')
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .slice(0, 60) || 'animation'
+  );
+}
 app.whenReady().then(async () => {
   if (!app.hasSingleInstanceLock()) return;
   if (app.isPackaged)

@@ -5,7 +5,7 @@ import { animationCamera } from './animationCamera';
 import { MotionTrail } from './MotionTrail';
 import { tabletPixelRatio } from './renderBudget';
 import { isTouch as isAndroid } from '../platform/storage';
-import { BodySourceSampler } from './BodySourceSampler';
+import { installPoseResolvers } from './poseResolvers';
 import { setBodySourceResolver } from '../core/model';
 import { setLayerBasisProvider } from '../core/layerSpaces';
 import { ProjectProps } from './ProjectProps';
@@ -22,7 +22,6 @@ import { maskedGeometry } from './meshMask';
 import { setMainProp } from './props';
 import {
   evaluate,
-  fromMatrix,
   IDS,
   matrix,
   forLayer,
@@ -33,7 +32,7 @@ import {
   clone,
 } from '../core/model';
 import type { ControlId, Pose, Project } from '../core/model';
-import { CONTROLS, isBoneControl } from '../core/controls';
+import { CONTROLS } from '../core/controls';
 import { ControlVisual } from './controlVisual';
 import shapes from '../../public/assets/controller-shapes.json';
 import { playbackFrame } from '../core/loops';
@@ -42,6 +41,10 @@ import type { StudioStore } from '../core/store';
 import { ExportScene } from './studio/export';
 
 export class StudioScene extends ExportScene {
+  analysisRig() {
+    if (!this.mannySource || this.disposed) throw Error('Manny is not ready.');
+    return new MannyRig(cloneSkeleton(this.mannySource) as T.Group);
+  }
   suspended = false;
   private graphicsLost = false;
   private onFailure: (message: string | null) => void = () => {};
@@ -356,50 +359,8 @@ export class StudioScene extends ExportScene {
       this.mannySource = cloneSkeleton(gltf.scene) as T.Group;
       this.canonicalRig = poseRig(this.bodyRig);
       this.scene.add(gltf.scene);
-      const basisRig = new MannyRig(cloneSkeleton(gltf.scene) as T.Group);
       this.store.restPose = new RestPoseSampler(this.canonicalRig).sample;
-      setBodySourceResolver(
-        new BodySourceSampler(new MannyRig(cloneSkeleton(gltf.scene) as T.Group)).sample,
-      );
-      setLayerBasisProvider((values, p, frame) => {
-        const world = { ...values };
-        for (const id of IDS)
-          if (
-            id !== 'root' &&
-            id !== 'camera' &&
-            !isBoneControl(id) &&
-            CONTROLS[id].kind !== 'pivot'
-          )
-            world[id] = fromMatrix(matrix(values.root).multiply(matrix(values[id])), values[id]);
-        basisRig.setMotionRig(p.motionRig);
-        basisRig.apply(
-          world,
-          Object.fromEntries(
-            (['arm_l', 'arm_r', 'leg_l', 'leg_r'] as const).map((id) => [
-              id,
-              limbMode(p, id, frame),
-            ]),
-          ),
-          {},
-          p.ikReference === 'fk',
-          controllerConstraints(p),
-        );
-        return Object.fromEntries(
-          IDS.filter((id) => isBoneControl(id) || CONTROLS[id].kind === 'pivot').map((id) => {
-            const b = basisRig.bodyBone(id);
-            return [
-              id,
-              {
-                parent: b.parent!.getWorldQuaternion(new T.Quaternion()),
-                rest: basisRig.rest.get(b.name)!.q.clone(),
-                local: b.quaternion.clone(),
-                parentPosition: b.parent!.getWorldPosition(new T.Vector3()),
-                restPosition: basisRig.rest.get(b.name)!.p.clone(),
-              },
-            ];
-          }),
-        );
-      });
+      installPoseResolvers(gltf.scene);
       const floating = cloneSkeleton(gltf.scene) as T.Group;
       this.rig = new MannyRig(floating, true);
       this.restControls = this.rig.restControls;

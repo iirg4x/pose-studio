@@ -325,6 +325,14 @@ function Editor() {
     if (import.meta.env.DEV) {
       window.__studio = studio;
       window.__scene = r;
+      if (new URLSearchParams(location.search).get('agent') === '1') {
+        delete window.poseStudioAgent;
+        if (r)
+          void import('./agent/live').then(({ liveAgent }) => {
+            if (runtime.current === r)
+              window.poseStudioAgent = liveAgent(studio, () => r.analysisRig());
+          });
+      }
     }
   }, []);
   useEffect(() => {

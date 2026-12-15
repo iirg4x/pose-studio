@@ -1,0 +1,7 @@
+{
+  "operations": [
+    { "op": "refineWalk", "favor": "r", "relaxHands": true },
+    { "op": "gait" },
+    { "op": "audit", "trace": true }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "create": { "name": "Countermovement jump", "fps": 30, "end": 51 },
+  "operations": [
+    { "op": "jump", "takeoff": 18, "land": 30 },
+    { "op": "audit", "trace": true }
+  ]
+}

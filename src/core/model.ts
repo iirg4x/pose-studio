@@ -1,4 +1,6 @@
 import { copyPose } from './poseCopy';
+import { validateBendRules, type BendRules } from './bendRules';
+import { validateBoneLimits, type BoneLimits } from './boneLimits';
 import { applyLiveMirrors, mirroredLimb, validateMirrorLinks } from './liveMirror';
 import type { MirrorLinks } from './liveMirror';
 import { validateControllerConstraints } from './controllerConstraints';
@@ -91,6 +93,11 @@ interface CameraBinding {
   enabled: boolean;
 }
 export interface Project {
+  /** Optional authoring checks. They never constrain playback or block manual saves. */
+  bendRules?: BendRules;
+  boneLimits?: BoneLimits;
+  motionProfile?: 'run' | 'heldRun' | 'transition';
+  physicalModel?: import('../agent/physicalModel').PhysicalModel;
   mirrorLinks?: MirrorLinks;
   cameraBinding?: CameraBinding;
   constraints?: Partial<Record<RigLayer, ControllerConstraints>>;
@@ -774,6 +781,10 @@ function validateOwnedProject(p: Project): Project {
   if (p.propPreset !== undefined && !['rifle', 'axe'].includes(p.propPreset))
     throw Error('Unknown prop preset.');
   validateMotionRig(p.motionRig);
+  validateBendRules(p.bendRules);
+  validateBoneLimits(p.boneLimits);
+  if (p.motionProfile !== undefined && !['run', 'heldRun', 'transition'].includes(p.motionProfile))
+    throw Error('Unknown timing profile.');
   validateControllerConstraints(p.constraints);
   validateMirrorLinks(p);
   if (p.ikReference !== undefined && p.ikReference !== 'fk')

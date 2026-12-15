@@ -1,0 +1,61 @@
+{
+  "create": {
+    "name": "Across the beam",
+    "fps": 30,
+    "end": 192
+  },
+  "operations": [
+    {
+      "op": "rules",
+      "physics": {
+        "massKg": 75,
+        "substeps": 4
+      }
+    },
+    {
+      "op": "planWalk",
+      "distance": 5.2,
+      "lead": "l",
+      "rhythm": {
+        "seed": 23,
+        "variation": 0.58,
+        "favor": "r",
+        "transfer": 1,
+        "footRoll": 1,
+        "stanceFit": 1,
+        "wristTravelM": 0.37
+      },
+      "stepOver": {
+        "heightM": 0.12,
+        "atM": 2.4
+      }
+    },
+    {
+      "op": "walk",
+      "drive": "overground",
+      "steps": "auto",
+      "distance": 5.2,
+      "lead": "l",
+      "rhythm": {
+        "seed": 23,
+        "variation": 0.58,
+        "favor": "r",
+        "transfer": 1,
+        "footRoll": 1,
+        "stanceFit": 1,
+        "wristTravelM": 0.37
+      },
+      "stepOver": {
+        "heightM": 0.12,
+        "atM": 2.4
+      }
+    },
+    {
+      "op": "gait"
+    },
+    {
+      "op": "audit",
+      "trace": true
+    }
+  ]
+}

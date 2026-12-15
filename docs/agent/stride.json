@@ -1,0 +1,8 @@
+{
+  "create": { "name": "Six steps", "fps": 30, "end": 120 },
+  "operations": [
+    { "op": "rules", "physics": { "massKg": 75 } },
+    { "op": "walk", "drive": "spring", "steps": 6, "distance": 2.38, "clearance": 0.026 },
+    { "op": "audit", "trace": true }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "create": { "name": "Walking cycle", "fps": 30, "end": 32 },
+  "operations": [
+    { "op": "rules", "physics": { "massKg": 75 } },
+    { "op": "walk", "drive": "overground", "steps": 2, "distance": 1.43, "cycle": true },
+    { "op": "gait" },
+    { "op": "audit", "trace": true }
+  ]
+}

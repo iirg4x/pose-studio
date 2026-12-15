@@ -1,0 +1,84 @@
+{
+  "create": {
+    "name": "From standing to a button press",
+    "fps": 30,
+    "end": 196
+  },
+  "operations": [
+    {
+      "op": "rules",
+      "physics": {
+        "substeps": 4
+      }
+    },
+    {
+      "op": "planWalk",
+      "cycle": false,
+      "steps": 5,
+      "lead": "l",
+      "distance": 2.6,
+      "rhythm": {
+        "seed": 41,
+        "transfer": 1,
+        "stanceFit": 1,
+        "footRoll": 1,
+        "trunkFollow": 1,
+        "footPlacement": 1,
+        "wristTravelM": 0.37,
+        "startFromRest": 1
+      },
+      "rest": {
+        "afterSeconds": 3,
+        "staggerM": 0.12
+      }
+    },
+    {
+      "op": "walk",
+      "drive": "overground",
+      "cycle": false,
+      "steps": 5,
+      "lead": "l",
+      "distance": 2.6,
+      "rhythm": {
+        "seed": 41,
+        "transfer": 1,
+        "stanceFit": 1,
+        "footRoll": 1,
+        "trunkFollow": 1,
+        "footPlacement": 1,
+        "wristTravelM": 0.37,
+        "startFromRest": 1
+      },
+      "rest": {
+        "afterSeconds": 3,
+        "staggerM": 0.12
+      }
+    },
+    {
+      "op": "glance",
+      "target": [-0.26, 1.32, 3.28],
+      "from": 88,
+      "arrive": 109,
+      "leave": 148,
+      "to": 175
+    },
+    {
+      "op": "press",
+      "side": "r",
+      "target": [-0.26, 1.32, 3.28],
+      "from": 104,
+      "arrive": 130,
+      "leave": 144,
+      "to": 173,
+      "forceN": 12,
+      "travelM": 0.016
+    },
+    {
+      "op": "gait"
+    },
+    {
+      "op": "audit",
+      "trace": true
+    }
+  ]
+}

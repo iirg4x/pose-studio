@@ -1,0 +1,32 @@
+{
+  "create": { "name": "Plant and reach", "fps": 30, "end": 36 },
+  "operations": [
+    { "op": "mode", "frame": 0, "limb": "leg_l", "mode": "ik" },
+    { "op": "mode", "frame": 0, "limb": "leg_r", "mode": "ik" },
+    { "op": "mode", "frame": 0, "limb": "arm_l", "mode": "ik" },
+    {
+      "op": "rules",
+      "physics": {
+        "contacts": [
+          { "effector": "foot_l", "from": 0, "to": 36 },
+          { "effector": "foot_r", "from": 0, "to": 36 },
+          { "effector": "hand_l", "from": 18, "to": 36, "target": [0.34, 1.28, 0.34] }
+        ]
+      }
+    },
+    { "op": "key", "frame": 0, "controls": { "hips": { "p": [0, 0, -0.035] } } },
+    { "op": "key", "frame": 36, "controls": { "root": { "p": [0.06, 0, 0] } } },
+    {
+      "op": "path",
+      "control": "hand_l",
+      "points": [
+        { "frame": 0, "p": [0.4777, 1.0447, 0.157], "arc": [0.018, 0.032, 0] },
+        { "frame": 18, "p": [0.34, 1.28, 0.34] },
+        { "frame": 36, "p": [0.38, 1.28, 0.34] }
+      ]
+    },
+    { "op": "audit" },
+    { "op": "stabilize" },
+    { "op": "audit", "trace": true }
+  ]
+}

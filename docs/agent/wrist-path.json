@@ -1,0 +1,51 @@
+{
+  "create": {
+    "name": "An easy arm swing",
+    "fps": 30,
+    "end": 129
+  },
+  "operations": [
+    {
+      "op": "rules",
+      "physics": {
+        "massKg": 75,
+        "substeps": 4
+      }
+    },
+    {
+      "op": "planWalk",
+      "cycle": true,
+      "distance": 5.52,
+      "rhythm": {
+        "seed": 23,
+        "variation": 0.74,
+        "favor": "r",
+        "pace": [0.98, 1.03, 1.08, 1.07, 1, 0.95, 0.92, 0.96],
+        "transfer": 1,
+        "wristTravelM": 0.37
+      }
+    },
+    {
+      "op": "walk",
+      "cycle": true,
+      "distance": 5.52,
+      "rhythm": {
+        "seed": 23,
+        "variation": 0.74,
+        "favor": "r",
+        "pace": [0.98, 1.03, 1.08, 1.07, 1, 0.95, 0.92, 0.96],
+        "transfer": 1,
+        "wristTravelM": 0.37
+      },
+      "drive": "overground",
+      "steps": "auto"
+    },
+    {
+      "op": "gait"
+    },
+    {
+      "op": "audit",
+      "trace": true
+    }
+  ]
+}

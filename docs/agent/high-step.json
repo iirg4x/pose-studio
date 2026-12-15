@@ -1,0 +1,65 @@
+{
+  "create": {
+    "name": "High step",
+    "fps": 24,
+    "end": 24
+  },
+  "operations": [
+    {
+      "op": "rules",
+      "set": {
+        "elbow_r": {
+          "maxDeg": 92
+        },
+        "knee_l": {
+          "maxDeg": 106
+        }
+      }
+    },
+    {
+      "op": "validate",
+      "frame": 0
+    },
+    {
+      "op": "mode",
+      "frame": 0,
+      "limb": "leg_r",
+      "mode": "ik"
+    },
+    {
+      "op": "reach",
+      "frame": 12,
+      "control": "ankle_l",
+      "p": [0.1, 0.5, 0.33]
+    },
+    {
+      "op": "key",
+      "frame": 12,
+      "bends": {
+        "elbow_r": 165,
+        "knee_l": 162
+      }
+    },
+    {
+      "op": "copyPose",
+      "from": 0,
+      "frame": 24
+    },
+    {
+      "op": "validate",
+      "frame": 12
+    },
+    {
+      "op": "fix"
+    },
+    {
+      "op": "read",
+      "frame": 12,
+      "controls": ["forearm_r", "shin_l"],
+      "bones": ["hand_r", "foot_l", "foot_r"]
+    },
+    {
+      "op": "validate"
+    }
+  ]
+}

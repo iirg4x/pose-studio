@@ -1,0 +1,9 @@
+{
+  "create": { "name": "Overground walk", "fps": 30, "end": 156 },
+  "operations": [
+    { "op": "rules", "physics": { "massKg": 75 } },
+    { "op": "walk", "drive": "overground", "steps": 8, "distance": 4.72, "lead": "l" },
+    { "op": "gait" },
+    { "op": "audit", "trace": true }
+  ]
+}

@@ -30,6 +30,19 @@ The recording uses the default Manny project and simulated pointer input in Chro
 
 Run `npm test -- tests/mannyFollow.test.ts tests/linkedPose.test.ts tests/bodyHandles.test.ts` to check the rig, keying and hit testing.
 
+## Agent workflow
+
+For full-body animation, start with the [planned walking loop](docs/agent/rhythm.json), [passing glance](docs/agent/glance.json), [overground walk](docs/agent/overground.json), [impulse jump](docs/agent/launch.json), [wind response](docs/agent/gust.json), [spine rotation](docs/agent/spine.json) or [contact repair](docs/agent/repair.json) job. The [motion guide](docs/MECHANICS.md) explains how to stage an action, inspect individual steps and physical loads, render a real-time preview or studio MP4 and export verified GLB or FBX motion.
+
+Codex can work with poses and keyframes, check every bone, correct flagged motion and save a new `.pose` or `.poserig` file locally. The [agent guide](docs/AGENT.md) includes the JSON commands and a live development workflow. The manual editor requires no setup or additional controls.
+
+After `npm ci`, run the example from the repository root.
+
+```bash
+node scripts/pose-agent.mjs docs/agent/high-step.json --out high-step.pose
+node scripts/pose-agent.mjs --in high-step.pose
+```
+
 ## Development
 
 Requires Node.js 22.

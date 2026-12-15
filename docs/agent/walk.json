@@ -1,0 +1,7 @@
+{
+  "create": { "name": "Four steps", "fps": 30, "end": 96 },
+  "operations": [
+    { "op": "walk", "steps": 4, "distance": 1.05, "lead": "l" },
+    { "op": "audit", "trace": true }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "create": {
+    "name": "Greeting",
+    "fps": 30,
+    "end": 216
+  },
+  "operations": [
+    {
+      "op": "rules",
+      "physics": {
+        "massKg": 75,
+        "substeps": 4
+      }
+    },
+    {
+      "op": "planWalk",
+      "distance": 3.75,
+      "lead": "l",
+      "rhythm": {
+        "seed": 53,
+        "variation": 0.72,
+        "favor": "r",
+        "wristTravelM": 0.315
+      },
+      "rest": {
+        "beforeSeconds": 0.45,
+        "afterSeconds": 2.2,
+        "finishOn": "l",
+        "staggerM": 0.175
+      },
+      "carry": {
+        "side": "l",
+        "massKg": 6
+      },
+      "steps": 7
+    },
+    {
+      "op": "walk",
+      "drive": "overground",
+      "steps": 7,
+      "distance": 3.75,
+      "lead": "l",
+      "rhythm": {
+        "seed": 53,
+        "variation": 0.72,
+        "favor": "r",
+        "wristTravelM": 0.315
+      },
+      "rest": {
+        "beforeSeconds": 0.45,
+        "afterSeconds": 2.2,
+        "finishOn": "l",
+        "staggerM": 0.175
+      },
+      "carry": {
+        "side": "l",
+        "massKg": 6
+      }
+    },
+    {
+      "op": "glance",
+      "from": 95,
+      "arrive": 118,
+      "leave": 178,
+      "to": 208,
+      "target": [-1.7, 1.61, 5.08],
+      "attention": 0.94
+    },
+    {
+      "op": "gesture",
+      "kind": "wave",
+      "side": "r",
+      "from": 113,
+      "arrive": 139,
+      "leave": 173,
+      "to": 202,
+      "target": [-1.7, 1.61, 5.08],
+      "beats": 2,
+      "amplitude": 0.98
+    },
+    {
+      "op": "gait"
+    },
+    {
+      "op": "audit",
+      "trace": true
+    }
+  ]
+}

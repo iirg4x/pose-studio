@@ -1,0 +1,45 @@
+{
+  "create": {
+    "name": "Push and release",
+    "fps": 30,
+    "end": 84
+  },
+  "operations": [
+    {
+      "op": "rules",
+      "physics": {
+        "massKg": 75,
+        "substeps": 4
+      }
+    },
+    {
+      "op": "react",
+      "posture": "upright",
+      "stagger": -0.07
+    },
+    {
+      "op": "glance",
+      "from": 2,
+      "arrive": 20,
+      "leave": 50,
+      "to": 72,
+      "target": [-0.27, 1.32, 0.69],
+      "attention": 0.82
+    },
+    {
+      "op": "press",
+      "side": "r",
+      "target": [-0.27, 1.32, 0.69],
+      "from": 9,
+      "arrive": 34,
+      "leave": 48,
+      "to": 73,
+      "travelM": 0.016,
+      "forceN": 12
+    },
+    {
+      "op": "audit",
+      "trace": true
+    }
+  ]
+}

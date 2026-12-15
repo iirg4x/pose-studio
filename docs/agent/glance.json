@@ -1,0 +1,45 @@
+{
+  "create": {
+    "name": "Passing glance",
+    "fps": 30,
+    "end": 216
+  },
+  "operations": [
+    {
+      "op": "rules",
+      "physics": {
+        "massKg": 75
+      }
+    },
+    {
+      "op": "walk",
+      "drive": "overground",
+      "steps": "auto",
+      "distance": 7.2,
+      "lead": "r",
+      "stanceWidth": 0.142,
+      "rhythm": {
+        "seed": 87,
+        "variation": 0.79,
+        "favor": "l",
+        "pace": [1, 1.04, 1.1, 1.09, 1.02, 0.91, 0.88, 0.93, 1.08, 1.06, 1.01, 0.96]
+      }
+    },
+    {
+      "op": "glance",
+      "from": 68,
+      "arrive": 82,
+      "leave": 105,
+      "to": 123,
+      "target": [-2.7, 1.39, 5.38],
+      "attention": 0.89
+    },
+    {
+      "op": "gait"
+    },
+    {
+      "op": "audit",
+      "trace": true
+    }
+  ]
+}
