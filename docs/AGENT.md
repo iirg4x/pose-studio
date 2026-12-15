@@ -2,9 +2,9 @@
 
 Use Node 22 in the repository root after `npm ci`. These commands use the editor's actual project codecs, skeletons, curve evaluator and pose solvers. Use `.pose` for an Animate library and `.poserig` for a position-based custom skeleton. No browser, API key, server or GPU is needed for file jobs. Normal editor sessions have no agent interface.
 
-For full-body work, see [motion authoring and physical checks](MECHANICS.md). It covers walk and jump generation, plant repair, external loads, joint moments, contact forces, collision checks, normal-speed previews and verified GLB/FBX export. The quick preview uses a private Chromium session. The optional presentation renderer uses Blender 5 and FFmpeg. Authoring and inspection run headlessly in Node.
+For full-body work, see [motion authoring and physical checks](MECHANICS.md). It covers walk and jump generation, plant repair, external loads, joint moments, contact forces, collision checks, normal-speed previews and verified GLB/FBX export. The quick preview uses a private Chromium session. The optional presentation renderer uses Blender 5 and FFmpeg. Authoring and inspection run headlessly in Node. Use [character playback checks](MECHANICS.md#check-a-walk-on-a-bundled-character) to inspect or render a rolling walk on either example outfit with `--character male` or `--character female`.
 
-## Run a complete example
+## Repair a pose and reopen the project
 
 ```sh
 node scripts/pose-agent.mjs docs/agent/high-step.json --out high-step.pose
@@ -12,6 +12,21 @@ node scripts/pose-agent.mjs --in high-step.pose
 ```
 
 The [job](agent/high-step.json) creates a 24 fps body clip. It checks the starting pose, plants the support leg using IK, lifts the other ankle with Body follow, deliberately overbends two joints and copies the starting pose to the last frame. It then checks the peak, fixes the clip, reads the corrected bones and validates all 25 display frames. The peak has two overbends and a lateral knee violation. The rechecked clip should report `ok: true`, `bonesChecked: 89`, `framesChecked: 25` and `failures: []`. Open the file with **File → Open project** in Pose Studio. The second command reopens and checks the actual saved bytes.
+
+This example exercises key editing and joint correction. It leaves the body off balance during single support. Run `node scripts/pose-agent.mjs --in high-step.pose --audit` to reproduce the physical failure. A successful pose check alone cannot tell you if a body can carry out the movement.
+
+## Repair a physical motion and export it
+
+Use the [plant and reach example](agent/repair.json) to see contact faults, a support correction and another physical check in one job. Inspect the two `audit` results around `stabilize`. Check the saved bytes before baking. Each export reopens its own result and verifies every sample.
+
+```sh
+node scripts/pose-agent.mjs docs/agent/repair.json --out planted.pose
+node scripts/pose-agent.mjs --in planted.pose --audit
+node scripts/pose-export.mjs --in planted.pose --out planted.glb --require-forces
+node scripts/pose-export.mjs --in planted.pose --out planted.fbx --require-forces
+```
+
+Use fresh paths. Stop if a command fails and inspect the JSON. The GLB contains the body mesh. The FBX contains skeleton motion.
 
 ## Work with existing files
 

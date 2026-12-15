@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { reviewActor, type FittedReview } from './reviewActor';
 import { decodeProject } from '../../shared/project-codec.mjs';
 import { validateLibrary } from '../core/library';
 import { installPoseResolvers } from '../scene/poseResolvers';
@@ -17,6 +18,7 @@ import { propPlacement } from './payloadBox';
 
 type View = 'front' | 'side' | 'profile' | 'threeQuarter' | 'rear' | 'overhead';
 interface Options extends ReviewTiming {
+  character?: FittedReview;
   clip?: string;
   focus?: 'body' | 'feet' | 'upper' | 'press';
   views: View[];
@@ -59,12 +61,16 @@ export async function setup(options: Options) {
   const focus = options.focus ?? 'body';
   const periodic = !!p.loop?.enabled && p.loop.start === 0 && p.loop.end === p.end && p.end >= 2;
   const { frames, extended } = reviewTimeline(options, p.end, p.fps, periodic);
-  const { scene: character } = await fullSkinLoader().loadAsync('/manny.glb');
-  installPoseResolvers(character);
-  const rig = new MannyRig(character),
+  const fitted = options.character
+    ? reviewActor(await fullSkinLoader().loadAsync('/fitted.glb'), options.character, p.end, p.fps)
+    : undefined;
+  const { scene: author } = await fullSkinLoader().loadAsync('/manny.glb');
+  installPoseResolvers(author);
+  const character = fitted?.scene ?? author;
+  const rig = new MannyRig(author),
     sampler = new PoseSampler(rig);
   const cfg = physicalSettings(sampler, clip, p.physicalModel ?? {});
-  if (extended) {
+  if (extended && !fitted) {
     const result = validateMotion(sampler, clip);
     if (!result.ok || !result.physics?.loopTravel || !result.physics.coverage.complete)
       throw Error(
@@ -75,7 +81,7 @@ export async function setup(options: Options) {
   const pad = focus === 'press' ? pads[0] : undefined;
   if (focus === 'press' && pads.length !== 1)
     throw Error('Select a clip with a single spring panel for a press close-up.');
-  const shoes = focus === 'feet' ? sampleShoes(sampler, clip, cfg) : undefined;
+  const shoes = focus === 'feet' && !fitted ? sampleShoes(sampler, clip, cfg) : undefined;
   const props = await Promise.all(
     sceneProps(p).map(async ({ id, asset, model, fixed }) => {
       const { scene: group } = await fullSkinLoader().parseAsync(model.bytes.slice().buffer, '');
@@ -99,7 +105,10 @@ export async function setup(options: Options) {
       return { id, group, corners, fixed, placement: propPlacement(asset) };
     }),
   );
+  const position = (slot: 'root' | 'pelvis') =>
+    fitted ? fitted.position(slot) : rig.position(slot);
   const poseFrame = (f: number) => {
+    if (fitted) return fitted.seek(f);
     const values = sampler.solve(clip, f);
     for (const prop of props) {
       const node = prop.group;
@@ -111,15 +120,16 @@ export async function setup(options: Options) {
   };
   const observer = new Observer(sampler, clip, cfg);
   const gridStep = cfg.substeps;
-  const rows = overlay
-    ? Array.from({ length: p.end * gridStep + 1 }, (_, i) => observer.read(i / gridStep, false))
-    : [];
+  const rows =
+    overlay && !fitted
+      ? Array.from({ length: p.end * gridStep + 1 }, (_, i) => observer.read(i / gridStep, false))
+      : [];
   const displacement = new T.Vector3();
   if (extended) {
-    sampler.solve(clip, 0);
-    const origin = rig.position('root');
-    sampler.solve(clip, p.end);
-    displacement.copy(rig.position('root')).sub(origin);
+    poseFrame(0);
+    const origin = position('root');
+    poseFrame(p.end);
+    displacement.copy(position('root')).sub(origin);
   }
   // Keep lateral weight transfer visible when following a bend. The
   // overhead camera stays in world space for contact inspection.
@@ -133,9 +143,9 @@ export async function setup(options: Options) {
             roots.push(rows[f * gridStep].root);
             return rows[f * gridStep].pelvis;
           }
-          sampler.solve(clip, f);
-          roots.push(rig.position('root'));
-          return rig.position('pelvis');
+          poseFrame(f);
+          roots.push(position('root'));
+          return position('pelvis');
         })
       : [];
   const axis = route.length ? route[p.end].clone().sub(route[0]).setY(0) : new T.Vector3();
@@ -200,7 +210,7 @@ export async function setup(options: Options) {
       for (const proj of projections) {
         const v = proj.view === 'overhead' ? world : moving;
         proj.point(v);
-        if (name === 'head') proj.point(v.clone().setY(v.y + 0.19));
+        if (!fitted && name === 'head') proj.point(v.clone().setY(v.y + 0.19));
         if (name === 'foot_l' || name === 'foot_r') proj.point(v.clone().setY(cfg.floorY));
       }
     };
@@ -213,7 +223,8 @@ export async function setup(options: Options) {
         if (fixed && options.track) continue;
         for (const c of corners) include(c.clone().applyMatrix4(group.matrixWorld));
       }
-    for (const [name, bone] of rig.bones) {
+    fitted?.bounds(focus, include);
+    for (const [name, bone] of fitted?.bones ?? rig.bones) {
       if (
         name === 'root' ||
         name.startsWith('ik_') ||
@@ -249,6 +260,13 @@ export async function setup(options: Options) {
       o.frustumCulled = false;
       o.castShadow = true;
       o.receiveShadow = true;
+      if (fitted) {
+        for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
+          if (mat instanceof T.MeshPhysicalMaterial) mat.specularIntensity = 0.36;
+          if (mat instanceof T.MeshStandardMaterial) mat.roughness = 0.62;
+        }
+        return;
+      }
       const m = new T.MeshStandardMaterial({ color: 0xc3ced9, metalness: 0.14, roughness: 0.56 });
       o.material = m;
     }
@@ -276,6 +294,14 @@ export async function setup(options: Options) {
   const rim = new T.DirectionalLight(0x9edcfe, 3.4);
   rim.position.set(2, 2, -4);
   scene.add(hemi, key, key.target, rim);
+  if (fitted) {
+    const fill = new T.DirectionalLight(0xfaeede, 2.3);
+    fill.position.set(1.3, 1.1, 3.6);
+    const edge = new T.DirectionalLight(0xb1d9ff, 3.4);
+    edge.position.set(1.3, 2.6, -2.7);
+    hemi.intensity = 3.5;
+    scene.add(fill, edge);
+  }
   const stageCenter = worldBounds.getCenter(new T.Vector3());
   const extent = Math.max(20, Math.ceil(worldBounds.getSize(new T.Vector3()).length() + 8));
   const plane = new T.Mesh(
@@ -319,6 +345,7 @@ export async function setup(options: Options) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
+  if (fitted) renderer.toneMappingExposure = 2.15;
   const w = sheet ? width : Math.floor(width / views.length),
     h = height;
   renderer.setSize(w, h, false);
@@ -357,7 +384,8 @@ export async function setup(options: Options) {
     poseFrame(f);
     const index = Math.round(f * gridStep);
     const onGrid = Math.abs(f * gridStep - index) < 1e-7;
-    const row = overlay ? (onGrid ? rows[index] : observer.read(f, false)) : undefined;
+    const marks = overlay && fitted ? fitted.contactMarks(cfg.floorY) : [];
+    const row = overlay && !fitted ? (onGrid ? rows[index] : observer.read(f, false)) : undefined;
     const response =
       row && onGrid
         ? demand(
@@ -416,6 +444,7 @@ export async function setup(options: Options) {
         context.lineWidth = 1;
         context.stroke();
       };
+      for (const mark of marks) dot(mark.point, mark.side === 'l' ? '#78cfff' : '#ffa775', 2.5);
       if (row) {
         if (view === 'overhead') {
           context.save();
@@ -531,7 +560,8 @@ export async function setup(options: Options) {
       height: out.height,
       camera: axis.lengthSq() && views.some((v) => v !== 'overhead') ? 'tracking' : 'fixed',
       viewCameras: views.map((v) => (axis.lengthSq() && v !== 'overhead' ? 'tracking' : 'fixed')),
-      rig: 'Manny authoring skeleton',
+      rig: options.character?.id ?? 'Manny authoring skeleton',
+      ...(fitted && overlay ? { overlay: 'bootSurface' } : {}),
       externalAssets: false,
       ...(props.length ? { props: props.map((q) => q.id) } : {}),
     },

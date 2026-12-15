@@ -24,7 +24,10 @@ r.image_settings.color_depth = "8"
 r.image_settings.color_mode = "RGB"
 r.image_settings.compression = 12
 r.film_transparent = False
-r.use_persistent_data = True
+# Rebuild the render data for the modular outfits. Reusing a GPU
+# scene across hundreds of deformations can lose the shared material
+# for a run of frames while all transforms continue to load normally.
+r.use_persistent_data = not any(job.get("characters", []))
 r.use_file_extension = True
 r.use_compositing = False
 sc.view_settings.view_transform = "AgX"
@@ -119,6 +122,9 @@ def axis(x=0, y=0, z=0):
 # Parent only the imported scene roots. Their animated local root tracks
 # stay intact when the camera axes change for the replay.
 actors = []
+paths = {}
+slots = {}
+crowns = {}
 late_panels = []
 for i, floor in enumerate(job["floors"]):
     before = set(sc.objects)
@@ -128,24 +134,60 @@ for i, floor in enumerate(job["floors"]):
     hide_panel = (job.get("event") or {}).get("hidePanel", [False] * len(job["floors"]))[i]
     stage = new_obj("Placement", None)
     rig = None
+    character = job.get("characters", [None] * len(job["floors"]))[i]
+    transform = None
     for o in sc.objects:
         if o in before or o == stage:
             continue
         if not o.parent:
             o.parent = stage
+        if character and o.name.split(".")[0] == "PoseRoot":
+            transform = o
         if o.type == "ARMATURE":
             rig = o
         if hide_panel and o.type == "MESH" and o.name.startswith(("PressPanel", "PressCap")):
             late_panels.append(o)
-        if o.type == "MESH" and len(o.data.vertices) < 2000 and not o.name.startswith(("CarryCase", "StepBeam", "PressPanel", "PressCap")):
+        if not character and o.type == "MESH" and len(o.data.vertices) < 2000 and not o.name.startswith(("CarryCase", "StepBeam", "PressPanel", "PressCap")):
             o.hide_render = True
-    if not rig or len(rig.pose.bones) != 89:
+    if not rig or len(rig.pose.bones) != (character["bones"] if character else 89):
         raise RuntimeError("Unexpected body skeleton")
+    if character:
+        if not transform:
+            raise RuntimeError("Missing character travel")
+        paths[rig] = transform
+        head = next((o for o in sc.objects if o not in before and o.type == "MESH" and o.name.startswith("01 Head")), None)
+        if not head:
+            raise RuntimeError("Cannot frame the head of the selected character")
+        crowns[rig] = head
+        slots[rig] = {v: k for k, v in character["mapping"].items()}
+        if any(name not in rig.pose.bones for name in slots[rig]):
+            raise RuntimeError("Imported character joints do not match the verified GLB")
     actors.append((stage, rig, floor))
+
+
+def path_point(rig):
+    if rig in paths:
+        return paths[rig].matrix_world.translation.copy()
+    return rig.matrix_world @ rig.pose.bones["root"].head
+
+
+def slot(rig, bone):
+    return slots[rig].get(bone.name) if rig in slots else bone.name
+
+
+pelves = {rig: next(b for b in rig.pose.bones if slot(rig, b) == "pelvis") for _, rig, _ in actors}
 pair = len(actors) > 1
 sc.frame_start = 0
 sc.frame_end = job["count"] - 1
 sc.frame_set(0)
+# Measure the character head above its pivot. On these rigs the pivot
+# is near the neck and a fixed mannequin margin clips the crown.
+head_room = 0.215
+for rig, head in crowns.items():
+    evaluated = head.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    highest = max((evaluated.matrix_world @ Vector(v)).z for v in evaluated.bound_box)
+    joint = next(b for b in rig.pose.bones if slot(rig, b) == "head")
+    head_room = max(head_room, highest - (rig.matrix_world @ joint.head).z + 0.02)
 front, right = Vector((0, -1, 0)), Vector((1, 0, 0))
 center = Vector((0, 0, 0))
 # Soft-edged studio cyclorama on a continuous ground plane.
@@ -232,6 +274,17 @@ light(
 )
 light("Ceiling", axis(0, -0.2, 4.8), 210, 3.4, (0.9, 0.94, 1), axis(), 1.2)
 light("Sweep", axis(0, -2.05, 3.4), 72, 3.8, (0.51, 0.72, 1), axis(0, -4.9, 1.2), 1.25)
+if crowns:
+    # The embedded colour atlas has a black specular channel. Broad
+    # fill and a low soft strip keep the shoe silhouettes legible.
+    light("Face fill", axis(-1.2, 2.9, 1.8), 235, 2.5, (0.91, 0.94, 1), axis(0, 0, 1), 2.8)
+    for mat in {m for o in sc.objects if o.type == "MESH" and o.name.startswith(("01 Head", "04 Feet")) for m in o.data.materials}:
+        if not mat or not mat.use_nodes:
+            continue
+        for node in mat.node_tree.nodes:
+            if node.type == "BSDF_PRINCIPLED":
+                node.inputs["Specular IOR Level"].default_value = 0.24
+                node.inputs["Roughness"].default_value = 0.64
 light_origins = [(o, o.location.copy()) for o in sc.objects if o.type == "LIGHT"]
 cam = new_obj("Review", bpy.data.cameras.new("Long lens"))
 sc.camera = cam
@@ -288,7 +341,7 @@ def include_detail(bounds, p, name):
     # entire passage once so head bob and foot clearance remain visible.
     radius = 0.07
     if name.startswith(("foot_", "ball_")):
-        radius = 0.12
+        radius = 0.16 if crowns else 0.12
     elif name == "head":
         radius = 0.15
     lo, hi = bounds
@@ -296,7 +349,7 @@ def include_detail(bounds, p, name):
         lo[k] = min(lo[k], p[k] - radius)
         hi[k] = max(hi[k], p[k] + radius)
     if name == "head":
-        hi.z = max(hi.z, p.z + 0.19)
+        hi.z = max(hi.z, p.z + (head_room if crowns else 0.19))
 
 
 def detail_camera(regions, bases, offsets):
@@ -341,9 +394,9 @@ for shot, view in enumerate(job["angles"]):
     regions = []
     track = (close_up or job.get("track", False)) and not overview
     frames = range(job["count"])
-    # The source GLB holds the denser replay clock. The normal-speed
-    # pass takes alternate samples. Both include the same final pose.
-    display = frames[::job.get("stride", 1)] if shot == 0 else frames
+    # Both real-time cameras take the same samples. Half speed uses
+    # every key of the denser GLB. Include the same final pose.
+    display = frames if shot > 0 and job.get("replay") else frames[::job.get("stride", 1)]
     event = job.get("event")
     starting = event and event["kind"] == "start"
     if starting and (pair or shot > 0):
@@ -379,9 +432,9 @@ for shot, view in enumerate(job["angles"]):
         if repeating:
             placements[stage] = stage.location.copy()
             sc.frame_set(0)
-            initial = rig.matrix_world @ rig.pose.bones["root"].head
+            initial = path_point(rig)
             sc.frame_set(period)
-            advances[stage] = rig.matrix_world @ rig.pose.bones["root"].head - initial
+            advances[stage] = path_point(rig) - initial
         lo, hi = Vector((1e6, 1e6, 1e6)), Vector((-1e6, -1e6, -1e6))
         for f in frames:
             seek(f)
@@ -391,19 +444,20 @@ for shot, view in enumerate(job["angles"]):
             if panel and f in display:
                 include_detail(regions[-1][-1], cap.matrix_world.translation, "PressCap")
             if track:
-                body = root @ rig.pose.bones["root" if pair else "pelvis"].head
+                body = path_point(rig) if pair else root @ pelves[rig].head
                 body.z = 0
                 path.append(body)
                 if not ground_paths:
-                    base = root @ rig.pose.bones["root"].head
+                    base = path_point(rig)
                     base.z = 0
                     root_path.append(base)
             for b in rig.pose.bones:
-                if b.name == "root" or b.name.startswith("ik_"):
+                name = slot(rig, b)
+                if not name or name == "root" or name.startswith("ik_"):
                     continue
                 p = root @ b.head
-                if close_up and in_detail(b.name, detail):
-                    include_detail(regions[-1][-1], p, b.name)
+                if close_up and in_detail(name, detail):
+                    include_detail(regions[-1][-1], p, name)
                 for k in range(3):
                     lo[k] = min(lo[k], p[k])
                     hi[k] = max(hi[k], p[k])
@@ -413,7 +467,7 @@ for shot, view in enumerate(job["angles"]):
         if track:
             ground_paths.append(path)
         lateral = max(lateral, hi.x - lo.x + 0.24)
-        top = max(top, hi.z + 0.215)
+        top = max(top, hi.z + head_room)
         depth = max(depth, hi.y - lo.y)
     # Keep the frame large enough at the near end of a path in perspective.
     span = max(top * 1.21, (2 if pair else 1) * lateral * 1.1 * height / width)
@@ -530,11 +584,12 @@ for shot, view in enumerate(job["angles"]):
                         raise RuntimeError("Button outside replay on frame " + str(f))
             for lane_index, (_, rig, _) in enumerate(actors):
                 for bone in rig.pose.bones:
-                    if not in_detail(bone.name, detail):
+                    name = slot(rig, bone)
+                    if not name or not in_detail(name, detail):
                         continue
                     p = rig.matrix_world @ bone.head
-                    if bone.name == "head":
-                        p.z += 0.15
+                    if name == "head":
+                        p.z += head_room - 0.02 if rig in crowns else 0.15
                     point = world_to_camera_view(sc, cam, p)
                     inside = 0.015 < point.x < 0.985 and 0.01 < point.y < 0.99
                     if pair and (close_up or starting):

@@ -1,0 +1,69 @@
+{
+  "create": {
+    "name": "An easy start",
+    "fps": 30,
+    "end": 189
+  },
+  "operations": [
+    {
+      "op": "rules",
+      "physics": {
+        "substeps": 4
+      }
+    },
+    {
+      "op": "planWalk",
+      "cycle": false,
+      "steps": 8,
+      "lead": "r",
+      "distance": 4.57,
+      "rhythm": {
+        "seed": 137,
+        "transfer": 1,
+        "stanceFit": 1,
+        "footRoll": 1,
+        "trunkFollow": 1,
+        "footPlacement": 1,
+        "wristTravelM": 0.415,
+        "startFromRest": 1,
+        "favor": "l"
+      },
+      "rest": {
+        "beforeSeconds": 0.5,
+        "afterSeconds": 0.633,
+        "staggerM": 0.11
+      }
+    },
+    {
+      "op": "walk",
+      "cycle": false,
+      "steps": 8,
+      "lead": "r",
+      "distance": 4.57,
+      "rhythm": {
+        "seed": 137,
+        "transfer": 1,
+        "stanceFit": 1,
+        "footRoll": 1,
+        "trunkFollow": 1,
+        "footPlacement": 1,
+        "wristTravelM": 0.415,
+        "startFromRest": 1,
+        "favor": "l"
+      },
+      "rest": {
+        "beforeSeconds": 0.5,
+        "afterSeconds": 0.633,
+        "staggerM": 0.11
+      },
+      "drive": "overground"
+    },
+    {
+      "op": "gait"
+    },
+    {
+      "op": "audit",
+      "trace": true
+    }
+  ]
+}

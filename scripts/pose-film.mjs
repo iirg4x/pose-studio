@@ -15,7 +15,8 @@ const usage = `node scripts/pose-film.mjs --in source.pose --out movie.mp4 [--cl
   [--view threeQuarter] [--compare second.pose [--compare-clip ID]] [--replay side | --second side] [--detail feet|upper|body|start|press]
   [--track] [--repeat 3] [--size 1600x900] [--labels Original,Refined]
   [--substeps 2] [--samples 24] [--require-forces] [--progress]
-Renders a checked Manny animation in a private background Blender process.
+Renders a checked animation in a private background Blender process.
+Use --character male|female for a rolling walk on a bundled example. Forces describe the authoring body.
 A replay samples twice as many intervals on a second camera at half speed.
 Use --detail start for the full take followed by the opening two steps.
 A matched start comparison isolates the opening at both speeds.
@@ -98,6 +99,7 @@ async function main() {
       in: { type: 'string' },
       out: { type: 'string' },
       clip: { type: 'string' },
+      character: { type: 'string' },
       compare: { type: 'string' },
       'compare-clip': { type: 'string' },
       labels: { type: 'string' },
@@ -183,6 +185,9 @@ async function main() {
     envFile: false,
     logLevel: 'silent',
   });
+  const actor = await module.characterInput(v.character, (name) =>
+    readFile(join(root, 'public/assets', name)),
+  );
   const model = new Uint8Array(await readFile(join(root, 'public/assets/manny.glb')));
   const takes = [];
   for (const [i, input] of inputs.entries()) {
@@ -193,7 +198,8 @@ async function main() {
       i ? v['compare-clip'] : v.clip,
       n,
       !!v['require-forces'],
-      v.replay ? 'replay' : undefined,
+      v.replay ? 'replay' : actor ? 'film' : undefined,
+      actor,
     );
     if (!report.ok) {
       process.exitCode = 1;
@@ -209,7 +215,7 @@ async function main() {
   if (repeat > 1 && takes.some((t) => !t.report.loopTravel))
     throw Error('Use --repeat with a checked full-length loop.');
   const { rateHz, samples: sampleCount } = takes[0].report;
-  const stride = v.replay ? 2 : 1;
+  const stride = v.replay ? 2 : (takes[0].report.displayStride ?? 1);
   const fps = rateHz / stride;
   const sourceCount = (sampleCount - 1) * repeat + 1;
   let count = (sourceCount - 1) / stride + 1;
@@ -250,7 +256,7 @@ async function main() {
     };
   }
   const shotFrames = next
-    ? [count, event ? event.toSample - event.fromSample + 1 : sourceCount]
+    ? [count, event ? event.toSample - event.fromSample + 1 : v.replay ? sourceCount : count]
     : [count];
   const encoder = ffmpeg(),
     renderer = blender();
@@ -273,6 +279,7 @@ async function main() {
       track: !!v.track,
       replay: !!v.replay,
       floors: takes.map((t) => t.report.floorY ?? 0),
+      characters: takes.map((t) => t.report.character),
     };
     await writeFile(join(temp, 'stage.json'), JSON.stringify(settings), { flag: 'wx' });
     const total = shotFrames.reduce((a, b) => a + b, 0);
@@ -332,7 +339,7 @@ async function main() {
       );
     };
     if (v.compare) {
-      const mass = takes.map((t) => t.report.massKg);
+      const mass = takes.map((t) => (t.report.character ? undefined : t.report.massKg));
       for (let i = 0; i < 2; i++)
         label(
           labels?.[i] ??
@@ -391,7 +398,7 @@ async function main() {
       { cwd: fontDir },
     );
     status('verify', { expected });
-    const frames = verifyVideo(encoder, candidate, expected);
+    const frames = verifyVideo(encoder, candidate, expected, !!actor);
     await copyFile(candidate, output, constants.COPYFILE_EXCL);
     console.log(
       JSON.stringify({
@@ -403,6 +410,7 @@ async function main() {
         repeat,
         frameRate: fps,
         frames,
+        ...(actor ? { characterFramesChecked: frames } : {}),
         shotFrames,
         ...(v.replay ? { replay: { detail, speed: 0.5, sourceHz: rateHz, event } } : {}),
         width,
@@ -410,6 +418,7 @@ async function main() {
         clips: takes.map((t) => ({
           id: t.report.clipId,
           verification: t.report.verification,
+          character: t.report.character,
           forces: t.report.forces,
           props: t.report.props,
           warnings: t.report.warnings,

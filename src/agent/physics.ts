@@ -104,7 +104,7 @@ export function jointName(name: string) {
 
 /** Separate rotation around the long axis from the direction of the bone.
  * Canonicalize the quaternion so q and -q produce identical results. */
-function decompose(rotation: Quaternion, axis: Vector3) {
+export function decompose(rotation: Quaternion, axis: Vector3) {
   const q = rotation.clone().normalize();
   if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
   const scalar = q.x * axis.x + q.y * axis.y + q.z * axis.z;

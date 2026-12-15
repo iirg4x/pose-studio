@@ -2,12 +2,12 @@ import { spawn } from 'node:child_process';
 import { ffmpeg, verifyVideo } from './pose-ffmpeg.mjs';
 import { once } from 'node:events';
 import { constants, existsSync } from 'node:fs';
-import { copyFile, mkdtemp, rm, rmdir, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { build } from 'vite';
+import { build, runnerImport } from 'vite';
 import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -18,7 +18,8 @@ For MP4, --slow 2|3|4 samples fractional poses at the original frame rate.
 Use --around FRAME [--window SECONDS] to centre a replay on an exact event.
 Use --repeat N for 1 to 12 continuous laps of a verified translated loop.
 Uses the solved Manny body. The default fixed camera shows foot slip. --track follows net travel.\nOptional overlay marks contacts, COM and pressure. Use --views overhead,threeQuarter for turning routes.
-The mesh is the authoring mannequin. The generated carry case is included. Retargeted skins, scenery, other props and audio are omitted.
+Use --character male|female for a checked walk on an example outfit. Use --around boots, knee or hands for shoe clearance, knee acceleration or the closest hand to the lower outfit. With an outfit, the private overlay shows near-floor boot vertices.
+The default mesh is the authoring mannequin. The generated carry case is included. Retargeted skins, scenery, other props and audio are omitted.
 Requires Playwright Chromium. Video requires a local FFmpeg or POSE_FFMPEG path.`;
 
 async function encode(page, meta, path, executable) {
@@ -78,6 +79,7 @@ async function main() {
       in: { type: 'string' },
       out: { type: 'string' },
       clip: { type: 'string' },
+      character: { type: 'string' },
       frames: { type: 'string' },
       views: { type: 'string' },
       from: { type: 'string' },
@@ -113,7 +115,19 @@ async function main() {
     views.some((x) => !['front', 'side', 'profile', 'rear', 'threeQuarter', 'overhead'].includes(x))
   )
     throw Error('Choose distinct views from front, side, profile, rear, threeQuarter, overhead.');
-  const focus = v.focus ?? 'body';
+  const actorEvent =
+    v.around === 'boots'
+      ? 'bootClearance'
+      : v.around === 'knee'
+        ? 'kneeAcceleration'
+        : v.around === 'hands'
+          ? 'handClearance'
+          : undefined;
+  if (actorEvent && (!v.character || sheet))
+    throw Error('Use --around boots, knee or hands with --character and an MP4.');
+  if (v.character && v.focus === 'press')
+    throw Error('A button close-up needs the authoring body.');
+  const focus = v.focus ?? (v.around === 'hands' ? 'upper' : actorEvent ? 'feet' : 'body');
   if (!['body', 'feet', 'upper', 'press'].includes(focus))
     throw Error('Choose body, feet, press or upper with --focus.');
   const number = (k) => {
@@ -122,11 +136,45 @@ async function main() {
       throw Error('Use a number for --' + k + '.');
     return Number(v[k]);
   };
+  let fitted, bytes, report, peak;
+  if (v.character !== undefined) {
+    const { module } = await runnerImport('./src/agent/exportMotion.ts', {
+      root,
+      configFile: false,
+      envFile: false,
+      logLevel: 'silent',
+    });
+    const asset = await module.characterInput(v.character, (name) =>
+      readFile(join(root, 'public/assets', name)),
+    );
+    bytes = await readFile(input);
+    const baked = await module.exportMotion(
+      bytes,
+      await readFile(join(root, 'public/assets/manny.glb')),
+      'glb',
+      v.clip,
+      undefined,
+      true,
+      undefined,
+      asset,
+    );
+    report = baked.report;
+    if (!report.ok) {
+      process.exitCode = 1;
+      return console.log(JSON.stringify(report));
+    }
+    fitted = Buffer.from(baked.output);
+    if (actorEvent) {
+      peak = report.character.peaks[actorEvent];
+      if (!peak) throw Error('No such character event. Choose a frame with --around.');
+    }
+  }
   const settings = {
+    character: report?.character,
     focus,
     repeat: number('repeat'),
     slow: number('slow'),
-    around: number('around'),
+    around: peak?.frame ?? number('around'),
     window: number('window'),
     clip: v.clip,
     views,
@@ -178,7 +226,12 @@ async function main() {
           body: '<!doctype html><meta charset="utf-8">',
         });
       if (url === origin + '/clip.pose')
-        return route.fulfill({ path: input, contentType: 'application/octet-stream' });
+        return route.fulfill({
+          ...(bytes ? { body: bytes } : { path: input }),
+          contentType: 'application/octet-stream',
+        });
+      if (fitted && url === origin + '/fitted.glb')
+        return route.fulfill({ body: fitted, contentType: 'model/gltf-binary' });
       if (url === origin + '/manny.glb')
         return route.fulfill({
           path: join(root, 'public/assets/manny.glb'),
@@ -192,6 +245,14 @@ async function main() {
       window.review = await window.PoseReview.setup(options);
       return window.review.meta;
     }, settings);
+    if (report) {
+      if (report.clipId !== meta.clipId || report.fps !== meta.fps || meta.rig !== v.character)
+        throw Error('The preview does not match the checked character.');
+      meta.character = report.character;
+      meta.verification = report.verification;
+      meta.forces = report.forces;
+      if (peak) meta.event = { kind: v.around, ...peak };
+    }
     if (sheet) {
       const png = await page.evaluate(() => window.review.step(0));
       await writeFile(output, Buffer.from(png, 'base64'), { flag: 'wx' });
@@ -199,7 +260,8 @@ async function main() {
       temp = await mkdtemp(join(tmpdir(), 'pose-review-'));
       candidate = join(temp, 'preview.mp4');
       await encode(page, meta, candidate, executable);
-      meta.decodedFrames = verifyVideo(executable, candidate, meta.frames.length);
+      meta.decodedFrames = verifyVideo(executable, candidate, meta.frames.length, !!fitted);
+      if (fitted) meta.characterFramesChecked = meta.decodedFrames;
       await copyFile(candidate, output, constants.COPYFILE_EXCL);
     }
     console.log(JSON.stringify({ ok: true, ...meta, saved: output }));

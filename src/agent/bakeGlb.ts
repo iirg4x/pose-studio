@@ -7,6 +7,8 @@ import { readGlb } from '../core/fbx/gltf';
 import { parseBody } from './headless';
 import type { Clip, PoseSampler } from './poseSampler';
 import type { Compare } from './exportMotion';
+import type { ActorMotion } from './actorMotion';
+import type { ActorAudit } from './actorAudit';
 
 /** Append new motion to a private copy of the original GLB. Preserve all skin
  * influences, primitives, embedded textures and inverse bind matrices verbatim. */
@@ -16,6 +18,7 @@ export async function bakeGlb(
   model: Uint8Array,
   substeps: number,
   compare: Compare,
+  actor?: { motion: ActorMotion; audit: ActorAudit },
 ) {
   const { json, buffers } = readGlb(model);
   const { fps, end, name } = clip.project,
@@ -25,7 +28,7 @@ export async function bakeGlb(
     accessors = json.accessors!,
     views = json.bufferViews!;
   if (buffers.length !== 1 || json.buffers?.length !== 1 || json.buffers[0].uri)
-    throw Error('Expected a self-contained Manny GLB.');
+    throw Error('Expected a self-contained character GLB.');
   const chunks = [buffers[0]];
   let length = chunks[0].byteLength;
   const add = (values: Float32Array, size: 1 | 3 | 4) => {
@@ -50,37 +53,51 @@ export async function bakeGlb(
     1,
   );
   const anim: NonNullable<typeof json.animations>[number] = { name, channels: [], samplers: [] };
-  const tracks = Array.from(sampler.rig.bones, ([id, bone]) => {
-    const node = nodes.findIndex((n) => n.name === id);
-    if (node < 0 || nodes[node].matrix) throw Error('Missing TRS bone in the authoring GLB: ' + id);
+  const track = (node: number, bone: Object3D) => {
+    if (!nodes[node] || nodes[node].matrix)
+      throw Error('Missing TRS node in the character GLB: ' + bone.name);
     return {
       node,
-      bone: bone as Object3D,
+      bone,
       p: new Float32Array(count * 3),
       q: new Float32Array(count * 4),
       s: new Float32Array(count * 3),
     };
-  });
-  const props = sceneProps(clip.project).map(({ id, name, asset, append }) => {
+  };
+  const body = actor?.motion.body;
+  const tracks = Array.from(body?.target.bones ?? sampler.rig.bones, ([id, bone]) =>
+    track(body ? body.boneNodes.get(id)! : nodes.findIndex((n) => n.name === id), bone),
+  );
+  if (body) {
+    // Keep one outfit. Leave original geometries, texture bytes,
+    // skin weights and inverse bind matrices intact.
+    for (const i of body.hidden) {
+      delete nodes[i].mesh;
+      delete nodes[i].skin;
+    }
+    const stage = json.scenes?.[json.scene ?? 0];
+    if (!stage?.nodes) throw Error('Missing character scene.');
+    const node = nodes.push({ name: 'PoseRoot', children: stage.nodes }) - 1;
+    stage.nodes = [node];
+    tracks.push(track(node, body.target.root));
+  }
+  const props = (body ? [] : sceneProps(clip.project)).map(({ id, name, asset, append }) => {
     const { node, length: next } = append(json, chunks, length, name);
     length = next;
     const object = new Object3D();
-    tracks.push({
-      node,
-      bone: object,
-      p: new Float32Array(count * 3),
-      q: new Float32Array(count * 4),
-      s: new Float32Array(count * 3),
-    });
+    tracks.push(track(node, object));
     return { id, name, object, placement: propPlacement(asset) };
   });
   const q = new Quaternion();
   for (let i = 0; i < count; i++) {
-    const values = sampler.solve(clip, i / substeps);
-    for (const { object, id, placement } of props)
-      matrix(values[id])
-        .multiply(placement)
-        .decompose(object.position, object.quaternion, object.scale);
+    if (actor) actor.motion.display(i);
+    else {
+      const values = sampler.solve(clip, i / substeps);
+      for (const { object, id, placement } of props)
+        matrix(values[id])
+          .multiply(placement)
+          .decompose(object.position, object.quaternion, object.scale);
+    }
     for (const track of tracks) {
       const bone = track.bone;
       bone.position.toArray(track.p, 3 * i);
@@ -117,9 +134,10 @@ export async function bakeGlb(
     throw Error('Incorrect duration or missing channels after GLB import.');
   const targets = new Map<string, Object3D>();
   scene.traverse((o) => {
-    if (o instanceof Bone) targets.set(o.name, o);
+    if (o instanceof Bone || (body && o.name === 'PoseRoot')) targets.set(o.name, o);
     for (const { id, name } of props) if (o.name === name) targets.set(id, o);
   });
+  actor?.audit.attach(scene);
   const mixer = new AnimationMixer(scene);
   const playing = mixer.clipAction(action).setLoop(LoopOnce, 1);
   playing.clampWhenFinished = true;
@@ -129,6 +147,14 @@ export async function bakeGlb(
       mixer.setTime(i / rate);
       scene.updateMatrixWorld(true);
       compare(i, (id) => targets.get(id)?.matrixWorld);
+      if (actor) {
+        actor.audit.observe(i);
+        if (i + 1 < count) {
+          mixer.setTime((i + 0.5) / rate);
+          scene.updateMatrixWorld(true);
+          actor.audit.observe(i + 0.5);
+        }
+      }
     }
   } finally {
     mixer.stopAllAction();
