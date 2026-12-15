@@ -18,6 +18,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MannyRig, poseRig } from './rig';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+import { actionView } from './actionFraming';
 import { maskedGeometry } from './meshMask';
 import { setMainProp } from './props';
 import {
@@ -41,6 +42,7 @@ import type { StudioStore } from '../core/store';
 import { ExportScene } from './studio/export';
 
 export class StudioScene extends ExportScene {
+  private framedAction = '';
   analysisRig() {
     if (!this.mannySource || this.disposed) throw Error('Manny is not ready.');
     return new MannyRig(cloneSkeleton(this.mannySource) as T.Group);
@@ -422,10 +424,14 @@ export class StudioScene extends ExportScene {
         this.overlays.add(marker);
         this.markers.set(id, marker);
       }
-    if (this.lastLayer !== project.editing) {
+    const state = this.store.state;
+    const view = actionView(state.project);
+    const action = view ? view + ':' + state.workspace?.activeId : '';
+    if (this.lastLayer !== project.editing || this.framedAction !== action) {
       this.lastLayer = project.editing;
+      this.framedAction = action;
       this.resetView();
-      this.fitOnApply = isAndroid;
+      this.fitOnApply = isAndroid && !view;
     }
     setMainProp(this.rifle, project.propPreset);
     setMainProp(this.worldRifle, project.propPreset);

@@ -156,6 +156,7 @@ export function swingSole(rig: MannyRig, shoes: Shoes, side: Side, goal: SoleGoa
   return shoe.points.map((p) => {
     const offset = p.offset.clone().applyQuaternion(p.toe ? toeQ : shoe.rest);
     if (p.toe) offset.applyQuaternion(hinge).add(toe);
+    if (p.blend) offset.lerp(p.blend.foot.clone().applyQuaternion(shoe.rest), p.blend.footWeight);
     return offset.applyQuaternion(tilt).add(ankle);
   });
 }
@@ -187,6 +188,8 @@ export function shoePose(rig: MannyRig, shoes: Shoes, side: Side, goal: SoleGoal
   for (const pt of shoe.points) {
     const offset = pt.offset.clone().applyQuaternion(pt.toe ? toeQ : shoe.rest);
     if (pt.toe) offset.applyQuaternion(hinge).add(toe);
+    if (pt.blend)
+      offset.lerp(pt.blend.foot.clone().applyQuaternion(shoe.rest), pt.blend.footWeight);
     bottom = Math.min(bottom, offset.applyQuaternion(tilt).y);
   }
   ankle.y = goal.mark.y + goal.lift + (goal.swingHeight ?? -bottom);

@@ -1,6 +1,9 @@
 import { Box3, Matrix4, Vector3 } from 'three';
 import { matrix, type ControlId, type Pose, type V3 } from '../core/model';
 import { springReaction, type PressSample } from './springReaction';
+import { inspectDoor, type DoorSample } from './doorContact';
+import { stairMisalignment } from './actionProps';
+import { surfaceAt } from './treads';
 import { obstacleAlignment } from './soleCrossing';
 import { groundBoxes, inspectSole, type PassageSample } from './shoePassages';
 import { bodyState, type BodyState } from './centroidal';
@@ -55,6 +58,7 @@ export interface Intersection {
 export interface Observation extends BodyState {
   crossings?: PassageSample[];
   presses?: PressSample[];
+  door?: DoorSample;
   footprints?: Record<Side, Box3>;
   obstacleProps?: { id: string; obstacle: string; errorMm: number }[];
   frame: number;
@@ -94,7 +98,12 @@ function capsules(at: (name: string) => Vector3) {
   return list;
 }
 
-function collisions(at: (name: string) => Vector3, settings: Settings, boxes: LoadBox[]) {
+function collisions(
+  at: (name: string) => Vector3,
+  settings: Settings,
+  boxes: LoadBox[],
+  doorClearance?: (a: Vector3, b: Vector3, radius: number, bone: string) => number,
+) {
   const list = capsules(at),
     hits: Intersection[] = [];
   const hit = (bone: string, other: string, depth: number) => {
@@ -102,10 +111,15 @@ function collisions(at: (name: string) => Vector3, settings: Settings, boxes: Lo
   };
   for (let i = 0; i < list.length; i++) {
     const a = list[i];
+    if (doorClearance) hit(a.id, 'obstacle:door', -doorClearance(a.a, a.b, a.radius, a.id));
     if (!a.id.startsWith('foot_'))
       hit(a.id, 'floor', settings.floorY + a.radius - Math.min(a.a.y, a.b.y));
-    for (const o of settings.obstacles)
+    for (const o of settings.obstacles) {
+      // A foot capsule extends below a rolled sole. The per-tread convex
+      // shoe test evaluates the actual surface, including a lifted toe.
+      if (a.id.startsWith('foot_') && 'min' in o && settings.treads.includes(o)) continue;
       hit(a.id, 'obstacle:' + o.name, a.radius - obstacleDistance(a.a, a.b, o));
+    }
     if (!settings.selfCollision) continue;
     for (let j = i + 1; j < list.length; j++) {
       const b = list[j];
@@ -156,6 +170,7 @@ export class Observer {
   private references = new Map<Effector, Reference>();
   readonly shoes: Shoes;
   private readonly ground: ReturnType<typeof groundBoxes>;
+  private readonly door?: ReturnType<typeof inspectDoor>;
   constructor(
     private sampler: PoseSampler,
     private clip: Clip,
@@ -163,6 +178,7 @@ export class Observer {
   ) {
     this.shoes = sampleShoes(sampler, clip, settings);
     this.ground = groundBoxes(settings);
+    if (settings.door) this.door = inspectDoor(clip.project, settings.door, sampler.rig);
   }
 
   capture(
@@ -205,6 +221,8 @@ export class Observer {
         },
       ];
     });
+    const door = this.door?.(frame, transform, geometry);
+    if (door?.load) loads.push(door.load);
     const payloads = cfg.payloads.map((p) =>
       payloadPose(
         p,
@@ -233,16 +251,27 @@ export class Observer {
           return [{ id: o.prop, obstacle: o.name, errorMm: 1000 * obstacleAlignment(o, world) }];
         })
       : [];
+    if (geometry && cfg.staircase) {
+      const id = cfg.staircase.prop;
+      const world = transform(id).clone().multiply(propPlacement(this.clip.project.props![id]!));
+      obstacleProps.push({
+        id,
+        obstacle: 'stairs',
+        errorMm: stairMisalignment(cfg.staircase, cfg.floorY, world),
+      });
+    }
     const active = new Set<Effector>();
     const activeContacts = cfg.contacts?.filter((c) => c.from <= frame && c.to >= frame);
     for (const side of sides) {
       const support = supportBySide[side];
       const foot: Effector = ('foot_' + side) as Effector;
-      const shoe = measureShoe(rig, side, this.shoes[side], cfg.floorY);
-      clearances[side] = (shoe.min - cfg.floorY) * 1000;
+      const plant = activeContacts?.find((c) => c.effector === foot);
+      const level = cfg.staircase && plant?.target ? plant.target[1] : cfg.floorY;
+      const shoe = measureShoe(rig, side, this.shoes[side], level);
+      clearances[side] = (shoe.min - level) * 1000;
       if (footprints) {
         footprints[side].setFromPoints(shoe.points);
-        crossings.push(...inspectSole(shoe.points, side, this.ground, cfg.tolerances.overlapMm));
+        crossings.push(...inspectSole(shoe.points, side, this.ground, cfg));
       }
       for (const effector of [foot, ('hand_' + side) as Effector]) {
         const isFoot = effector === foot;
@@ -279,7 +308,7 @@ export class Observer {
             anchor.add(pivot);
           }
           if (!c?.target && reference) anchor.applyMatrix4(reference.clone().invert());
-          if (isFoot) anchor.y = cfg.floorY;
+          if (isFoot) anchor.y = level;
           ref = { start: frame, declaration: c, patch, anchor };
           if (patch === 'sole') {
             ref.heel = shoe.heel.clone().sub(actual);
@@ -320,21 +349,33 @@ export class Observer {
           gapMm <= cfg.tolerances.gapMm + 1e-5 &&
           clearances[side] <= cfg.tolerances.gapMm + 1e-5
         ) {
-          if (c?.offset) support.push(actual.clone().setY(cfg.floorY));
+          if (c?.offset) support.push(actual.clone().setY(level));
           else if (patch === 'heel' || patch === 'toe') {
             const near =
               this.shoes[side].contour && c?.patch === 'roll'
                 ? shoe.polygon
                 : shoe.polygon.filter((p) => Math.hypot(p.x - actual.x, p.z - actual.z) < 0.082);
             if (near.length) support.push(...near);
-            else support.push(actual.clone().setY(cfg.floorY));
+            else support.push(actual.clone().setY(level));
           } else support.push(...shoe.polygon);
+          if (cfg.staircase) {
+            // Never let an overhanging section carry weight in midair.
+            for (let k = support.length - 1; k >= 0; k--) {
+              const pt = support[k];
+              if (Math.abs(surfaceAt(cfg.treads, cfg.floorY, pt.x, pt.z) - pt.y) > 1e-6)
+                support.splice(k, 1);
+            }
+          }
         }
       }
     }
     for (const id of this.references.keys()) if (!active.has(id)) this.references.delete(id);
+    const levels = cfg.staircase
+      ? sides.flatMap((side) => (supportBySide[side].length ? [supportBySide[side][0].y] : []))
+      : [];
     return {
       ...body,
+      ...(levels.length ? { supportY: levels.reduce((a, b) => a + b, 0) / levels.length } : {}),
       frame,
       witnesses,
       supportBySide,
@@ -343,9 +384,10 @@ export class Observer {
       ...(boxes.length ? { boxes } : {}),
       ...(crossings.length ? { crossings } : {}),
       ...(presses.length ? { presses } : {}),
+      ...(door?.sample ? { door: door.sample } : {}),
       ...(footprints ? { footprints } : {}),
       ...(obstacleProps.length ? { obstacleProps } : {}),
-      intersections: geometry ? collisions(at, cfg, boxes) : [],
+      intersections: geometry ? collisions(at, cfg, boxes, door?.clearance) : [],
       root: at('root'),
       pelvis: at('pelvis'),
       feet: { l: at('foot_l'), r: at('foot_r') },

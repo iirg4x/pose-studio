@@ -1,6 +1,9 @@
 import { bendIds, bendRule } from '../core/bendRules';
 import { activeAnimationLayer } from '../core/layers';
 import { clone, sample, type ControlId } from '../core/model';
+import { repairStep } from './repairStep';
+import { repairLever } from './repairLever';
+import { doorIds } from './doorMotion';
 import { repairPress } from './repairPress';
 import { caseGrip } from './carry';
 import { caseProps } from './caseAsset';
@@ -124,6 +127,8 @@ export function fixMotion(sampler: PoseSampler, clip: Clip, frame?: number) {
     | ReturnType<typeof keyBend>
     | NonNullable<ReturnType<typeof correctBone>>
     | ReturnType<typeof restoreCaseGrip>
+    | ReturnType<typeof repairStep>[number]
+    | ReturnType<typeof repairLever>[number]
     | ReturnType<typeof repairPress>[number]
   )[] = [];
   const blocked = new Map<string, { id: string; frame: number; reason: string }>();
@@ -137,6 +142,15 @@ export function fixMotion(sampler: PoseSampler, clip: Clip, frame?: number) {
       if (f.kind === 'timing')
         throw Error('Adjust the driving keys across the stroke and check the full clip again.');
       if (f.kind === 'physical') {
+        if (
+          f.other === doorIds.handle &&
+          ['doorGrip', 'handSlip', 'leverPenetration'].includes(f.rule)
+        ) {
+          if (before.physics?.failures.some((q) => q.rule === 'doorPlacement'))
+            throw Error('Restore the visible door and lever before repairing the hand.');
+          changes.push(...repairLever(sampler, clip, f));
+          return;
+        }
         if (f.rule === 'handSlip') {
           // A misplaced panel can make an innocent wrist look wrong.
           // Leave the body intact until the mechanical reference is sound.
@@ -166,6 +180,30 @@ export function fixMotion(sampler: PoseSampler, clip: Clip, frame?: number) {
     }
   };
   let after = before;
+  // One sunken foot key can create multiple apparent knee and pressure
+  // faults. Try the cause first, on a copy, before adjusting any joints.
+  if (
+    before.physics?.staircase &&
+    before.physics.failures.some((f) => f.rule === 'obstacleClearance')
+  ) {
+    const trial = clone(clip);
+    let steps: ReturnType<typeof repairStep> = [];
+    try {
+      steps = repairStep(trial.project, before.physics.failures);
+    } catch (error) {
+      for (const f of before.physics.failures)
+        if (f.rule === 'obstacleClearance')
+          blocked.set(token(f), { id: f.id, frame: f.frame, reason: (error as Error).message });
+    }
+    if (steps.length) {
+      const checked = validateMotion(sampler, trial);
+      if (checked.ok && checked.physics?.coverage.complete) {
+        for (const { id } of steps) p.tracks[id] = trial.project.tracks[id];
+        changes.push(...steps);
+        after = checked;
+      }
+    }
+  }
   const authored = new Map<ControlId, Set<number>>();
   for (let pass = frame === undefined ? 0 : 1; pass <= 3 && !after.ok; pass++) {
     const count = changes.length,

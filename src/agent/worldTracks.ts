@@ -19,14 +19,7 @@ import type { Clip, PoseSampler } from './poseSampler';
 export const smooth = (t: number) => t * t * t * (10 + t * (-15 + 6 * t));
 export const arc = (t: number) => 64 * t ** 3 * (1 - t) ** 3;
 export const vec = (p: V3) => new Vector3(...p);
-export function directTrack(
-  p: Project,
-  id: ControlId,
-  from: number,
-  to: number,
-  gripOnly = false,
-  subdivisions = 1,
-) {
+export function requireDirectTrack(p: Project, id: ControlId) {
   const layer = activeAnimationLayer(p);
   if (
     p.editing !== 'body' ||
@@ -47,6 +40,18 @@ export function directTrack(
     Object.values(track.curves ?? {}).some((c) => c?.modifiers.some((m) => m.enabled))
   )
     throw Error('Bake driven tracks, attachments or modifiers first: ' + id);
+  return track;
+}
+
+export function directTrack(
+  p: Project,
+  id: ControlId,
+  from: number,
+  to: number,
+  gripOnly = false,
+  subdivisions = 1,
+) {
+  const track = requireDirectTrack(p, id);
   // Dense edits may replace every key on their own sampling grid.
   // Any key between those samples is still protected against loss.
   if (

@@ -230,6 +230,7 @@ export function supportForEdit(
     !cfg.contacts?.length ||
     cfg.groundVelocity.some((x) => x !== 0) ||
     cfg.loads.length ||
+    cfg.door ||
     cfg.payloads.some((q) => !sampler.rig.bones.has(q.body)) ||
     p.motionRig ||
     p.loop?.enabled ||
@@ -461,6 +462,11 @@ export function solveSupport(
         goal.copy(pressureMargin(goal, rows[i].support)!.projected);
       }
     const H = rows.slice(1).map((r, i) => momentum(rows[i], r, hz));
+    // Heights remain absolute for acceleration. Gravity and lateral shear
+    // act through a shorter arm as the supporting tread rises.
+    const leverage = cfg.staircase
+      ? samples.map(({ height, goal }) => height + cfg.floorY - goal.y)
+      : heights;
     const contact = samples.map(({ height, goal }, i) => {
       const seam = cycleTravel && (i === 0 || i === count - 1);
       const a = seam ? count - 2 : Math.max(i - 1, 0),
@@ -485,8 +491,8 @@ export function solveSupport(
         rate.sub(load.point.clone().sub(row.com).cross(load.force)).sub(load.torque);
       return {
         normal,
-        x: goal.x * normal - rate.z - height * applied.x,
-        z: goal.z * normal + rate.x - height * applied.z,
+        x: goal.x * normal - rate.z - leverage[i] * applied.x,
+        z: goal.z * normal + rate.x - leverage[i] * applied.z,
       };
     });
     const normal = contact.map((q) => q.normal);
@@ -502,8 +508,8 @@ export function solveSupport(
     const axis = (key: 'x' | 'z') => {
       const rhs = contact.map((q) => q[key]);
       return cycleTravel
-        ? periodicSupport(heights, normal, rhs, m, hz, cycleTravel[key])
-        : supportMotion(heights, normal, rhs, m, hz);
+        ? periodicSupport(leverage, normal, rhs, m, hz, cycleTravel[key])
+        : supportMotion(leverage, normal, rhs, m, hz);
     };
     const x = axis('x'),
       z = axis('z');

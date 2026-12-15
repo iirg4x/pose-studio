@@ -1,4 +1,6 @@
 import { Matrix4, Vector3 } from 'three';
+import { doorProps } from './doorAsset';
+import { checkedFixture, stairAsset } from './actionProps';
 import { padProps } from './pressPad';
 import { hydratePropTracks, projectProps, type PropAsset } from '../core/assets';
 import { pose, type Project, type ControlId, type V3 } from '../core/model';
@@ -114,6 +116,10 @@ export function sceneProps(p: Project) {
         props.push({ id: beamId, name: 'StepBeam', asset: binding, model, append, fixed: true });
       }
     }
+  const door = p.physicalModel?.door;
+  if (door) props.push(...doorProps(p, door));
+  const stairs = p.physicalModel?.staircase;
+  if (stairs) props.push(checkedFixture(p, stairAsset(stairs)));
   for (const load of p.physicalModel?.loads ?? [])
     if (load.spring) props.push(...padProps(p, load.spring, p.physicalModel?.floorY ?? 0));
   return props;

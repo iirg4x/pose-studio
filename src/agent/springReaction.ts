@@ -106,7 +106,7 @@ export function fingerFrames(
     grid = contactGrid(project.fps, substeps);
   const padding = Math.ceil(0.24 * project.fps);
   for (const c of contacts ?? [])
-    if (c.marker) {
+    if (c.marker || (project.physicalModel?.door && c.relativeTo === 'prop:door_lever')) {
       const a = Math.max(0, c.from - padding) * grid,
         b = Math.min(project.end, c.to + padding) * grid;
       for (let i = a; i <= b; i++) frames.add(i / grid);

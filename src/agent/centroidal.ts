@@ -20,6 +20,8 @@ export interface Applied {
 }
 export interface BodyState {
   frame?: number;
+  /** Reference plane for reducing a 3D wrench. Actual loads act on the individual treads. */
+  supportY?: number;
   segments: Segment[];
   com: Vector3;
   loads: Applied[];
@@ -174,7 +176,7 @@ export function reaction(
   travelA = new Vector3(),
   travelC = new Vector3(),
 ) {
-  const origin = new Vector3(b.com.x, settings.floorY, b.com.z);
+  const origin = new Vector3(b.com.x, b.supportY ?? settings.floorY, b.com.z);
   const force = new Vector3(),
     moment = new Vector3(),
     gravity = new Vector3(0, settings.gravityMps2, 0);

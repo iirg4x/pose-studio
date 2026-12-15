@@ -48,6 +48,10 @@ import { physicalSettings, shape, type PhysicalModel } from './physicalModel';
 import { stabilize, type StabilizeOptions } from './stabilize';
 import { refineWalk, type RefineWalkOptions } from './refineWalk';
 import { followPath, type PathOptions } from './worldTracks';
+import { openDoor, type DoorOptions } from './door';
+import { doorRanges } from './doorMotion';
+import { climbStairs } from './stairs';
+import { stairRanges, type StairOptions } from './stairPlan';
 import { walk, type WalkOptions } from './footsteps';
 import { planWalk, type PlanWalkOptions } from './planWalk';
 import { batchChecks } from './batchChecks';
@@ -74,6 +78,8 @@ export type Operation =
   | ({ op: 'react' } & ReactionOptions)
   | ({ op: 'planWalk' } & PlanWalkOptions)
   | ({ op: 'walk' } & WalkOptions)
+  | ({ op: 'stairs' } & StairOptions)
+  | ({ op: 'door' } & DoorOptions)
   | ({ op: 'jump' } & JumpOptions)
   | ({ op: 'balance' } & BalanceOptions)
   | {
@@ -183,6 +189,8 @@ const names: Record<Operation['op'], string[]> = {
     'stanceWidth',
     'clearance',
   ],
+  door: ['side', 'widthM', 'massKg', 'handleHeightM', 'openDeg', 'latchDeg', 'dampingPerS'],
+  stairs: ['steps', 'lead', 'riseM', 'runM', 'widthM', 'clearanceM'],
   walk: [
     'steps',
     'cycle',
@@ -353,7 +361,9 @@ function describe(p: Project, frame: number) {
     frame,
     layer: activeAnimationLayer(p)?.name ?? 'Base animation',
     operationFields: clone(names),
-    ...(p.editing === 'body' ? { overground: clone(overgroundRanges) } : {}),
+    ...(p.editing === 'body'
+      ? { overground: clone(overgroundRanges), stairs: clone(stairRanges), door: clone(doorRanges) }
+      : {}),
     units: {
       position: 'm',
       angles: 'deg',
@@ -618,6 +628,14 @@ function runTransaction(source: Clip, sampler: PoseSampler, operations: unknown[
               : op.op === 'walk'
                 ? walk(sampler, clip, op)
                 : jump(sampler, clip, op);
+          lastCheck = checks.check(index);
+          return { op: op.op, ...response, ...lastCheck };
+        }
+        case 'door':
+        case 'stairs': {
+          mutate();
+          const response =
+            op.op === 'door' ? openDoor(sampler, clip, op) : climbStairs(sampler, clip, op);
           lastCheck = checks.check(index);
           return { op: op.op, ...response, ...lastCheck };
         }

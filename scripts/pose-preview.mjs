@@ -13,13 +13,13 @@ import { chromium } from 'playwright';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const usage = `node scripts/pose-preview.mjs --in file.pose --out sheet.png [--frames 0,10,20] [--views threeQuarter,side]
 node scripts/pose-preview.mjs --in file.pose --out motion.mp4 [--from 0 --to 24] [--overlay] [--track] [--clip ID]
-Use --focus feet, --focus press or --focus upper for a closer inspection. Body is the default.
+Use --focus feet, --focus press, --focus handle or --focus upper for a closer inspection. Body is the default.
 For MP4, --slow 2|3|4 samples fractional poses at the original frame rate.
 Use --around FRAME [--window SECONDS] to centre a replay on an exact event.
 Use --repeat N for 1 to 12 continuous laps of a verified translated loop.
 Uses the solved Manny body. The default fixed camera shows foot slip. --track follows net travel.\nOptional overlay marks contacts, COM and pressure. Use --views overhead,threeQuarter for turning routes.
 Use --character male|female for a checked walk on an example outfit. Use --around boots, knee or hands for shoe clearance, knee acceleration or the closest hand to the lower outfit. With an outfit, the private overlay shows near-floor boot vertices.
-The default mesh is the authoring mannequin. The generated carry case is included. Retargeted skins, scenery, other props and audio are omitted.
+The default mesh is the authoring mannequin. Visible generated doors, stairs, switches, beams and cases are included. External scenery, other props and audio are omitted.
 Requires Playwright Chromium. Video requires a local FFmpeg or POSE_FFMPEG path.`;
 
 async function encode(page, meta, path, executable) {
@@ -112,9 +112,16 @@ async function main() {
   const views = (v.views ?? 'threeQuarter,side').split(',');
   if (
     new Set(views).size !== views.length ||
-    views.some((x) => !['front', 'side', 'profile', 'rear', 'threeQuarter', 'overhead'].includes(x))
+    views.some(
+      (x) =>
+        !['front', 'side', 'profile', 'rear', 'threeQuarter', 'backQuarter', 'overhead'].includes(
+          x,
+        ),
+    )
   )
-    throw Error('Choose distinct views from front, side, profile, rear, threeQuarter, overhead.');
+    throw Error(
+      'Choose distinct views from front, side, profile, rear, threeQuarter, backQuarter, overhead.',
+    );
   const actorEvent =
     v.around === 'boots'
       ? 'bootClearance'
@@ -125,11 +132,11 @@ async function main() {
           : undefined;
   if (actorEvent && (!v.character || sheet))
     throw Error('Use --around boots, knee or hands with --character and an MP4.');
-  if (v.character && v.focus === 'press')
+  if (v.character && ['press', 'handle'].includes(v.focus))
     throw Error('A button close-up needs the authoring body.');
   const focus = v.focus ?? (v.around === 'hands' ? 'upper' : actorEvent ? 'feet' : 'body');
-  if (!['body', 'feet', 'upper', 'press'].includes(focus))
-    throw Error('Choose body, feet, press or upper with --focus.');
+  if (!['body', 'feet', 'upper', 'press', 'handle'].includes(focus))
+    throw Error('Choose body, feet, press, handle or upper with --focus.');
   const number = (k) => {
     if (v[k] === undefined) return;
     if (!v[k].trim() || !Number.isFinite(Number(v[k])))

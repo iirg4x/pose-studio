@@ -48,7 +48,13 @@ export function pressureMargin(p: Vector3, polygon: Vector3[]) {
   polygon.forEach((a, i) => {
     const b = polygon[(i + 1) % polygon.length];
     if ((b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x) < -1e-10) inside = false;
-    const q = closestOnSegment(p, a, b);
+    // Pressure margin is measured horizontally even when contacts sit
+    // on separate surfaces. Their true heights enter the wrench solve.
+    const q = closestOnSegment(
+      p,
+      a.y === p.y ? a : a.clone().setY(p.y),
+      b.y === p.y ? b : b.clone().setY(p.y),
+    );
     const dist = p.distanceTo(q);
     if (dist < d) {
       d = dist;
@@ -215,13 +221,51 @@ export function shoeGeometry(rig: MannyRig, side: Side, settings: Settings) {
   };
   const inverse = orientation(foot).invert();
   const pivot = (key: 'heel' | 'toe' | 'sole') => anchor(key).applyQuaternion(inverse);
-  const points = samples.map((v, i) => {
+  type SolePoint = {
+    toe: boolean;
+    offset: Vector3;
+    patch: (typeof patches)[number];
+    blend?: { foot: Vector3; footWeight: number };
+  };
+  const points: SolePoint[] = samples.map((v, i) => {
     const toe = !settings.soles && extent[i] > forward.dot(toeJoint.clone().sub(ankle)) + 0.001;
     const offset = toe
       ? v.clone().add(ankle).sub(toeJoint).applyQuaternion(orientation(ball).invert())
       : v.clone().applyQuaternion(inverse);
     return { toe, offset, patch: patches[i] };
   });
+  // During a stair push-off the sole bends across the ball joint.
+  // Three measured patches reach the lowest point in succession as
+  // the heel peels. Use their actual blend weights in both planning
+  // and posed contact tests, including on a mesh-free live rig.
+  if (contour && settings.staircase) {
+    const samples =
+      side === 'l'
+        ? [
+            [161.493, 27.205, -82.512, 0.32462],
+            [163.884, 36.022, -82.173, 0.33002],
+            [171.86, 32.458, -81.917, 0.21305],
+          ]
+        : [
+            [161.399, -27.217, -82.518, 0.32462],
+            [163.79, -36.035, -82.179, 0.33002],
+            [171.767, -32.471, -81.923, 0.21305],
+          ];
+    for (const [z, x, y, footWeight] of samples) {
+      const v = forward
+        .clone()
+        .multiplyScalar(z)
+        .addScaledVector(right, x)
+        .setY(y)
+        .multiplyScalar(0.001 * scale);
+      points.push({
+        toe: true,
+        patch: 'sole',
+        offset: v.clone().add(ankle).sub(toeJoint).applyQuaternion(orientation(ball).invert()),
+        blend: { foot: v.applyQuaternion(inverse), footWeight },
+      });
+    }
+  }
   return {
     points,
     contour,
@@ -240,7 +284,11 @@ export type Shoes = Record<Side, Shoe>;
 export function measureShoe(rig: MannyRig, side: Side, shoe: Shoe, floor: number) {
   const foot = rig.bones.get('foot_' + side)!.matrixWorld,
     ball = rig.bones.get('ball_' + side)!.matrixWorld;
-  const points = shoe.points.map((p) => p.offset.clone().applyMatrix4(p.toe ? ball : foot));
+  const points = shoe.points.map((p) => {
+    const q = p.offset.clone().applyMatrix4(p.toe ? ball : foot);
+    if (p.blend) q.lerp(p.blend.foot.clone().applyMatrix4(foot), p.blend.footWeight);
+    return q;
+  });
   const min = Math.min(...points.map((p) => p.y));
   const bottom = points.filter((p) => p.y - min < 0.004);
   const indices = points.flatMap((p, i) => (p.y - min < 0.004 ? [i] : []));

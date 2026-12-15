@@ -1,4 +1,4 @@
-import { MathUtils, Vector3 } from 'three';
+import { MathUtils, Matrix3, Vector3 } from 'three';
 import { round, xyz } from './contactGeometry';
 import { sides, type Side } from './physicalModel';
 
@@ -9,6 +9,7 @@ interface Vertex {
   side: Side;
   point: Vector3;
   x: number;
+  y: number;
   z: number;
   n: number;
   u: number;
@@ -113,7 +114,7 @@ export function distribute(
   const origin = new Vector3();
   for (const side of sides)
     for (const point of points[side]) {
-      nodes.push({ side, point, x: 0, z: 0, n: 0, u: 0, v: 0, prevN: 0, prevU: 0, prevV: 0 });
+      nodes.push({ side, point, x: 0, y: 0, z: 0, n: 0, u: 0, v: 0, prevN: 0, prevU: 0, prevV: 0 });
       origin.add(point);
     }
   const count = nodes.length,
@@ -125,7 +126,9 @@ export function distribute(
     0.01,
     Math.sqrt(nodes.reduce((sum, q) => sum + q.point.distanceToSquared(origin), 0) / count),
   );
+  const raised = nodes.some((q) => Math.abs(q.point.y - origin.y) > 1e-9);
   for (const q of nodes) {
+    q.y = raised ? (mu * (q.point.y - origin.y)) / radius : 0;
     q.x = (q.point.x - origin.x) / radius;
     q.z = (q.point.z - origin.z) / radius;
   }
@@ -137,11 +140,26 @@ export function distribute(
   const zz = nodes.reduce((s, q) => s + q.z * q.z, 0) / count;
   const xz = nodes.reduce((s, q) => s + q.x * q.z, 0) / count;
   const det = xx * zz - xz * xz;
+  // On separate treads a horizontal reaction also contributes a
+  // pitch/roll moment. The three rows now couple. Centre each coordinate
+  // first so translations still decouple, then whiten this 3x3 Gram block.
+  let inverse: Matrix3 | undefined;
+  if (raised) {
+    const yy = nodes.reduce((s, q) => s + q.y * q.y, 0) / count;
+    const xy = nodes.reduce((s, q) => s + q.x * q.y, 0) / count;
+    const yz = nodes.reduce((s, q) => s + q.y * q.z, 0) / count;
+    const gram = new Matrix3().set(xx + yy, xz, -yz, xz, zz + yy, xy, -yz, xy, xx + zz);
+    // In a degenerate patch its trace still bounds the spectral radius.
+    inverse =
+      gram.determinant() > 1e-10
+        ? gram.invert()
+        : new Matrix3().multiplyScalar(1 / Math.max(1, 2 * (xx + yy + zz)));
+  }
   const moment = arm.clone().cross(force);
   moment.y += yaw;
   const shear = (mu || 1) * force.y;
-  const tx = arm.x / radius,
-    tz = arm.z / radius,
+  const tx = (arm.x - (arm.y * force.x) / force.y) / radius,
+    tz = (arm.z - (arm.y * force.z) / force.y) / radius,
     tu = force.x / shear,
     tv = force.z / shear,
     ty = moment.y / (radius * shear);
@@ -163,8 +181,8 @@ export function distribute(
         u = q.u + beta * (q.u - q.prevU),
         v = q.v + beta * (q.v - q.prevV);
       dn -= n;
-      dx -= q.x * n;
-      dz -= q.z * n;
+      dx -= q.x * n - q.y * u;
+      dz -= q.z * n - q.y * v;
       du -= u;
       dv -= v;
       dy -= q.z * u - q.x * v;
@@ -175,12 +193,14 @@ export function distribute(
       q.u = u;
       q.v = v;
     }
-    const px = det > 1e-7 ? (zz * dx - xz * dz) / det : dx;
-    const pz = det > 1e-7 ? (xx * dz - xz * dx) / det : dz;
+    const step = inverse ? new Vector3(dx, dz, dy).applyMatrix3(inverse) : undefined;
+    const px = step?.x ?? (det > 1e-7 ? (zz * dx - xz * dz) / det : dx);
+    const pz = step?.y ?? (det > 1e-7 ? (xx * dz - xz * dx) / det : dz);
+    const py = step?.z ?? dy;
     for (const q of nodes) {
       let n = q.n + (dn + q.x * px + q.z * pz) / count;
-      let u = mu === 0 ? 0 : q.u + (du + q.z * dy) / count;
-      let v = mu === 0 ? 0 : q.v + (dv - q.x * dy) / count;
+      let u = mu === 0 ? 0 : q.u + (du + q.z * py - q.y * px) / count;
+      let v = mu === 0 ? 0 : q.v + (dv - q.x * py - q.y * pz) / count;
       const r = Math.hypot(u, v);
       if (r <= -n) n = u = v = 0;
       else if (r > n) {
@@ -201,8 +221,8 @@ export function distribute(
     dy = ty;
     for (const q of nodes) {
       dn -= q.n;
-      dx -= q.x * q.n;
-      dz -= q.z * q.n;
+      dx -= q.x * q.n - q.y * q.u;
+      dz -= q.z * q.n - q.y * q.v;
       du -= q.u;
       dv -= q.v;
       dy -= q.z * q.u - q.x * q.v;
@@ -218,7 +238,8 @@ export function distribute(
     // configured pressure uncertainty. Iteration exhaustion alone proves nothing.
     let support = -Infinity;
     for (const q of nodes) {
-      const shearSupport = mu === 0 ? 0 : Math.hypot(du + dy * q.z, dv - dy * q.x);
+      const shearSupport =
+        mu === 0 ? 0 : Math.hypot(du + dy * q.z - dx * q.y, dv - dy * q.x - dz * q.y);
       support = Math.max(support, dx * q.x + dz * q.z + shearSupport);
     }
     const bound =
@@ -235,6 +256,7 @@ export function distribute(
   }
   const shaped =
     solved &&
+    !raised &&
     compressionHeightM !== undefined &&
     points.l.length > 0 &&
     points.r.length > 0 &&

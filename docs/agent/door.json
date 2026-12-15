@@ -1,0 +1,29 @@
+{
+  "create": {
+    "name": "Open and pass through",
+    "fps": 30,
+    "end": 132
+  },
+  "operations": [
+    {
+      "op": "rules",
+      "physics": {
+        "substeps": 3
+      }
+    },
+    {
+      "op": "door",
+      "side": "r",
+      "massKg": 17,
+      "widthM": 0.95,
+      "handleHeightM": 1.085,
+      "latchDeg": 22,
+      "openDeg": 84,
+      "dampingPerS": 0.8
+    },
+    {
+      "op": "audit",
+      "trace": true
+    }
+  ]
+}

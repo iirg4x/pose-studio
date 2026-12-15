@@ -603,30 +603,41 @@ export function rollFeet(sampler: PoseSampler, shoes: Shoes, route: Route, sub: 
   // of the ankle position and foot rotation otherwise drifts at contact.
   return (clip: Clip) => {
     const p = clip.project;
-    const edits: { id: ControlId; f: number; pose: Pose }[] = [];
     const first = route.offset * sub;
     const active = feet.slice(first, first + p.end * sub + 1);
-    for (const side of sides) {
-      const foot = side === 'l' ? 'foot_l' : 'foot_r',
-        toe = side === 'l' ? 'toe_l' : 'toe_r';
-      const bind = orientation(sampler.rig.rest.get('ball_' + side)!.world);
-      for (const [i, pair] of active.entries()) {
-        const f = i / sub;
-        const { ankle, q, hinge } = shoePose(sampler.rig, shoes, side, pair[side]);
-        const local = bind.clone().invert().multiply(hinge).multiply(bind).normalize();
-        const root = sample(p.tracks.root, f);
-        const localRoot = new Quaternion(...root.q).invert();
-        const offset = ankle.sub(new Vector3(...root.p)).applyQuaternion(localRoot);
-        q.premultiply(localRoot);
-        edits.push({
-          id: foot,
-          f,
-          pose: { ...sample(p.tracks[foot], f), p: offset.toArray(), q: q.toArray() },
-        });
-        edits.push({ id: toe, f, pose: { ...sample(p.tracks[toe], f), q: local.toArray() } });
-      }
-    }
-    keySamples(clip, edits, sub);
+    keyFeet(sampler, clip, shoes, active, sub);
     return active;
   };
+}
+
+export function keyFeet(
+  sampler: PoseSampler,
+  clip: Clip,
+  shoes: Shoes,
+  active: Record<Side, SoleGoal>[],
+  sub: number,
+) {
+  const p = clip.project;
+  const edits: { id: ControlId; f: number; pose: Pose }[] = [];
+  for (const side of sides) {
+    const foot = side === 'l' ? 'foot_l' : 'foot_r',
+      toe = side === 'l' ? 'toe_l' : 'toe_r';
+    const bind = orientation(sampler.rig.rest.get('ball_' + side)!.world);
+    for (const [i, pair] of active.entries()) {
+      const f = i / sub;
+      const { ankle, q, hinge } = shoePose(sampler.rig, shoes, side, pair[side]);
+      const local = bind.clone().invert().multiply(hinge).multiply(bind).normalize();
+      const root = sample(p.tracks.root, f);
+      const localRoot = new Quaternion(...root.q).invert();
+      const offset = ankle.sub(new Vector3(...root.p)).applyQuaternion(localRoot);
+      q.premultiply(localRoot);
+      edits.push({
+        id: foot,
+        f,
+        pose: { ...sample(p.tracks[foot], f), p: offset.toArray(), q: q.toArray() },
+      });
+      edits.push({ id: toe, f, pose: { ...sample(p.tracks[toe], f), q: local.toArray() } });
+    }
+  }
+  keySamples(clip, edits, sub);
 }

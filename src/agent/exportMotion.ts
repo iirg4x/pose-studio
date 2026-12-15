@@ -104,6 +104,8 @@ export async function exportMotion(
       : {}),
     rootMotion: 'keep',
     ...(check.physics?.presses ? { presses: check.physics.presses } : {}),
+    ...(check.physics?.staircase ? { staircase: check.physics.staircase } : {}),
+    ...(check.physics?.door ? { door: check.physics.door } : {}),
     ...(check.physics?.loopTravel ? { loopTravel: check.physics.loopTravel } : {}),
     mesh: format === 'glb',
     otherAssets: props.length > 0,

@@ -1,3 +1,4 @@
+import { frameAction } from '../actionFraming';
 import { focusControls } from '../viewportNavigation';
 import { mirrorTimelineClipboard } from '../../core/mirrorTimeline';
 import { controllerConstraints, groundingClearance } from '../../core/controllerConstraints';
@@ -384,10 +385,16 @@ export abstract class CommandScene extends TransformScene {
     this.drawDirty = true;
   }
   resetView() {
+    this.orbit.maxDistance = 8;
     if (this.store.state.retargetMode) {
       this.orbit.target.set(0, 0.9, 0);
       this.camera.position.copy(this.orbit.target).add(new T.Vector3(2, 1, 4));
       this.orbit.update();
+      return;
+    }
+    if (frameAction(this.store.state.project, this.camera, this.orbit)) {
+      this.orbit.update();
+      this.drawDirty = true;
       return;
     }
     if (this.store.state.project?.editing === 'firstPerson') {

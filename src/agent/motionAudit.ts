@@ -2,6 +2,11 @@ import { MathUtils, Quaternion, Vector3 } from 'three';
 import { reaction } from './centroidal';
 import { padProps } from './pressPad';
 import { pressSummary, fingerFrames } from './springReaction';
+import { doorProps } from './doorAsset';
+import { doorIds } from './doorMotion';
+import { doorSummary, type DoorSample } from './doorContact';
+import { stairAudit } from './stairAudit';
+import { checkedFixture, stairAsset } from './actionProps';
 import { checkBeam } from './sceneProps';
 import { horizontal, pressureMargin, round, xyz } from './contactGeometry';
 import { Observer, type Observation } from './motionObservations';
@@ -20,6 +25,11 @@ const remedies = {
   contactGap: 'Plant the marked point and check the reach of both legs.',
   footSlide: 'Lock the material point in floor space. Use heel or toe spans for a roll.',
   handSlip: 'Refit the hand to the contact point and check the fingers and the referenced prop.',
+  doorPlacement:
+    'Restore the hinge, lever and panel tracks or re-solve the opening with the changed dimensions.',
+  doorGrip: 'Oppose the thumb to at least two curled fingers over the lever until release.',
+  leverPenetration:
+    'Approach over the lever and unwind the fingers as the push ends. Check the wrist path on withdrawal.',
   buttonPlacement:
     'Keep the panel fixed and slide its cap along the spring axis only during contact.',
   buttonPenetration: 'Pull the fingertip back from the button face or match the cap motion.',
@@ -97,14 +107,16 @@ function issues(step: number, p: Clip['project']) {
       excess: round(excess),
       ...(minimum ? { comparison: 'minimum' as const } : {}),
       control:
-        (rule === 'handSlip' || rule === 'buttonPenetration') &&
-        /^(thumb|index|middle|ring|pinky)_0[123]_[lr]$/.test(bone)
+        rule === 'doorGrip' || rule === 'leverPenetration'
           ? 'hand_' + bone.at(-1)
-          : rule === 'openGrip' || bone.startsWith('prop:')
-            ? bone
-            : rule === 'loadAttachment' && other
-              ? other
-              : driver(p, frame, bone).control,
+          : (rule === 'handSlip' || rule === 'buttonPenetration') &&
+              /^(thumb|index|middle|ring|pinky)_0[123]_[lr]$/.test(bone)
+            ? 'hand_' + bone.at(-1)
+            : rule === 'openGrip' || bone.startsWith('prop:')
+              ? bone
+              : rule === 'loadAttachment' && other
+                ? other
+                : driver(p, frame, bone).control,
     };
     const previous = last.get(id);
     if (previous && frame - previous.to <= step + 1e-5) {
@@ -139,6 +151,30 @@ type Flag = ReturnType<typeof issues>['flag'];
 function checkGeometry(row: Observation, cfg: Settings, flag: Flag) {
   const t = cfg.tolerances,
     f = row.frame;
+  if (row.door) {
+    const q = row.door;
+    for (const [id, value] of [
+      [doorIds.jamb, q.jambErrorMm],
+      [doorIds.panel, q.leafErrorMm],
+      [doorIds.handle, q.handleErrorMm],
+    ] as const)
+      flag('doorPlacement', f, id, value, Math.min(t.driftMm, 1), 'mm', q.hand);
+    if (q.gripGapMm !== undefined) {
+      flag('doorGrip', f, q.hand, q.gripGapMm, Math.min(t.gapMm, 4), 'mm', doorIds.handle);
+      flag('handSlip', f, q.hand, q.errorMm!, Math.min(t.driftMm, 2), 'mm', doorIds.handle);
+    }
+    flag(
+      'leverPenetration',
+      f,
+      q.nearestBone,
+      q.skinPenetrationMm,
+      Math.min(t.penetrationMm, 1),
+      'mm',
+      doorIds.handle,
+    );
+    if (q.finger)
+      flag('obstacle', f, q.finger, q.penetrationMm!, t.penetrationMm, 'mm', 'obstacle:door');
+  }
   for (const q of row.presses ?? []) {
     flag('buttonPlacement', f, q.cap, q.capErrorMm, Math.min(t.driftMm, 1), 'mm', q.body);
     flag('buttonPlacement', f, q.post, q.postErrorMm, Math.min(t.driftMm, 1), 'mm', q.body);
@@ -171,6 +207,9 @@ function checkGeometry(row: Observation, cfg: Settings, flag: Flag) {
   for (const s of sides)
     flag('floorPenetration', f, 'foot_' + s, -row.clearances[s], t.penetrationMm, 'mm');
   for (const w of row.witnesses) {
+    // The door compares against the placed visual lever above, including
+    // any prop offset. Do not report the same slip twice.
+    if (row.door?.errorMm !== undefined && w.effector === row.door.hand) continue;
     flag(
       w.effector.startsWith('foot') ? 'footSlide' : 'handSlip',
       f,
@@ -297,6 +336,7 @@ function observationTrace(
   jointLoads: ReturnType<ReturnType<typeof limbLoads>>,
   spine: ReturnType<typeof inspectSpine>,
   floor: number,
+  wrenchPoint?: Vector3,
 ) {
   return {
     frame: round(row.frame),
@@ -317,6 +357,7 @@ function observationTrace(
         }
       : {}),
     ...(row.presses ? { presses: row.presses } : {}),
+    ...(row.door ? { door: row.door } : {}),
     ...(row.obstacleProps
       ? { obstacleProps: row.obstacleProps.map((p) => ({ ...p, errorMm: round(p.errorMm) })) }
       : {}),
@@ -367,6 +408,7 @@ function observationTrace(
           jointLoads,
           bodyWeights: round(w.normal),
           cop: row.support.length && w.cop ? xyz(w.cop) : null,
+          ...(wrenchPoint ? { wrenchPlanePoint: xyz(wrenchPoint) } : {}),
           marginMm: w.pressure ? round(w.pressure.margin * 1000) : null,
           friction: row.support.length && w.friction !== null ? round(w.friction) : null,
           freeMomentNm: row.support.length && w.yaw !== null ? round(w.yaw) : null,
@@ -390,6 +432,9 @@ export function motionAudit(
     t = cfg.tolerances;
   for (const o of cfg.obstacles) if ('min' in o && o.prop) checkBeam(p, o);
   for (const load of cfg.loads) if (load.spring) padProps(p, load.spring, cfg.floorY);
+  if (cfg.staircase) checkedFixture(p, stairAsset(cfg.staircase));
+  if (cfg.door) doorProps(p, cfg.door);
+  const doorHistory: DoorSample[] = [];
   const observer = new Observer(sampler, clip, cfg);
   const periodic = !!p.loop?.enabled && !p.loop.start && p.loop.end === p.end && p.end >= 2;
   const { failures, flag } = issues(1 / cfg.substeps, p);
@@ -442,6 +487,7 @@ export function motionAudit(
       if (trace) spine.push(inspectSpine(sampler.rig));
     }
     checkGeometry(row, cfg, flag);
+    if (row.door) doorHistory.push(row.door);
     if (row.presses) pressHistory.push({ frame: f, presses: row.presses });
     if (row.footprints)
       soleTimeline.push({ frame: f, footprints: row.footprints, crossings: row.crossings });
@@ -568,7 +614,7 @@ export function motionAudit(
             cfg.soleProfile === 'contour' &&
               row.supportBySide.l.length &&
               row.supportBySide.r.length
-              ? row.com.y - cfg.floorY
+              ? row.com.y - (row.supportY ?? cfg.floorY)
               : undefined,
             MathUtils.smoothstep(
               Math.hypot(
@@ -581,6 +627,22 @@ export function motionAudit(
           )
         : null;
     if (distribution) distributionCounts[distribution.status]++;
+    // A plane-reduced wrench on two levels can project outside the
+    // horizontal hull. Only the resolved normal-force centre is a COP.
+    let wrenchPoint: Vector3 | undefined;
+    if (cfg.staircase && w?.cop && w.yaw !== null && distribution?.status === 'solved') {
+      const center = new Vector3();
+      let forceY = 0;
+      for (const q of distribution.feet) {
+        center.addScaledVector(new Vector3(...q.cop), q.forceN[1]);
+        forceY += q.forceN[1];
+      }
+      center.divideScalar(forceY);
+      wrenchPoint = w.cop;
+      w.yaw -= center.clone().sub(wrenchPoint).cross(w.force).y;
+      w.cop = center;
+      w.pressure = pressureMargin(center, row.support);
+    }
     if (distribution?.shearModel === 'compressive') compressiveSamples++;
     if (cfg.contacts) {
       const { l, r } = row.supportBySide;
@@ -617,7 +679,9 @@ export function motionAudit(
     } else if (w)
       for (const id of Object.keys(cfg.maxMomentNm)) flag('effortCoverage', f, id, 1, 0, 'sample');
     if (trace)
-      samples.push(observationTrace(row, w, distribution, jointLoads, spine[i], cfg.floorY));
+      samples.push(
+        observationTrace(row, w, distribution, jointLoads, spine[i], cfg.floorY, wrenchPoint),
+      );
     if (!w) continue;
     dynamicSamples++;
     if (!row.support.length) {
@@ -677,6 +741,8 @@ export function motionAudit(
     massKg: cfg.massKg,
     totalKg: cfg.totalKg,
     ...(boxes.length ? { boxes } : {}),
+    ...(cfg.door ? { door: doorSummary(p, cfg.door, doorHistory) } : {}),
+    ...(cfg.staircase ? { staircase: stairAudit(cfg, rows, crossings, supportHistory) } : {}),
     ...(presses.length ? { presses } : {}),
     ...(cfg.obstacles.some((b) => 'min' in b && b.prop)
       ? { obstacleProps: cfg.obstacles.flatMap((b) => ('min' in b && b.prop ? [b.prop] : [])) }

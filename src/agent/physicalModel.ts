@@ -1,3 +1,6 @@
+import { leverGrip } from './leverGrip';
+import { doorIds, doorRanges, type Door } from './doorMotion';
+import { stairBoxes, surfaceAt, type Staircase } from './treads';
 import type { Q4, V3 } from '../core/model';
 import { fields as inspectFields, validArray } from './keys';
 import type { Clip, PoseSampler } from './poseSampler';
@@ -120,6 +123,8 @@ export interface PhysicalModel {
   loads?: ExternalLoad[];
   payloads?: Payload[];
   obstacles?: Obstacle[];
+  staircase?: Staircase;
+  door?: Door;
   selfCollision?: boolean;
   /** Surface fitted to Manny's heel, arch and articulated forefoot. */
   soleProfile?: 'flat' | 'contour';
@@ -159,6 +164,8 @@ export function physicalSettings(sampler: PoseSampler, clip: Clip, model: Physic
     'loads',
     'payloads',
     'obstacles',
+    'staircase',
+    'door',
     'selfCollision',
     'soleProfile',
     'soles',
@@ -182,6 +189,8 @@ export function physicalSettings(sampler: PoseSampler, clip: Clip, model: Physic
     loads = [],
     payloads = [],
     obstacles = [],
+    staircase,
+    door,
     soleProfile = 'flat',
     soles,
     tolerances = {},
@@ -248,6 +257,21 @@ export function physicalSettings(sampler: PoseSampler, clip: Clip, model: Physic
     )
       throw Error('Use inclusive integer contact and load spans inside this clip.');
   };
+  if (staircase !== undefined) {
+    fields(staircase, ['prop', 'count', 'riseM', 'runM', 'widthM', 'startZ', 'landingM']);
+    if (staircase.prop !== 'prop:staircase' || !Number.isInteger(staircase.count))
+      throw Error('Use a whole number of steps and a matching staircase asset.');
+    body(staircase.prop);
+    range(staircase.count, 'stair count', 1, 24);
+    range(staircase.riseM, 'stair rise', 0.01, 0.5);
+    range(staircase.runM, 'stair run', 0.1, 2);
+    range(staircase.widthM, 'stair width', 0.2, 10);
+    range(staircase.startZ, 'stair origin', -1e4, 1e4);
+    range(staircase.landingM, 'landing length', 0.1, 10);
+    if (!contacts?.length || groundVelocity.some((x) => x !== 0))
+      throw Error('Use declared foot contacts and a stationary floor on stairs.');
+  }
+  const treads = staircase ? stairBoxes(staircase, floorY) : [];
   if (contacts !== undefined) {
     const ranges = new Map<string, number>();
     for (const c of list(contacts, 'contacts', 512)) {
@@ -301,8 +325,19 @@ export function physicalSettings(sampler: PoseSampler, clip: Clip, model: Physic
             'Use a distinct reference body for a hand contact. Feet use the moving floor.',
           );
       }
-      if (c.effector.startsWith('foot') && c.target && Math.abs(c.target[1] - floorY) > 1e-6)
-        throw Error('Place the target contact point on floorY, not at the ankle.');
+      if (c.effector.startsWith('foot')) {
+        if (staircase && !c.target)
+          throw Error('Give each plant a target on the floor or its tread.');
+        if (
+          c.target &&
+          Math.abs(c.target[1] - surfaceAt(treads, floorY, c.target[0], c.target[2])) > 1e-6
+        )
+          throw Error(
+            staircase
+              ? 'Place the foot target on its actual tread or approach floor.'
+              : 'Place the target contact point on floorY, not at the ankle.',
+          );
+      }
     }
   }
   const plungers = new Set<string>();
@@ -388,7 +423,62 @@ export function physicalSettings(sampler: PoseSampler, clip: Clip, model: Physic
       }
     }
   }
-  const obstacleNames = new Set<string>();
+  if (door !== undefined) {
+    fields(door, [
+      'side',
+      'hinge',
+      'widthM',
+      'handleHeightM',
+      'massKg',
+      'openDeg',
+      'latchDeg',
+      'dampingPerS',
+      'touch',
+      'unlock',
+      'release',
+    ]);
+    for (const id of Object.values(doorIds)) body(id);
+    vector(door.hinge, 'door hinge');
+    if (Math.abs(door.hinge[1] - floorY) > 1e-6 || !sides.includes(door.side))
+      throw Error('Use a floor-mounted hinge and hand l or r.');
+    for (const name of [
+      'widthM',
+      'handleHeightM',
+      'massKg',
+      'openDeg',
+      'latchDeg',
+      'dampingPerS',
+    ] as const) {
+      const [lo, hi] = doorRanges[name];
+      range(door[name], 'door ' + name, lo, hi);
+    }
+    span({ from: door.touch, to: door.release });
+    if (
+      !Number.isInteger(door.unlock) ||
+      door.touch < 1 ||
+      door.unlock - door.touch < 2 ||
+      door.release - door.unlock < 3
+    )
+      throw Error('Order the reach, unlatch and release on separate frames.');
+    const contact = contacts?.find(
+      (c) =>
+        c.effector === 'hand_' + door.side &&
+        c.relativeTo === doorIds.handle &&
+        c.from === door.touch &&
+        c.to === door.release,
+    );
+    const grip = leverGrip(door.side).grip.toArray();
+    if (
+      !contact?.offset ||
+      !contact.target ||
+      contact.marker ||
+      contact.target.some((x) => x !== 0) ||
+      contact.offset.some((x, i) => Math.abs(x - grip[i]) > 1e-6) ||
+      groundVelocity.some((x) => x !== 0)
+    )
+      throw Error('The door needs a matching material grip on the moving lever.');
+  }
+  const obstacleNames = new Set(treads.map((q) => q.name));
   const obstacleProps = new Set<string>();
   for (const o of list(obstacles, 'obstacles', 64)) {
     if (!o || typeof o !== 'object') throw Error('Expected an obstacle.');
@@ -453,7 +543,11 @@ export function physicalSettings(sampler: PoseSampler, clip: Clip, model: Physic
     contacts,
     loads,
     payloads,
-    obstacles,
+    obstacles: treads.length ? [...obstacles, ...treads] : obstacles,
+    // Treads also supply the support elevation at each material point.
+    staircase,
+    treads,
+    door,
     soleProfile,
     soles,
     maxMomentNm,

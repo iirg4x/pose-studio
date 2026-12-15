@@ -1,0 +1,26 @@
+{
+  "create": {
+    "name": "Five steps to the landing",
+    "fps": 30,
+    "end": 145
+  },
+  "operations": [
+    {
+      "op": "rules",
+      "physics": {
+        "substeps": 3
+      }
+    },
+    {
+      "op": "stairs",
+      "steps": 5,
+      "lead": "l",
+      "riseM": 0.175,
+      "runM": 0.315
+    },
+    {
+      "op": "audit",
+      "trace": true
+    }
+  ]
+}

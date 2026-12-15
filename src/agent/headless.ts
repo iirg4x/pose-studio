@@ -73,6 +73,8 @@ export async function runJob(
           entry.op === 'validate' ||
           entry.op === 'balance' ||
           entry.op === 'walk' ||
+          entry.op === 'stairs' ||
+          entry.op === 'door' ||
           entry.op === 'jump' ||
           entry.op === 'react' ||
           entry.op === 'spine' ||

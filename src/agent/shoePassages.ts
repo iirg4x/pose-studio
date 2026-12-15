@@ -17,8 +17,9 @@ export type SoleFrame = {
   footprints: Record<Side, Box3>;
   crossings?: PassageSample[];
 };
-interface Passage {
+export interface Passage {
   side: Side;
+  entryClearanceMm?: number;
   obstacle: string;
   from: number;
   to: number;
@@ -35,7 +36,7 @@ export function groundBoxes(cfg: Settings): LowBox[] {
   );
 }
 
-export function inspectSole(points: Vector3[], side: Side, boxes: LowBox[], overlap: number) {
+export function inspectSole(points: Vector3[], side: Side, boxes: LowBox[], cfg: Settings) {
   const samples: PassageSample[] = [];
   for (const box of boxes) {
     const point = lowSole(points, box);
@@ -44,7 +45,11 @@ export function inspectSole(points: Vector3[], side: Side, boxes: LowBox[], over
         side,
         obstacle: box.name,
         clearanceMm: 1000 * (point.y - box.max[1]),
-        minimumMm: box.marginM === undefined ? -overlap : box.marginM * 1000,
+        minimumMm: cfg.treads.includes(box)
+          ? -cfg.tolerances.penetrationMm
+          : box.marginM === undefined
+            ? -cfg.tolerances.overlapMm
+            : box.marginM * 1000,
         point,
       });
   }
@@ -86,7 +91,7 @@ export function auditPassages(
     additionalSoleSamples++;
     const crossings = sides.flatMap((side) => {
       const shoe = measureShoe(sampler.rig, side, shoes[side], cfg.floorY);
-      return inspectSole(shoe.points, side, boxes, cfg.tolerances.overlapMm);
+      return inspectSole(shoe.points, side, boxes, cfg);
     });
     return { frame, crossings };
   };
@@ -101,6 +106,9 @@ export function auditPassages(
       if (!pass) {
         pass = {
           ...hit,
+          ...(cfg.treads.some((b) => b.name === q.obstacle)
+            ? { entryClearanceMm: hit.clearanceMm }
+            : {}),
           side: q.side,
           obstacle: q.obstacle,
           from: hit.frame,

@@ -147,7 +147,7 @@ for i, floor in enumerate(job["floors"]):
             rig = o
         if hide_panel and o.type == "MESH" and o.name.startswith(("PressPanel", "PressCap")):
             late_panels.append(o)
-        if not character and o.type == "MESH" and len(o.data.vertices) < 2000 and not o.name.startswith(("CarryCase", "StepBeam", "PressPanel", "PressCap")):
+        if not character and o.type == "MESH" and len(o.data.vertices) < 2000 and not o.name.startswith(("CarryCase", "StepBeam", "PressPanel", "PressCap", "Staircase", "DoorFrame", "DoorLeaf", "DoorLever")):
             o.hide_render = True
     if not rig or len(rig.pose.bones) != (character["bones"] if character else 89):
         raise RuntimeError("Unexpected body skeleton")
@@ -192,7 +192,7 @@ front, right = Vector((0, -1, 0)), Vector((1, 0, 0))
 center = Vector((0, 0, 0))
 # Soft-edged studio cyclorama on a continuous ground plane.
 slate = material("Slate", (0.019, 0.026, 0.039), 0.62, 0.045)
-backdrop = [(17, 0), (-3, 0)]
+backdrop = [(45, 0), (-3, 0)]
 for i in range(1, 49):
     t = pi * 0.5 * i / 48
     backdrop.append((-3 - 2.4 * sin(t), 2.4 * (1 - cos(t))))
@@ -325,7 +325,7 @@ def seek(f):
 def in_detail(name, detail):
     if name in {"root", "center_of_mass", "interaction"} or name.startswith("ik_"):
         return False
-    if detail == "press":
+    if detail in {"press", "handle"}:
         return name.endswith("_" + job["event"]["side"]) and name.startswith(
             ("hand_", "index_", "middle_", "thumb_", "ring_", "pinky_")
         )
@@ -382,7 +382,14 @@ def detail_camera(regions, bases, offsets):
     return aim, span
 
 
-for shot, view in enumerate(job["angles"]):
+# Match on the crossing step. Both views share an uninterrupted
+# physical clock, including the frame immediately before the cut.
+shots = [(i, v, 0, None) for i, v in enumerate(job["angles"])]
+cut = job.get("event") or {}
+if cut.get("exitView") and 0 < cut["exitFrame"] < job["count"] // job.get("stride", 1):
+    first = shots[0]
+    shots[:1] = [(0, first[1], 0, cut["exitFrame"]), (0, cut["exitView"], cut["exitFrame"], None)]
+for shot, view, first_frame, end_frame in shots:
     # Sample the entire solved path before choosing one stable lens and
     # centre. The two actors share scale, floor and the same physical clock.
     overview = view == "overview"
@@ -393,10 +400,12 @@ for shot, view in enumerate(job["angles"]):
     close_up = detail != "body"
     regions = []
     track = (close_up or job.get("track", False)) and not overview
+    follow_rise = track and job.get("stairs", False)
     frames = range(job["count"])
     # Both real-time cameras take the same samples. Half speed uses
     # every key of the denser GLB. Include the same final pose.
     display = frames if shot > 0 and job.get("replay") else frames[::job.get("stride", 1)]
+    display = display[first_frame:end_frame]
     event = job.get("event")
     starting = event and event["kind"] == "start"
     if starting and (pair or shot > 0):
@@ -404,6 +413,18 @@ for shot, view in enumerate(job["angles"]):
         for prop in late_panels:
             prop.hide_render = True
     panel = detail == "press"
+    handle = detail == "handle"
+    if handle:
+        display = range(event["fromSample"], event["toSample"] + 1)
+        elev = radians(28)
+        # Cut the fixed jamb away in this shot only. It crosses the
+        # line of sight just as the fingers uncurl over the moving bar.
+        for obj in sc.objects:
+            if obj.type == "MESH" and obj.name.startswith("DoorFrame"):
+                obj.hide_render = True
+        cap = next(o for o in sc.objects if o.type == "MESH" and o.name.startswith("DoorLever"))
+    elif job.get("doorSide") and view == "backQuarter":
+        elev = radians(12)
     if panel:
         # Keep the camera on the switch, including approach and release.
         # Avoid following the wrist into the face of the panel.
@@ -420,9 +441,12 @@ for shot, view in enumerate(job["angles"]):
     placements, advances = {}, {}
     for stage, rig, floor in actors:
         path = []
-        if close_up:
+        if close_up or follow_rise:
             regions.append([])
         stage.rotation_euler[2] = radians(-angles[view])
+        if job.get("doorSide"):
+            angle = -114 if handle else -142 if view == "backQuarter" else angles[view]
+            stage.rotation_euler[2] = radians(-angle) * (1 if job["doorSide"] == "r" else -1)
         if event and event["kind"] == "press":
             # Match the working side and orient the camera relative to
             # the spring axis, even after a turn in the approach.
@@ -439,13 +463,16 @@ for shot, view in enumerate(job["angles"]):
         for f in frames:
             seek(f)
             root = rig.matrix_world
-            if close_up:
+            if close_up or follow_rise:
                 regions[-1].append((Vector((1e6, 1e6, 1e6)), Vector((-1e6, -1e6, -1e6))))
+            if handle and f in display:
+                for x in (-0.1, 0.1):
+                    include_detail(regions[-1][-1], cap.matrix_world @ Vector((x, 0, 0)), "DoorLever")
             if panel and f in display:
                 include_detail(regions[-1][-1], cap.matrix_world.translation, "PressCap")
             if track:
                 body = path_point(rig) if pair else root @ pelves[rig].head
-                body.z = 0
+                body.z = path_point(rig).z if follow_rise else 0
                 path.append(body)
                 if not ground_paths:
                     base = path_point(rig)
@@ -456,7 +483,7 @@ for shot, view in enumerate(job["angles"]):
                 if not name or name == "root" or name.startswith("ik_"):
                     continue
                 p = root @ b.head
-                if close_up and in_detail(name, detail):
+                if (close_up or follow_rise) and in_detail(name, detail):
                     include_detail(regions[-1][-1], p, name)
                 for k in range(3):
                     lo[k] = min(lo[k], p[k])
@@ -469,6 +496,9 @@ for shot, view in enumerate(job["angles"]):
         lateral = max(lateral, hi.x - lo.x + 0.24)
         top = max(top, hi.z + head_room)
         depth = max(depth, hi.y - lo.y)
+    # Include the lintel as well as headroom during the opening.
+    if job.get("doorSide") and not close_up:
+        top = max(top, 2.24)
     # Keep the frame large enough at the near end of a path in perspective.
     span = max(top * 1.21, (2 if pair else 1) * lateral * 1.1 * height / width)
     span += 0.5 * depth * 24 / cam.data.lens
@@ -498,7 +528,9 @@ for shot, view in enumerate(job["angles"]):
             bases[1] = bases[0] + shift
         # Follow the bend on the root path only, preserving pelvic sway
         # and vertical weight transfer. On straight walks lock that axis.
-        axis_of_travel = (tracks[-1] - tracks[0]).normalized()
+        axis_of_travel = tracks[-1] - tracks[0]
+        axis_of_travel.z = 0
+        axis_of_travel.normalize()
         cross = Vector((axis_of_travel.y, -axis_of_travel.x, 0))
         bends = [(p - bases[0]).dot(cross) for p in root_path]
         turning = max(bends) - min(bends) > 0.15
@@ -534,6 +566,10 @@ for shot, view in enumerate(job["angles"]):
                     for d, w in zip(range(-n, n + 1), weights)
                 ) / sum(weights)
                 offset += cross * shift
+            if follow_rise:
+                # Follow only the smoothed rise of the route. The pelvis
+                # can still lower, rotate and move over each support.
+                offset.z = pos.z
             offsets.append(offset)
         span = max(top * 1.19, (3.16 if pair else 1.58) * height / width)
         if pair:
@@ -541,12 +577,12 @@ for shot, view in enumerate(job["angles"]):
             cam.data.type = "ORTHO"
             cam.data.ortho_scale = span
     target = Vector((0, 0, top * (0.51 if track else 0.535)))
-    if panel:
+    if panel or handle:
         offsets = [Vector((0, 0, 0)) for _ in frames]
         target, span = detail_camera(
             [[r[f] for f in display] for r in regions], bases, [offsets[f] for f in display]
         )
-    elif close_up:
+    elif close_up or follow_rise:
         target, span = detail_camera(regions, bases, offsets)
     if profile or (pair and close_up):
         cam.data.type = 'ORTHO'
@@ -567,6 +603,8 @@ for shot, view in enumerate(job["angles"]):
             cyc.data.vertices[i * 2 + j].co = axis(x, y, z)
     cyc.data.update()
     dist = cam.data.lens * span / 24
+    if profile:
+        dist = max(35, dist)
     ahead = front * (dist * cos(elev)) + Vector((0, 0, dist * sin(elev)))
     cam.location = target + ahead
     face(cam, target)
@@ -577,6 +615,11 @@ for shot, view in enumerate(job["angles"]):
             if track:
                 cam.location = target + ahead + offsets[f]
                 bpy.context.view_layer.update()
+            if handle:
+                for x in (-0.1, 0.1):
+                    point = world_to_camera_view(sc, cam, cap.matrix_world @ Vector((x, 0, 0)))
+                    if not (point.z > 0 and .01 < point.x < .99 and .01 < point.y < .99):
+                        raise RuntimeError("Lever outside replay on frame " + str(f))
             if panel:
                 for corner in cap.bound_box:
                     point = world_to_camera_view(sc, cam, cap.matrix_world @ Vector(corner))
@@ -611,10 +654,10 @@ for shot, view in enumerate(job["angles"]):
         # The light rig and backdrop follow the camera in the horizontal
         # plane. Inlays stay in the scene, exposing any planted-foot slip.
         shift = offsets[f] if track else center
-        cyc.location = shift
+        cyc.location = Vector((shift.x, shift.y, 0))
         for obj, initial in light_origins:
             obj.location = initial + shift
-        r.filepath = str(dest / (str(shot) + "-%06d.png" % index))
+        r.filepath = str(dest / (str(shot) + "-%06d.png" % (first_frame + index)))
         bpy.ops.render.render(write_still=True)
         count += 1
         if (index + 1) % max(1, len(display) // 20) == 0 or index + 1 == len(display):

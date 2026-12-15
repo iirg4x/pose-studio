@@ -16,11 +16,11 @@ import { matrix } from '../core/model';
 import { sceneProps } from './sceneProps';
 import { propPlacement } from './payloadBox';
 
-type View = 'front' | 'side' | 'profile' | 'threeQuarter' | 'rear' | 'overhead';
+type View = 'front' | 'side' | 'profile' | 'threeQuarter' | 'backQuarter' | 'rear' | 'overhead';
 interface Options extends ReviewTiming {
   character?: FittedReview;
   clip?: string;
-  focus?: 'body' | 'feet' | 'upper' | 'press';
+  focus?: 'body' | 'feet' | 'upper' | 'press' | 'handle';
   views: View[];
   overlay: boolean;
   track?: boolean;
@@ -33,6 +33,7 @@ const dirs: Record<View, [number, number, number]> = {
   profile: [-1, Math.tan(Math.PI / 180), 0],
   threeQuarter: [-0.75, 0.2, 1],
   rear: [0, 0.07, -1],
+  backQuarter: [-1, 0.26, -0.79],
   overhead: [0, 1, 0],
 };
 const label: Record<View, string> = {
@@ -41,6 +42,7 @@ const label: Record<View, string> = {
   profile: 'Profile',
   threeQuarter: 'Three-quarter',
   rear: 'Rear',
+  backQuarter: 'Rear three-quarter',
   overhead: 'Overhead',
 };
 const canvas = (w: number, h: number) => {
@@ -81,6 +83,10 @@ export async function setup(options: Options) {
   const pad = focus === 'press' ? pads[0] : undefined;
   if (focus === 'press' && pads.length !== 1)
     throw Error('Select a clip with a single spring panel for a press close-up.');
+  const door = cfg.door;
+  const grip = focus === 'handle' ? door : undefined;
+  if (focus === 'handle' && !grip) throw Error('Choose a door take for a lever close-up.');
+  const detailSide = grip?.side ?? pad?.body.at(-1);
   const shoes = focus === 'feet' && !fitted ? sampleShoes(sampler, clip, cfg) : undefined;
   const props = await Promise.all(
     sceneProps(p).map(async ({ id, asset, model, fixed }) => {
@@ -105,6 +111,10 @@ export async function setup(options: Options) {
       return { id, group, corners, fixed, placement: propPlacement(asset) };
     }),
   );
+  if (grip) {
+    const jamb = props.find((o) => o.id === 'prop:door_frame');
+    if (jamb) jamb.group.visible = false;
+  }
   const position = (slot: 'root' | 'pelvis') =>
     fitted ? fitted.position(slot) : rig.position(slot);
   const poseFrame = (f: number) => {
@@ -137,7 +147,7 @@ export async function setup(options: Options) {
     worldBounds = new T.Box3();
   const roots: T.Vector3[] = [];
   const route =
-    options.track && !pad
+    options.track && !detailSide
       ? Array.from({ length: p.end + 1 }, (_, f) => {
           if (rows.length) {
             roots.push(rows[f * gridStep].root);
@@ -159,6 +169,7 @@ export async function setup(options: Options) {
   const total = weights.reduce((a, b) => a + b, 0);
   const motion = route.map((r) => r.dot(axis));
   const transverse = new T.Vector3(axis.z, 0, -axis.x);
+  const ascent = cfg.staircase ? roots.map((r) => r.y) : [];
   const bends = roots.map((r) => r.dot(transverse));
   const dolly = bends.length && Math.max(...bends) - Math.min(...bends) > 0.15;
   const offsetAt = (f: number) => {
@@ -177,7 +188,8 @@ export async function setup(options: Options) {
     return axis
       .clone()
       .multiplyScalar(window(motion, axis))
-      .addScaledVector(transverse, dolly ? window(bends, transverse) : 0);
+      .addScaledVector(transverse, dolly ? window(bends, transverse) : 0)
+      .setY(ascent.length ? window(ascent, new T.Vector3(0, 1, 0)) : 0);
   };
   const samples = frames.map((time) => {
     const { frame, lap } = reviewSample(time, p.end);
@@ -187,6 +199,11 @@ export async function setup(options: Options) {
   const laps = [...new Set(samples.map((q) => q.lap))];
   const projections = views.map((view) => {
     const dir = new T.Vector3(...dirs[view]).normalize();
+    if (door && view !== 'overhead') {
+      if (view === 'backQuarter') dir.set(grip ? -0.95 : -0.56, grip ? 1.52 : 0.36, -1).normalize();
+      if (grip && view === 'side') dir.set(-1, 0.51, -0.44).normalize();
+      if (door.side === 'l') dir.x = -dir.x;
+    }
     if (pad && view !== 'overhead') {
       if (view === 'threeQuarter') dir.set(-0.82, 0.28, -0.68).normalize();
       if (pad.body.endsWith('_l')) dir.x = -dir.x;
@@ -211,12 +228,18 @@ export async function setup(options: Options) {
         const v = proj.view === 'overhead' ? world : moving;
         proj.point(v);
         if (!fitted && name === 'head') proj.point(v.clone().setY(v.y + 0.19));
-        if (name === 'foot_l' || name === 'foot_r') proj.point(v.clone().setY(cfg.floorY));
+        if (!cfg.staircase && (name === 'foot_l' || name === 'foot_r'))
+          proj.point(v.clone().setY(cfg.floorY));
       }
     };
     if (pad) {
       const cap = props.find((o) => o.id === pad.spring!.cap)!;
       for (const c of cap.corners) include(c.clone().applyMatrix4(cap.group.matrixWorld));
+    }
+    if (grip) {
+      const handle = props.find((o) => o.id === 'prop:door_lever')!;
+      for (const x of [-0.095, 0.095])
+        include(new T.Vector3(x, 0, 0).applyMatrix4(handle.group.matrixWorld));
     }
     if (focus === 'body')
       for (const { group, corners, fixed } of props) {
@@ -236,8 +259,8 @@ export async function setup(options: Options) {
       if (focus === 'feet' && !/^(calf|foot|ball)_[lr]$/.test(name)) continue;
       if (focus === 'upper' && leg) continue;
       if (
-        pad &&
-        (!/^(hand|index|thumb|middle|ring|pinky)_/.test(name) || name.at(-1) !== pad.body.at(-1))
+        detailSide &&
+        (!/^(hand|index|thumb|middle|ring|pinky)_/.test(name) || name.at(-1) !== detailSide)
       )
         continue;
       include(bone.getWorldPosition(new T.Vector3()), name);
@@ -249,9 +272,11 @@ export async function setup(options: Options) {
         include(foot.toe);
       }
   }
-  bounds.max.y += focus === 'feet' || pad ? 0.07 : 0.19;
+  bounds.max.y += focus === 'feet' || detailSide ? 0.07 : 0.19;
   bounds.min.y =
-    focus === 'upper' || pad ? bounds.min.y - 0.06 : Math.min(cfg.floorY, bounds.min.y - 0.055);
+    focus === 'upper' || detailSide
+      ? bounds.min.y - 0.06
+      : Math.min(cfg.floorY, bounds.min.y - 0.055);
   const center = bounds.getCenter(new T.Vector3()),
     size = bounds.getSize(new T.Vector3());
   const scene = new T.Scene();
@@ -360,7 +385,7 @@ export async function setup(options: Options) {
     const span =
       view === 'overhead'
         ? Math.max(1.65, dims.y * 1.16 + 0.55, ((dims.x * 1.16 + 0.55) * h) / w)
-        : pad
+        : detailSide
           ? Math.max(0.23, dims.y * 1.1 + 0.11, ((dims.x + 0.12) * h) / w)
           : focus === 'feet'
             ? Math.max(0.83, 1.19 * dims.y + 0.14, ((dims.x + 0.21) * h) / w)
@@ -509,7 +534,7 @@ export async function setup(options: Options) {
         context.beginPath();
         context.setLineDash([4, 5]);
         context.moveTo(...screen(row.com));
-        context.lineTo(...screen(row.com.clone().setY(cfg.floorY)));
+        context.lineTo(...screen(row.com.clone().setY(row.supportY ?? cfg.floorY)));
         context.stroke();
         context.setLineDash([]);
         for (const witness of row.witnesses) {
@@ -552,6 +577,7 @@ export async function setup(options: Options) {
       frames,
       views,
       focus,
+      ...(grip ? { cutaway: 'DoorFrame' } : {}),
       repeat: options.repeat ?? 1,
       slow: options.slow ?? 1,
       ...(options.around === undefined ? {} : { around: options.around }),

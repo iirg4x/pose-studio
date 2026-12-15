@@ -28,7 +28,9 @@ export function massTargets(sampler: PoseSampler, clip: Clip, cfg: Settings, s: 
     // translation. Resolve it once on the full rig, then reuse its
     // world matrix in each trial at this time.
     const values =
-      fixed && bindings.length && cfg.loads.length ? sampler.solve(clip, f) : evaluate(p, f);
+      fixed && bindings.length && (cfg.loads.length || cfg.door)
+        ? sampler.solve(clip, f)
+        : evaluate(p, f);
     return {
       f,
       base: sample(p.tracks.hips, f),
@@ -44,7 +46,9 @@ export function massTargets(sampler: PoseSampler, clip: Clip, cfg: Settings, s: 
   // Resolve the bindings before measuring a spring or prop load in
   // each trial, just as PoseSampler does for the final audit.
   const attachments =
-    cfg.loads.length && samples.some((q) => !q.fixed) ? new AttachmentSolver() : undefined;
+    (cfg.loads.length || cfg.door) && samples.some((q) => !q.fixed)
+      ? new AttachmentSolver()
+      : undefined;
   const prepared = new Map<
     number,
     ReturnType<NonNullable<ReturnType<typeof balanceRig>>['capture']>

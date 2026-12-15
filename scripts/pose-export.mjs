@@ -9,7 +9,7 @@ const usage = `node scripts/pose-export.mjs --in clip.pose --out take.glb [--cli
 Use --character male|female to fit a rolling walk to a bundled example and check its boots on playback.
 Use --inspect with --character instead of --out for a read-only GLB round trip.
 Reopen and audit a full-body Manny clip before baking its solved animation.
-GLB contains the skinned authoring mesh and any visible generated carry case. FBX contains animation on the Manny skeleton.
+GLB includes the skinned authoring mesh and visible generated doors, stairs, switches, beams and cases. FBX contains animation on the Manny skeleton.
 Use --require-forces to withhold export when any force sample remains unresolved.
 Root motion stays in the clip. External props, camera, audio and preview skins are omitted.
 All baked samples are read back and compared before a new output can be written.`;

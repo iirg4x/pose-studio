@@ -17,7 +17,7 @@ export function balanceRig(source: MannyRig, cfg: Settings) {
     cfg.contacts?.some((c) =>
       c.effector.startsWith('foot_')
         ? !!c.relativeTo
-        : !c.marker || (!!c.relativeTo && !c.relativeTo.startsWith('prop:')),
+        : (!c.marker && !c.offset) || (!!c.relativeTo && !c.relativeTo.startsWith('prop:')),
     )
   )
     return;

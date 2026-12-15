@@ -82,13 +82,20 @@ export function armAim(rig: MannyRig, side: Side) {
   };
 
   return (
-    style: 'wave' | 'point' | 'press',
+    style: 'wave' | 'point' | 'press' | 'grip',
     parent: Quaternion,
     source: Vector3,
     heading: Vector3,
     mark: Vector3,
     sweep: number,
     flick: number,
+    grip?: {
+      offset: Vector3;
+      world: Quaternion;
+      protractDeg?: number;
+      elbowOut?: number;
+      softReachM?: number;
+    },
   ) => {
     const wave = style === 'wave';
     const gaze = unit(source, mark);
@@ -102,7 +109,9 @@ export function armAim(rig: MannyRig, side: Side) {
     // Elevate and protract the shoulder, then solve the arm relative
     // to the moving shoulder socket. Keep the original collar length.
     const lift = degToRad(wave ? 8 : 4);
-    const raise = spin(heading, sign * lift).premultiply(spin(up, -sign * degToRad(wave ? 5 : 9)));
+    const raise = spin(heading, sign * lift).premultiply(
+      spin(up, -sign * degToRad(grip?.protractDeg ?? (wave ? 5 : 9))),
+    );
     const collar = raise.clone().multiply(parent);
     const offset = bp.clone().sub(pt('clavicle')).applyQuaternion(collar);
     const joint = source.clone().add(offset);
@@ -129,7 +138,7 @@ export function armAim(rig: MannyRig, side: Side) {
           .normalize()
       : direction.clone().addScaledVector(plane, -0.21).normalize();
     let touch: Quaternion | undefined;
-    if (style === 'press') {
+    if (style === 'press' || style === 'grip') {
       // Locate the wrist behind the actual pad, then solve the two
       // links in a plane biased down and away from the body. A shorter
       // reach brings the forearm up into the pointing direction.
@@ -140,17 +149,29 @@ export function armAim(rig: MannyRig, side: Side) {
         .addScaledVector(out, -0.1)
         .normalize();
       const palmar = toward.clone().multiplyScalar(-0.68).addScaledVector(up, -0.74).normalize();
-      touch = axes(ray, palmar).multiply(pointHand);
-      const armTarget = mark.clone().sub(tip.clone().applyQuaternion(touch)).sub(joint);
-      const distance = clamp(
+      touch = grip
+        ? grip.world.clone().multiply(bind('hand').invert())
+        : axes(ray, palmar).multiply(pointHand);
+      const contact = grip
+        ? grip.offset.clone().applyQuaternion(grip.world)
+        : tip.clone().applyQuaternion(touch);
+      const armTarget = mark.clone().sub(contact).sub(joint);
+      let distance = clamp(
         armTarget.length(),
         Math.abs(upperLength - foreLength) + 0.035,
         upperLength + foreLength - 0.004,
       );
+      // Once the object is free, ease into extension. Hard clipping at
+      // full reach causes a velocity jump when the elbow hits its stop.
+      // tanh matches position, velocity and acceleration at the join.
+      const width = grip?.softReachM ?? 0;
+      const start = upperLength + foreLength - 0.004 - width;
+      if (width > 0 && armTarget.length() > start)
+        distance = start + width * Math.tanh((armTarget.length() - start) / width);
       const reach = armTarget.normalize();
       const pole = out
         .clone()
-        .multiplyScalar(0.54)
+        .multiplyScalar(grip?.elbowOut ?? 0.54)
         .addScaledVector(up, -1)
         .projectOnPlane(reach)
         .normalize();

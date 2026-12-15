@@ -8,7 +8,8 @@ node scripts/pose-agent.mjs [job.json | -] [--in project.pose] [--clip id] [--ou
 Use - for JSON on stdin. With only --in, validate the whole active clip.
 For position-based rigs, use --in model.poserig and optionally --out adjusted.poserig.
 New projects use {"create":{"end":24},"operations":[{"op":"validate"}]}.
-Operations: describe, rules, read, sample, keys, key, reach, path, spine, look, glance, gesture, planWalk, walk, gait, refineWalk, jump, react, balance, copyPose, mode, retime, moveKey, deleteKey, validate, audit, stabilize, fix.
+Operations: describe, rules, read, sample, keys, key, reach, path, spine, look, glance, gesture, press, door, stairs, planWalk, walk, gait, refineWalk, jump, react, balance, copyPose, mode, retime, moveKey, deleteKey, validate, audit, stabilize, fix.
+Try docs/agent/door.json for a lever and walk-through, or docs/agent/stairs.json for multi-level contacts.
 Try docs/agent/launch.json for an impulse jump, stride.json for steps, gust.json for a wind response, spine.json for torso rotation or glance.json for a timed turn during a change of pace.\nUse greeting.json for a glance and a free-hand wave while carrying a case, arrival.json for a walk from rest and a staggered stop, foot-roll.json for heel contact and toe release, stance.json for coordinated stance and arm timing, wrist-path.json for a fitted arm swing, foot-loading.json for a guided weight transfer, rhythm.json for a planned multi-stride loop, corner.json for a start-to-stop curved walk or carry.json for a one-hand load.
 Use --audit with --in for a full-body mechanics check. --trace includes the measured timeline.
 See docs/MECHANICS.md for world paths, contact plans, loads, physics, repairs and visual review.

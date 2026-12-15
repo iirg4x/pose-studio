@@ -20,6 +20,7 @@ Use --character male|female for a rolling walk on a bundled example. Forces desc
 A replay samples twice as many intervals on a second camera at half speed.
 Use --detail start for the full take followed by the opening two steps.
 A matched start comparison isolates the opening at both speeds.
+Use --detail handle for a lever cutaway with the jamb omitted from the replay.
 Use --detail press for a close-up around a single spring contact. Use --detail feet or upper for a tracked close-up. A pair shares the camera and scale. The default
 solo replay follows the torso. Use --detail body for the full figure.
 Use --second for a second full-body view in real time. --track follows a walk
@@ -127,10 +128,12 @@ async function main() {
   const next = v.second ?? v.replay;
   if (
     v.detail !== undefined &&
-    (!v.replay || !['feet', 'upper', 'body', 'start', 'press'].includes(v.detail))
+    (!v.replay || !['feet', 'upper', 'body', 'start', 'press', 'handle'].includes(v.detail))
   )
-    throw Error('Use --detail feet, upper, body, start or press with --replay.');
+    throw Error('Use --detail feet, upper, body, start, press or handle with --replay.');
   if (v.detail === 'start' && repeat > 1) throw Error('A standing start cannot repeat.');
+  if (v.detail === 'handle' && (v.compare || repeat > 1))
+    throw Error('Use one push-through take for a lever replay.');
   if (v.detail === 'press' && (v.compare || v.repeat > 1))
     throw Error('Use one non-repeating take for a button replay.');
   const detail = v.detail ?? (v.replay && !v.compare && next !== 'overview' ? 'upper' : 'body');
@@ -240,6 +243,32 @@ async function main() {
     event = { kind: 'start', ...start, fromSample, toSample, hidePanel };
     if (v.compare) count = (toSample - fromSample) / stride + 1;
   }
+  if (detail === 'handle') {
+    const { door, fps: original } = takes[0].report;
+    if (!door || !door.contactSamples) throw Error('No checked door contact in this clip.');
+    const { side, touch, unlock, release } = door;
+    const margin = Math.round(0.23 * rateHz);
+    event = {
+      kind: 'handle',
+      side,
+      touch,
+      unlock,
+      release,
+      cutaway: 'DoorFrame',
+      ...(v.view === 'backQuarter'
+        ? {
+            exitView: 'threeQuarter',
+            exitFrame: Math.round(
+              ((release + (0.125 * (sampleCount - 1) * original) / rateHz) * rateHz) /
+                original /
+                stride,
+            ),
+          }
+        : {}),
+      fromSample: Math.max(0, touch * (rateHz / original) - margin),
+      toSample: Math.min(sourceCount - 1, release * (rateHz / original) + margin),
+    };
+  }
   if (detail === 'press') {
     const { presses, fps: original } = takes[0].report;
     if (presses?.length !== 1 || !(presses[0].peakForceN > 0))
@@ -279,6 +308,8 @@ async function main() {
       track: !!v.track,
       replay: !!v.replay,
       floors: takes.map((t) => t.report.floorY ?? 0),
+      doorSide: takes.length === 1 ? takes[0].report.door?.side : undefined,
+      stairs: takes.every((t) => !!t.report.staircase),
       characters: takes.map((t) => t.report.character),
     };
     await writeFile(join(temp, 'stage.json'), JSON.stringify(settings), { flag: 'wx' });
@@ -331,6 +362,10 @@ async function main() {
           Math.round(height * size) +
           ':fontcolor=0x' +
           color +
+          (detail === 'handle'
+            ? ':shadowcolor=black@0.8:shadowx=1:shadowy=1:box=1:boxcolor=0x102333@0.76:boxborderw=' +
+              Math.round(height * 0.011)
+            : '') +
           ':x=(w*' +
           x +
           "-text_w/2):y=(h*0.054-text_h/2):enable='" +
@@ -350,8 +385,15 @@ async function main() {
     }
     if (v.replay) {
       const x = v.compare ? 0.5 : 0.14;
-      label('Real time', x, 0.021, 'lt(n,' + count + ')');
-      label('Half speed', x, 0.021, 'gte(n,' + count + ')', 'FFD39B');
+      const size = detail === 'handle' ? 0.025 : 0.021;
+      label('Real time', x, size, 'lt(n,' + count + ')');
+      label(
+        detail === 'handle' ? 'Half speed  /  Cutaway' : 'Half speed',
+        x,
+        size,
+        'gte(n,' + count + ')',
+        'FFD39B',
+      );
     }
     filters.push(
       src +
