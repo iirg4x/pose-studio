@@ -32,6 +32,20 @@ Run `npm test -- tests/mannyFollow.test.ts tests/linkedPose.test.ts tests/bodyHa
 
 ## Agent workflow
 
+Watch three clips made with Pose Studio. Each preview links to a 1080p, 60 fps MP4. Use the linked jobs to try each action or follow the [scene guide](docs/agent/scene-actions.md) for the exact filming commands.
+
+| [Walk from rest](docs/agent/videos/Walk-from-rest.mp4) | [Open a door](docs/agent/videos/Open-and-pass-through.mp4) | [Climb five steps](docs/agent/videos/Stair-ascent.mp4) |
+| --- | --- | --- |
+| [![Walking from rest](docs/agent/videos/Walk-from-rest.jpg)](docs/agent/videos/Walk-from-rest.mp4) | [![Opening a door](docs/agent/videos/Open-and-pass-through.jpg)](docs/agent/videos/Open-and-pass-through.mp4) | [![Climbing stairs](docs/agent/videos/Stair-ascent.jpg)](docs/agent/videos/Stair-ascent.mp4) |
+| [Walking job](docs/agent/character-walk.json) · First two steps replayed at half speed | [Door job](docs/agent/door.json) · Lever contact and release | [Stair job](docs/agent/stairs.json) · Side and rear views |
+
+The [Pose Studio skill](.agents/skills/pose-studio/SKILL.md) is included in this checkout. After `npm ci` with Node 22, run these commands from the repository root to find the tools and make a checked walk with a two-view preview. The preview needs FFmpeg and Playwright Chromium (`npx playwright install chromium`). For the first movie above, use Blender 5 and FFmpeg and replace `--video walk.mp4 --track` with `--film walk.mp4 --replay start --size 1920x1080`.
+
+```sh
+node .agents/skills/pose-studio/scripts/pose.mjs --where
+node .agents/skills/pose-studio/scripts/pose.mjs docs/agent/character-walk.json --out walk.pose --video walk.mp4 --track --require-forces
+```
+
 For interactions, use the [scene actions guide](docs/agent/scene-actions.md). [Open a door](docs/agent/door.json) with a moving hand contact and a swinging leaf, or [climb stairs](docs/agent/stairs.json) with individual tread contacts. The scene travels with the editable project and GLB export.
 
 For full-body animation, start with the [planned walking loop](docs/agent/rhythm.json), [passing glance](docs/agent/glance.json), [overground walk](docs/agent/overground.json), [impulse jump](docs/agent/launch.json), [wind response](docs/agent/gust.json), [spine rotation](docs/agent/spine.json) or [contact repair](docs/agent/repair.json) job. The [motion guide](docs/MECHANICS.md) explains how to stage an action, inspect individual steps and physical loads, render a real-time preview or studio MP4 and export verified GLB or FBX motion.

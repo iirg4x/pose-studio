@@ -12,15 +12,17 @@ node scripts/pose-film.mjs --in climb.pose --view profile --second backQuarter -
 node scripts/pose-export.mjs --in entry.pose --out entry.glb --require-forces
 ```
 
-The installed Pose Studio skill can run this sequence from another working directory. The launcher checks the whole clip, reopens the candidate and verifies the movie before releasing it. Keep the report with the working files. Use fresh paths in existing directories.
+The [Pose Studio skill](../../.agents/skills/pose-studio/SKILL.md) can run this sequence from another working directory. Resolve the launcher from the repository root first. The launcher checks the whole clip, reopens the candidate and verifies the movie before releasing it. Keep the report with the working files. Use fresh paths in existing directories.
 
 ```powershell
-$pose = Join-Path $HOME '.codex/skills/pose-studio/scripts/pose.mjs'
-node $pose --door r --door-kg 17 --open-deg 84 --film entry.mp4 --replay handle --out entry.pose --report entry.json
-node $pose --stairs 5 --lead l --rise-mm 175 --run-mm 315 --film climb.mp4 --track --out climb.pose --report climb.json
+$pose = (Resolve-Path '.agents/skills/pose-studio/scripts/pose.mjs').Path
+node $pose --door r --door-kg 17 --open-deg 84 --film entry.mp4 --replay handle --size 1920x1080 --out entry.pose --report entry.json
+node $pose --stairs 5 --lead l --rise-mm 175 --run-mm 315 --film climb.mp4 --track --size 1920x1080 --out climb.pose --report climb.json
 node $pose --in entry.pose --video grip.mp4 --around handle --slow 3
 node $pose --in climb.pose --video toe.mp4 --around tread --slow 3
 ```
+
+These launcher settings produce the [door movie](videos/Open-and-pass-through.mp4) and [stair movie](videos/Stair-ascent.mp4). The stair movie uses the launcher's default 4.96 seconds, rounded to end frame 149. The editable stair job above uses a slightly faster ascent ending at frame 145.
 
 Use `--video` for a quick two-view inspection and `--film` for a Blender render. `--fps`, `--seconds` and `--substeps` set the display rate, duration and number of force intervals per display frame. The launcher defaults to 30 fps. At 30 fps it uses three force intervals per frame. Motion is in metres, +Y is up and the actor starts facing +Z. Hand and foot sides are the actor's.
 
