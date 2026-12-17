@@ -17,6 +17,7 @@ const prompts = [
   ['littleSettle', 'dropMm', 18.4, 'pelvis', 'mm', 'below'],
   ['earlyRise', 'lowPointMs', 0, 'pelvis', 'ms', 'below'],
   ['earlyThrust', 'pickupMps2', 14.8, 'foot', 'm/s^2', 'above'],
+  ['earlyRebend', 'kneeReboundDeg', 2.2, 'calf', 'deg', 'above'],
   ['lowHeel', 'heelAtLiftMm', 8.3, 'foot', 'mm', 'below'],
   ['unevenSupport', 'stanceExcursionDeg', 8.7, 'calf', 'deg', 'above'],
   ['earlyPushOff', 'backPitchDeg', 17.1, 'foot', 'deg', 'above'],
@@ -85,6 +86,20 @@ export function inspectStart(
   // A gentler pickup can move a hitch to the other end of the swing.
   // Report the signed minimum separately, through the first heel-down.
   const brakingMps2 = peak((lift + land) / 2, land, forwardAccel, -1);
+  // A knee can pass every joint check and still snap straight, then
+  // fold again before the heel takes weight. Locate the reversal on
+  // the evaluated chain, including the subframes of a reopened take.
+  const straightest = peak((lift + land) / 2, land, (r) => r[side].knee, -1);
+  const extended = at(straightest.frame)[side];
+  const extension = {
+    joint: 'calf_' + side,
+    side,
+    frame: straightest.frame,
+    kneeDeg: straightest.value,
+    atLandingDeg: round(strike[side].knee),
+    spareReachMm: round(1000 * (extended.leg - extended.hip.distanceTo(extended.anklePoint))),
+  };
+  const kneeReboundDeg = sample(at(straightest.frame), strike[side].knee - extended.knee);
   const peakKneeRateDegPerSec = peak(
     lift,
     land,
@@ -142,6 +157,7 @@ export function inspectStart(
     backPitchDeg,
     stanceExcursionDeg,
     pickupMps2,
+    kneeReboundDeg,
   };
   const advance = strike[side].heel.clone().sub(begin[side].heel).dot(forward);
   // A later press has no bearing on the first step. Check the time of
@@ -194,6 +210,7 @@ export function inspectStart(
     support,
     ...measures,
     brakingMps2,
+    extension,
     acceptance,
     peakKneeRateDegPerSec,
     kneePeakDeg: peak(lift, land, (r) => r[side].knee),

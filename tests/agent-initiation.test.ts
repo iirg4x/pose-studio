@@ -1,9 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { decodeProject } from '../shared/project-codec.mjs';
+import { validateLibrary } from '../src/core/library';
+import { sample } from '../src/core/model';
 import { loadAgentRig, runJob } from '../src/agent/headless';
+import { keyControl } from '../src/agent/keys';
 import type { PoseSampler } from '../src/agent/poseSampler';
 import type { validateMotion } from '../src/agent/validation';
-import type { inspectGait } from '../src/agent/inspectGait';
+import { inspectGait } from '../src/agent/inspectGait';
 import { planWalk } from '../src/agent/planWalk';
 
 const rhythm = {
@@ -72,6 +76,49 @@ describe('solved motion from standing', () => {
   beforeAll(async () => {
     sampler = await loadAgentRig(Uint8Array.from(await readFile('public/assets/manny.glb')).buffer);
   });
+  it('keeps the right leg soft through the first heel strike and locates a premature extension after editing', async () => {
+    const job = JSON.parse(await readFile('docs/agent/character-walk.json', 'utf8'));
+    const { report, output } = await runJob(sampler, job, undefined, undefined, true);
+    expect(report).toMatchObject({ ok: true, checked: 'clip' });
+    const g = gait(report.results[3]);
+    const start = g.start!;
+    expect(start).toMatchObject({
+      side: 'r',
+      lift: 28,
+      land: 40,
+      otherLift: 45,
+      otherLand: 57,
+      extension: { joint: 'calf_r', side: 'r' },
+      review: [],
+    });
+    expect(start.extension.kneeDeg).toBeGreaterThan(11);
+    expect(start.extension.spareReachMm).toBeGreaterThan(4);
+    expect(start.extension.atLandingDeg).toBeCloseTo(g.steps[0].strikeKneeDeg, 5);
+    expect(start.kneeReboundDeg.value).toBeLessThan(1.5);
+    expect(g.steps[0].landing!.knee.mps2).toBeLessThan(11);
+    expect(physical(report.results[4]).coverage.complete).toBe(true);
+
+    const clip = validateLibrary(await decodeProject(output!)).clips[0];
+    const reopened = inspectGait(sampler, clip).start!;
+    expect(reopened.extension).toEqual(start.extension);
+    const frame = start.land - 0.75;
+    const foot = sample(clip.project.tracks.foot_r, frame);
+    foot.p[2] += 0.014;
+    keyControl(clip.project, 'foot_r', frame, { p: foot.p });
+    const edited = inspectGait(sampler, clip).start!;
+    expect(edited.review).toContainEqual({
+      cue: 'earlyRebend',
+      metric: 'kneeReboundDeg',
+      joint: 'calf_r',
+      side: 'r',
+      frame,
+      measured: edited.kneeReboundDeg.value,
+      reference: 2.2,
+      direction: 'above',
+      unit: 'deg',
+    });
+    expect(edited.extension.spareReachMm).toBeLessThan(start.extension.spareReachMm);
+  }, 90000);
   it('softens the pickup and coordinates the rear heel and arms without losing the final press', async () => {
     const job = JSON.parse(await readFile('docs/agent/start.json', 'utf8'));
     const { report: r, output } = await runJob(sampler, job, undefined, undefined, true);
@@ -108,6 +155,8 @@ describe('solved motion from standing', () => {
       review: [],
     });
     expect(start.shiftMm.value).toBeGreaterThan(45);
+    expect(start.extension).toMatchObject({ joint: 'calf_l', side: 'l' });
+    expect(start.kneeReboundDeg.value).toBeLessThan(1.5);
     expect(start.dropMm.value).toBeGreaterThan(20);
     expect(start.lowPointMs.value).toBeGreaterThan(25);
     expect(start.lowPointMs.value).toBeLessThan(125);

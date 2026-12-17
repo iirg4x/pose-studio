@@ -8,7 +8,7 @@ import type { Route } from './overgroundFeet';
 import { smooth, vec } from './worldTracks';
 
 import { stepClock } from './walkRhythm';
-import { acceptFirstStep } from './gaitInitiation';
+import { acceptFirstStep, openingBend } from './gaitInitiation';
 import { loadingCurve } from './stepLoading';
 import { fitPath, profile } from './gaitFit';
 
@@ -147,7 +147,13 @@ export function walkingHeight(
         1.2 *
         route.rhythm.startFromRest *
         (1 - MathUtils.smoothstep(f, route.rest?.beforeFrames ?? 0, steps[0].land));
-    return { l: support('l'), r: support('r'), dip, reserve };
+    let minimumBend = route.rhythm ? 6.7 + 0.6 * route.rhythm.transfer + reserve : 8.1;
+    if (route.rhythm?.startFromRest) {
+      const first = steps[0];
+      const opening = openingBend(f, first.lift, first.land, p.fps);
+      minimumBend += route.rhythm.startFromRest * Math.max(0, opening - minimumBend);
+    }
+    return { l: support('l'), r: support('r'), dip, minimumBend };
   });
   const accel = loadingCurve(route, input.length, s, p.physicalModel?.gravityMps2 ?? 9.81);
   if (route.rhythm?.startFromRest)
@@ -174,15 +180,7 @@ export function walkingHeight(
         const dist = diff.x * diff.x + diff.z * diff.z;
         const at = (deg: number) =>
           current + 0.846 * (Math.sqrt(Math.max(0, reach(deg) - dist)) - diff.y);
-        cap = Math.min(
-          cap,
-          at(
-            Math.max(
-              targets[side].crossingBend,
-              route.rhythm ? 6.7 + 0.6 * route.rhythm.transfer + targets.reserve : 8.1,
-            ),
-          ),
-        );
+        cap = Math.min(cap, at(Math.max(targets[side].crossingBend, targets.minimumBend)));
         sum += w * at(bend);
         load += w;
       }

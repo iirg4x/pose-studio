@@ -89,7 +89,9 @@ export function firstFlight(
   u: number,
   strength: number,
 ) {
-  const along = profile([0, 0.034, 0.096, 0.188, 0.308, 0.45, 0.597, 0.737, 0.857, 0.946, 1], u);
+  // Let the knee carry the shoe. Finishing the forward travel early
+  // straightens the leg in the air and makes it fold again before load.
+  const along = profile([0, 0.034, 0.096, 0.188, 0.304, 0.439, 0.58, 0.714, 0.833, 0.923, 1], u);
   const side = profile([0, 0.15, 0.4, 0.65, 0.8, 0.85, 0.86, 0.88, 0.9, 0.945, 1], u);
   ankle.z = lerp(ankle.z, lerp(a.z, b.z, along), strength);
   ankle.x = lerp(ankle.x, lerp(a.x, b.x, side), strength);
@@ -111,6 +113,16 @@ export function firstFlight(
   );
   const low = min + clearance * profile([0, 0.64, 1, 0.91, 0.8, 0.65, 0.45, 0.35, 0.3, 0.22, 0], u);
   ankle.y = lerp(ankle.y, 0.5 * (goal + low + Math.hypot(goal - low, 0.006 * arc(u))), strength);
+}
+
+/** Give the stepping knee room to yield before heel rise and again as
+ * the leg reaches forward. A smooth pulse in physical time lets the
+ * height solver lower the pelvis while respecting both shoe contacts.
+ * These are reach objectives in degrees, never edits to the joint rules. */
+export function openingBend(frame: number, lift: number, land: number, fps: number) {
+  const pulse = (mark: number, lead: number, width: number) =>
+    Math.max(0, 1 - (((frame - mark) / fps + lead) / width) ** 2) ** 3;
+  return Math.max(9.5 * pulse(lift, 0.168, 0.19), 11 * pulse(land, 0.037, 0.17));
 }
 
 /** On the back foot, allow pitch to keep increasing after toe-off.
