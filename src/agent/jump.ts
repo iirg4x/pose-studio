@@ -26,7 +26,7 @@ interface TimedJumpOptions {
 
 /** Quintic with zero initial velocity/acceleration, and a specified end
  * displacement, velocity and acceleration. Reverse it for landing absorption. */
-export function launchHeight(t: number, seconds: number, dy: number, v: number, g: number) {
+function launchHeight(t: number, seconds: number, dy: number, v: number, g: number) {
   const u = v * seconds,
     a = -g * seconds ** 2;
   return (

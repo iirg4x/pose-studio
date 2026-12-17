@@ -186,7 +186,7 @@ export function centerSupport(
 /** Fit the mass path at the same time resolution as the audit. A cubic
  * through integer root keys alone can introduce large half-frame accelerations
  * when the torso rotates quickly, even if every integer mass target is exact. */
-export function fitFlight(sampler: PoseSampler, clip: Clip, cfg: Settings, rows: Observation[]) {
+function fitFlight(sampler: PoseSampler, clip: Clip, cfg: Settings, rows: Observation[]) {
   const p = clip.project;
   const edits: Write[] = [];
   const s = Math.max(2, cfg.substeps);

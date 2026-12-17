@@ -6,7 +6,7 @@ type Leg = { thigh: Vector3; ankle: Vector3; knee: Vector3; span: number };
 // Normalised recovery measured from a forward running cycle. The boot first
 // leaves the ground behind the hip. It clears the opposite shin as the heel
 // folds, then returns to the next footprint before accepting any weight.
-export function recovery(t: number) {
+function recovery(t: number) {
   t = clamp(t, 0, 1);
   const peak = 0.546;
   const u = t <= peak ? t / peak : (1 - t) / (1 - peak);

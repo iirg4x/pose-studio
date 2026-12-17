@@ -23,7 +23,7 @@ export const effortBones = trunkEfforts.concat(
 );
 
 /** Offset is a material point in the named bone or prop's local frame. */
-export interface Attachment {
+interface Attachment {
   body: string;
   offset?: V3;
 }
@@ -69,7 +69,7 @@ export interface Payload extends Attachment {
   };
 }
 
-export interface WindKey {
+interface WindKey {
   frame: number;
   windMps: V3;
 }
@@ -85,7 +85,7 @@ export type Obstacle =
   | { name: string; min: V3; max: V3; marginM?: number; prop?: string }
   | { name: string; center: V3; radius: number };
 
-export const defaults = {
+const defaults = {
   driftMm: 5,
   gapMm: 6,
   penetrationMm: 5,

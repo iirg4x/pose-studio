@@ -1,7 +1,7 @@
 import { Vector3, type Quaternion } from 'three';
 import { envelope, type Settings } from './physicalModel';
 
-export interface Segment {
+interface Segment {
   id: string;
   origin?: Vector3;
   body?: string;

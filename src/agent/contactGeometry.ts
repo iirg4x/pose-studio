@@ -33,7 +33,7 @@ export function hull(points: Vector3[]) {
   return [...chain(sorted), ...chain(sorted.slice().reverse())];
 }
 
-export function closestOnSegment(p: Vector3, a: Vector3, b: Vector3) {
+function closestOnSegment(p: Vector3, a: Vector3, b: Vector3) {
   const ab = b.clone().sub(a);
   const t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / (ab.lengthSq() || 1)));
   return a.clone().addScaledVector(ab, t);

@@ -37,7 +37,7 @@ import {
 } from './physicalModel';
 import type { Clip, PoseSampler } from './poseSampler';
 
-export interface Witness {
+interface Witness {
   effector: Effector;
   marker?: string;
   patch?: Patch;
@@ -49,7 +49,7 @@ export interface Witness {
   auto: boolean;
 }
 
-export interface Intersection {
+interface Intersection {
   bone: string;
   other: string;
   depthMm: number;

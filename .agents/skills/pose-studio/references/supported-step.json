@@ -1,0 +1,116 @@
+{
+  "operations": [
+    {
+      "op": "audit"
+    },
+    {
+      "op": "mode",
+      "frame": 0,
+      "limb": "leg_l",
+      "mode": "ik"
+    },
+    {
+      "op": "rules",
+      "physics": {
+        "substeps": 4,
+        "contacts": [
+          {
+            "effector": "foot_r",
+            "from": 0,
+            "to": 24
+          },
+          {
+            "effector": "foot_l",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "effector": "foot_l",
+            "from": 23,
+            "to": 24
+          }
+        ]
+      }
+    },
+    {
+      "op": "path",
+      "control": "hips",
+      "points": [
+        {
+          "frame": 0,
+          "p": [-0.15, 0.936, 0.025]
+        },
+        {
+          "frame": 12,
+          "p": [-0.158, 0.936, 0.004]
+        },
+        {
+          "frame": 24,
+          "p": [-0.15, 0.936, 0.025]
+        }
+      ]
+    },
+    {
+      "op": "path",
+      "control": "foot_l",
+      "points": [
+        {
+          "frame": 0,
+          "p": [0.140875, 0.082382, -0.009848]
+        },
+        {
+          "frame": 1,
+          "p": [0.140875, 0.082382, -0.009848],
+          "arc": [0, 0.045, -0.035]
+        },
+        {
+          "frame": 12,
+          "p": [0.10471, 0.49959, 0.3337],
+          "arc": [0, 0.045, -0.035]
+        },
+        {
+          "frame": 23,
+          "p": [0.140875, 0.082382, -0.009848]
+        },
+        {
+          "frame": 24,
+          "p": [0.140875, 0.082382, -0.009848]
+        }
+      ]
+    },
+    {
+      "op": "key",
+      "frame": 0,
+      "controls": {
+        "knee_l": {
+          "p": [0.13, 0.56, 0.82]
+        }
+      }
+    },
+    {
+      "op": "spine",
+      "additive": true,
+      "preserveSupport": true,
+      "points": [
+        {
+          "frame": 0,
+          "flexionDeg": 2
+        },
+        {
+          "frame": 12,
+          "flexionDeg": 4,
+          "twistDeg": 7,
+          "sideBendDeg": 1.5
+        },
+        {
+          "frame": 24,
+          "flexionDeg": 2
+        }
+      ]
+    },
+    {
+      "op": "audit",
+      "trace": true
+    }
+  ]
+}

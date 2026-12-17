@@ -103,11 +103,7 @@ export function bake(
   return [...groups.keys()];
 }
 
-export function worldTransform(
-  sampler: PoseSampler,
-  values: Record<ControlId, Pose>,
-  name: string,
-) {
+function worldTransform(sampler: PoseSampler, values: Record<ControlId, Pose>, name: string) {
   if (name === 'hips') name = 'pelvis';
   if (name === 'root') return matrix(values.root);
   const bone = sampler.rig.bones.get(name);

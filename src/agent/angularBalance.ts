@@ -28,7 +28,7 @@ export function intervalProducts(a: Observation, b: Observation) {
   return { h, inertia };
 }
 
-export function intervalSpin(a: Observation, b: Observation) {
+function intervalSpin(a: Observation, b: Observation) {
   const { h, inertia } = intervalProducts(a, b);
   return -Math.atan2(h, inertia);
 }

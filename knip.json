@@ -1,8 +1,16 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["src/agent/headless.ts", "src/agent/rigJob.ts"],
+  "entry": [
+    ".agents/skills/pose-studio/scripts/pose.mjs",
+    "scripts/pose-export.mjs",
+    "scripts/pose-film.mjs",
+    "scripts/pose-preview.mjs",
+    "src/agent/exportMotion.ts",
+    "src/agent/headless.ts",
+    "src/agent/review.ts",
+    "src/agent/rigJob.ts"
+  ],
   "ignore": ["electron/preload.cjs", "shared/*.d.mts"],
-  "ignoreDependencies": ["playwright"],
   "ignoreIssues": {
     "electron/project-files.cjs": ["exports"]
   }

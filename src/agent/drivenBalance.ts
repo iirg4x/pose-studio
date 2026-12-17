@@ -40,7 +40,7 @@ export function supportMotion(
 /** Find the constant net angular momentum that exactly connects the two
  * grounded endpoint orientations. Each interval is a rotated cross and
  * dot product of a different mass distribution. */
-export function freeSpin(rows: Observation[], hz: number) {
+function freeSpin(rows: Observation[], hz: number) {
   const products = rows.slice(1).map((row, i) => intervalProducts(rows[i], row));
   const terms = products.map(({ h, inertia }) => ({
     r: Math.hypot(h, inertia),
@@ -67,7 +67,7 @@ export function freeSpin(rows: Observation[], hz: number) {
  * frames. Preserve angular impulse and its first moment within each stance.
  * Near release this lets the arms finish their swing without forcing a large
  * tangential reaction from the last, almost unloaded contact. */
-export function loadMoments(rate: number[], force: number[], hz: number) {
+function loadMoments(rate: number[], force: number[], hz: number) {
   const count = rate.length,
     out = rate.map(() => 0);
   const radius = Math.max(3, Math.round(hz * 0.135));

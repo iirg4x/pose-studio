@@ -51,7 +51,7 @@ function portableCase() {
 }
 let asset: ReturnType<typeof portableCase> | undefined;
 export const caseAsset = () => (asset ??= portableCase());
-export const caseId = (side: Carry['side']) => `prop:case_${side}` as const;
+const caseId = (side: Carry['side']) => `prop:case_${side}` as const;
 export function caseProps(p: Project) {
   return (['l', 'r'] as const).flatMap((side) => {
     const id = caseId(side);

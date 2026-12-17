@@ -21,7 +21,7 @@ const { lerp, clamp } = MathUtils;
 const ease = (x: number) => smooth(clamp(x, 0, 1));
 const direction = (s: Side) => (s === 'l' ? 1 : -1);
 
-export interface Passage extends Step {
+interface Passage extends Step {
   origin: Vector3;
   fromM: number;
   toM: number;

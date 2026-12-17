@@ -19,6 +19,42 @@ function cli(args: string[], input?: unknown) {
   return { code: result.status, report: JSON.parse(result.stdout) };
 }
 
+it('runs the bundled skill from another folder and reopens a corrected take there', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'pose skill '));
+  const root = process.cwd();
+  const launcher = join(root, '.agents/skills/pose-studio/scripts/pose.mjs');
+  const invoke = (...args: string[]) => {
+    const result = spawnSync(process.execPath, [launcher, ...args], {
+      cwd: dir,
+      env: { ...process.env, POSE_STUDIO_ROOT: '' },
+      encoding: 'utf8',
+      timeout: 30000,
+    });
+    if (result.error) throw result.error;
+    expect(result.status, result.stderr || result.stdout).toBe(0);
+    return JSON.parse(result.stdout);
+  };
+  const name = 'repaired step.pose';
+  try {
+    const paths = invoke('--where');
+    expect(paths).toMatchObject({
+      root,
+      cli: join(root, 'scripts/pose-agent.mjs'),
+      example: join(root, 'docs/agent/high-step.json'),
+      supportedStep: join(root, '.agents/skills/pose-studio/references/supported-step.json'),
+    });
+    expect(invoke(paths.example, '--out', name)).toMatchObject({
+      ok: true,
+      checked: 'clip',
+      reopened: true,
+      saved: join(dir, name),
+    });
+  } finally {
+    await unlink(join(dir, name)).catch(() => {});
+    await rmdir(dir);
+  }
+}, 60000);
+
 it('runs the documented workflow, reopens the native file, signals failures and never overwrites input', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'pose-agent-'));
   const path = join(dir, 'step.pose');

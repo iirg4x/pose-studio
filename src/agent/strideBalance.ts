@@ -18,7 +18,7 @@ import type { strideDrive } from './stepDrive';
 /** Discrete angular momentum relative to the moving whole-body mass centre.
  * The first difference of these interval values is exactly the spin demand
  * of a centred second difference of link positions at the same spacing. */
-export function momentum(a: Observation, b: Observation, hz: number) {
+function momentum(a: Observation, b: Observation, hz: number) {
   const total = new Vector3();
   const cross = new Vector3();
   for (let k = 0; k < a.segments.length; k++) {

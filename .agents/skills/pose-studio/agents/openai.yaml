@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Pose Studio'
+  short_description: 'Animate walking, stairs and object interactions'
+  default_prompt: 'Use $pose-studio to animate the requested action, including walks, stairs or door interactions. Check weight transfer, shoe contact, spinal rotation and any prop contact through release. Reopen the take, inspect normal speed and deliver a playable MP4.'
